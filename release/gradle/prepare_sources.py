@@ -7,6 +7,26 @@ import shutil
 
 
 def adapt(source, game, loader):
+    if game >= (26, 4):
+        # 26.4 merged still and flowing water into Fluids.WATER: non-source water at amount 8 is falling water, and
+        # the old full flowing state (amount 8, not falling) is a source block, as its legacy block level always was.
+        source = re.sub(r"Fluids\.FLOWING_WATER\.getFlowing\(\w+, true\)", "Fluids.WATER.getFlowing(8)", source)
+        source = source.replace("return Fluids.FLOWING_WATER.getFlowing(amount, false).createLegacyBlock();",
+                                "return (amount >= 8 ? Fluids.WATER.getSource() : Fluids.WATER.getFlowing(amount))"
+                                ".createLegacyBlock();")
+        source = re.sub(r"Fluids\.FLOWING_WATER\.getFlowing\(([0-7]), false\)", r"Fluids.WATER.getFlowing(\1)", source)
+        source = source.replace("Fluids.FLOWING_WATER", "Fluids.WATER")
+        source = source.replace("fluid.getValue(FlowingFluid.FALLING)", "fluid.isFalling()")
+        source = source.replace("import net.minecraft.world.level.NoiseColumn;",
+                                "import net.minecraft.world.level.levelgen.NoiseColumn;")
+        # getBaseHeight was the first free height above the terrain; 26.4 keeps only that name for it.
+        source = source.replace("context.chunkGenerator().getBaseHeight(", "context.chunkGenerator().getFirstFreeHeight(")
+        source = source.replace("context.biomeResolver()", "context.noiseBiomeResolver()")
+        source = source.replace("context.getLevel()", "context.level()")
+        source = source.replace("start.isValid()", "!start.getPieces().isEmpty()")
+        source = re.sub(r"getUncachedNoiseBiome\(QuartPos\.fromBlock\((\w+)\.getX\(\)\),"
+                        r"\s*QuartPos\.fromBlock\(\1\.getY\(\)\),\s*QuartPos\.fromBlock\(\1\.getZ\(\)\)\)",
+                        r"getUncachedBiome(\1.getX(), \1.getY(), \1.getZ())", source)
     if game < (26, 3):
         source = source.replace("placement.AbstractSpreadingStructurePlacement.", "placement.StructurePlacement.")
         if "implements Feature {" in source:

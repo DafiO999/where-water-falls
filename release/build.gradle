@@ -13,7 +13,7 @@ version = mod.mod_version
 
 subprojects { target ->
     def (loader, minecraftVersion) = target.name.split('-', 2)
-    boolean legacy = minecraftVersion.startsWith('1.21.')
+    boolean legacy = minecraftVersion.startsWith('1.21')
     def javaVersion = legacy ? 21 : 25
     def (fabricApiVersion, neoVersion) = gameVersions.getProperty(minecraftVersion).split(',')
     apply plugin: 'java'
@@ -84,13 +84,16 @@ def packageAll = tasks.register('releaseJars') {
     group = 'build'
     description = 'Build both universal Fabric and NeoForge distribution JARs.'
 }
-['121': '1.21.1-1.21.11', '26': '26.1-26.3'].each { series, label ->
+// Each family jar is named after its oldest and newest Minecraft version, in release order.
+def releaseOrder = { String release -> release.tokenize('.').collect { it.padLeft(3, '0') }.join('.') }
+['121': '1.21', '26': '26.'].each { series, prefix ->
     def expected = gameVersions.stringPropertyNames().findAll {
-        series == '121' ? it.startsWith('1.21.') : it.startsWith('26.')
-    } as Set
+        series == '121' ? it == '1.21' || it.startsWith('1.21.') : it.startsWith(prefix)
+    }.sort(releaseOrder)
+    def label = "${expected.first()}-${expected.last()}"
     def variants = subprojects.findAll { it.releaseMinecraft in expected }
     if (variants.size() != expected.size() * 2) return
-    def baseline = project(":neoforge-${series == '121' ? '1.21.1' : '26.1'}")
+    def baseline = project(":neoforge-${expected.first()}")
     def compileBootstrap = baseline.tasks.register('compileBundle', JavaCompile) {
         source rootProject.fileTree('bundle/src/main/java')
         classpath = baseline.sourceSets.main.compileClasspath + baseline.configurations.bootstrapFabric

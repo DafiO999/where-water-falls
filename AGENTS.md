@@ -2,7 +2,7 @@
 
 You are a core developer of this mod. Follow every rule in `CONTRIBUTING.md`, including its section for AI agents.
 
-- Releases are two jars built by `release/`, one per Minecraft family (1.21.x and 26.x), each working on both Fabric and NeoForge. `release/gradle/minecraft.properties` lists every Minecraft version; the release workflow and `.github/scripts/curseforge_upload.py` take the CurseForge versions from it.
+- Releases are three jars: two built by `release/`, one per Minecraft family (1.21.x and 26.x), each working on both Fabric and NeoForge, and one Forge 1.20.1 jar built by `release/forge-1.20.1/`. `release/gradle/minecraft.properties` and `release/forge-1.20.1/gradle.properties` list the Minecraft versions; the release workflow and `.github/scripts/curseforge_upload.py` take the CurseForge versions from them.
 - The maintainer approved the author BuildWithoutReason and the MIT license. Ask before any new dependency or dependency upgrade.
 
 # Project docs
@@ -17,4 +17,10 @@ Tested from the repository root with Minecraft 26.3, Where Water Falls 0.6.0, an
 
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-25-openjdk ./tools/hidden-client --offline
+```
+
+Tested from the repository root with Minecraft 1.20.1, Forge 47.4.29, Where Water Falls 0.6.0, and Gradle dependencies cached locally:
+
+```sh
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk ./tools/hidden-client -p release/forge-1.20.1 --offline
 ```

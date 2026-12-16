@@ -36,8 +36,8 @@ Players keep the same world for months, and modpacks and datapacks build on the 
 
 ### Every Minecraft version builds
 
-- The mod ships as two jars: one for Minecraft 1.21.1–1.21.11 and one for 26.1–26.3. Each jar contains a build of the mod for every one of its Minecraft versions on both Fabric and NeoForge, and a small bootstrap picks the right one at startup.
-- The sources are shared. `src/main/` is the Fabric 26.3 mod and the code every version uses; `release/neoforge/` and `release/legacy/` hold the NeoForge and 1.21.x code; `release/gradle/prepare_sources.py` adapts the sources to each Minecraft version and loader. Put version differences there, as small text adjustments, rather than copying whole files.
+- The mod ships as three jars: one for Minecraft 1.21–1.21.11 and one for 26.1–26.4, each containing a build of the mod for every one of its Minecraft versions on both Fabric and NeoForge with a small bootstrap that picks the right one at startup, and one for Forge 1.20.1.
+- The sources are shared. `src/main/` is the Fabric 26.3 mod and the code every version uses; `release/neoforge/`, `release/legacy/` and `release/forge-1.20.1/` hold the NeoForge, older-version and Forge code; `release/gradle/prepare_sources.py` adapts the sources to each Minecraft version and loader. Put version differences there, as small text adjustments, rather than copying whole files.
 - The Minecraft versions and their Fabric API and NeoForge versions are listed in `release/gradle/minecraft.properties`. Don't release a version without building it and generating a world with it.
 
 ### Code
@@ -103,7 +103,7 @@ The mod is developed with the help of AI tools, and you may use them too.
 - Keep each pull request to one topic. Open it as a draft if you want early feedback.
 - Update `README.md` in the same pull request when your change adds or changes something it describes, such as a design, a tag, a supported version or compatibility with another mod. New screenshots follow the [Images](#images) rules.
 - Don't change `mod_version` or add a release section to `CHANGELOG.md`; core developers do both when releasing. The player-facing summary in your description is what goes into the changelog.
-- CI must pass: the release script tests, the Fabric 26.3 development build and both family jars.
+- CI must pass: the release script tests, the Fabric 26.3 development build, both family jars and the Forge jar.
 - Answer review comments by pushing new commits. Don't force-push while a review is in progress unless a reviewer asks you to rebase.
 - Pull requests are squash-merged, which keeps the history of `main` linear.
 
@@ -115,7 +115,7 @@ You need Java 25 and Python 3. Run this before you open a pull request:
 ./gradlew build
 ```
 
-If you changed code that other Minecraft versions or NeoForge use, also build the family you touched, or both:
+If you changed code that other Minecraft versions, NeoForge or Forge use, also build the jar you touched, or all of them. The Forge jar builds with `./gradlew -p release/forge-1.20.1 releaseJar`:
 
 ```bash
 ./gradlew -p release -Pseries=26 release26
@@ -152,7 +152,7 @@ Core developers follow every rule above, including pull requests and CI for thei
 - **Releases:**
   1. Open a release pull request that sets `mod_version` in `gradle.properties`, adds the new version at the top of `CHANGELOG.md` and updates the README where needed. Title it `Release X.Y.Z: <short summary>`.
   2. After CI passes, squash-merge it.
-  3. When the maintainer declares the version complete, tag the merge commit `vX.Y.Z`. CI builds both family jars, publishes them on GitHub Releases and uploads them to CurseForge, each with this version's changelog section. It checks the tag, the changelog and the CurseForge tags before publishing anything, and waits for the maintainer's approval.
+  3. When the maintainer declares the version complete, tag the merge commit `vX.Y.Z`. CI builds the three jars, publishes them on GitHub Releases and uploads them to CurseForge, each with this version's changelog section. It checks the tag, the changelog and the CurseForge tags before publishing anything, and waits for the maintainer's approval.
 - **Local material:** release upload notes, the CurseForge description, reference art and other working notes stay in the ignored `docs/` folder and are never committed.
 
 ### AI agents

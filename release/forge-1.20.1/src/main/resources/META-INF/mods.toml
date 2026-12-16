@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+issueTrackerURL="https://github.com/DafiO999/where-water-falls/issues"
+
+[[mods]]
+modId="where_water_falls"
+version="${version}"
+displayName="Where Water Falls"
+logoFile="assets/where_water_falls/icon.png"
+description="Rare waterfalls carved into the terrain, from curved cliff falls to colossal Niagara-style horseshoes."
+authors="BuildWithoutReason"
+
+[[dependencies.where_water_falls]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.where_water_falls]]
+modId="minecraft"
+mandatory=true
+versionRange="[${minecraft}]"
+ordering="NONE"
+side="BOTH"

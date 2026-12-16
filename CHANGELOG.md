@@ -1,3 +1,12 @@
+# 0.7.0 — Forge 1.20.1, Minecraft 1.21 and 26.4
+
+## Minecraft versions and loaders
+- New: Minecraft 1.20.1 on Forge.
+- New: Minecraft 1.21 and 26.4 on Fabric and NeoForge.
+- Three files now: one for Minecraft 1.21–1.21.11 and one for 26.1–26.4, each working on both Fabric and NeoForge, and one for Forge 1.20.1. Pick the one that matches your game. Fabric still requires Fabric API.
+
+Waterfalls generate the same way as in 0.6.0. Existing worlds keep their terrain.
+
 # 0.6.0 — World generation mods
 
 This update makes waterfalls generate properly in worlds made with popular world generation mods. Worlds without them get the same waterfall sites as before.

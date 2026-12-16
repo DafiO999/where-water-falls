@@ -6,8 +6,8 @@ pluginManagement {
         gradlePluginPortal()
     }
     plugins {
-        id 'net.fabricmc.fabric-loom-remap' version '1.19.4'
-        id 'net.fabricmc.fabric-loom' version '1.19.6'
+        id 'net.fabricmc.fabric-loom-remap' version '1.20.1'
+        id 'net.fabricmc.fabric-loom' version '1.20.1'
         id 'net.neoforged.moddev' version '2.0.148'
     }
 }
@@ -26,7 +26,7 @@ def loaders = providers.gradleProperty('loaders').getOrElse('fabric,neoforge').t
 if (series != null && !(series in ['121', '26'])) throw new GradleException("Unknown release series: $series")
 if (targets.empty) {
     targets = versions.stringPropertyNames().findAll {
-        series == null || (series == '121' ? it.startsWith('1.21.') : it.startsWith('26.'))
+        series == null || (series == '121' ? it == '1.21' || it.startsWith('1.21.') : it.startsWith('26.'))
     }.sort()
 }
 targets.each { minecraft ->
