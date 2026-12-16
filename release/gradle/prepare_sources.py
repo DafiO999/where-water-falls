@@ -24,6 +24,10 @@ def adapt(source, game, loader):
         source = source.replace("context.biomeResolver()", "context.noiseBiomeResolver()")
         source = source.replace("context.getLevel()", "context.level()")
         source = source.replace("start.isValid()", "!start.getPieces().isEmpty()")
+        # Base columns mark solid terrain with a null placeholder; ask the column instead of the block.
+        source = source.replace("        var solid = Heightmap.Types.OCEAN_FLOOR_WG.isOpaque();\n", "")
+        source = source.replace("!solid.test(column.getBlock(y))", "!column.isSolid(y)")
+        source = source.replace("column.getBlock(y - depth).isAir()", "column.isEmpty(y - depth)")
         source = re.sub(r"getUncachedNoiseBiome\(QuartPos\.fromBlock\((\w+)\.getX\(\)\),"
                         r"\s*QuartPos\.fromBlock\(\1\.getY\(\)\),\s*QuartPos\.fromBlock\(\1\.getZ\(\)\)\)",
                         r"getUncachedBiome(\1.getX(), \1.getY(), \1.getZ())", source)
