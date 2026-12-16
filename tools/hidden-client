@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -eu
+project=$(cd "$(dirname "$0")/.." && pwd)
+if ! command -v Xvfb >/dev/null; then
+    export PATH="$project/../witchcraft/.minecraft-qa/tools/usr/bin:$PATH"
+fi
+command -v Xvfb >/dev/null || { echo 'Minecraft needs Xvfb for its private display.' >&2; exit 1; }
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET XAUTHORITY DBUS_SESSION_BUS_ADDRESS HYPRLAND_INSTANCE_SIGNATURE SWAYSOCK
+export XDG_RUNTIME_DIR=$(mktemp -d)
+export XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 SDL_VIDEODRIVER=x11 ALSOFT_DRIVERS=null
+export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+export XAUTHORITY="$XDG_RUNTIME_DIR/Xauthority"
+touch "$XAUTHORITY"
+cookie=$(mcookie)
+number=99
+while [[ -e "/tmp/.X$number-lock" || -e "/tmp/.X11-unix/X$number" ]]; do
+    ((number+=1))
+done
+export DISPLAY=":$number"
+printf 'add %s . %s\n' "$DISPLAY" "$cookie" | xauth -q
+Xvfb "$DISPLAY" -screen 0 1920x1080x24 -nolisten tcp -noreset -auth "$XAUTHORITY" &
+display_pid=$!
+cleanup() {
+    kill "$display_pid" 2>/dev/null || true
+    wait "$display_pid" 2>/dev/null || true
+    rm -rf -- "$XDG_RUNTIME_DIR"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+for ((i=0; i<100; i++)); do
+    [[ -S "/tmp/.X11-unix/X$number" ]] && break
+    kill -0 "$display_pid" || exit 1
+    sleep .1
+done
+[[ -S "/tmp/.X11-unix/X$number" ]]
+export WATERFALLS_XVFB_PID="$display_pid"
+cd "$project"
+./gradlew --no-daemon runClient "$@"

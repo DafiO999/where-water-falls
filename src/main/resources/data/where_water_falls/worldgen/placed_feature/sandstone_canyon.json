@@ -1,0 +1,8 @@
+{
+  "feature": "where_water_falls:sandstone_canyon",
+  "placement": [
+    {
+      "type": "where_water_falls:waterfall_spacing"
+    }
+  ]
+}

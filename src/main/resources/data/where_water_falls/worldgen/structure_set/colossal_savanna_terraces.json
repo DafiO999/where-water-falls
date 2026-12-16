@@ -1,0 +1,19 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "frequency": 0.0,
+    "salt": 1663489211,
+    "spacing": 38,
+    "separation": 20,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 8
+    }
+  },
+  "structures": [
+    {
+      "structure": "where_water_falls:colossal_savanna_terraces",
+      "weight": 1
+    }
+  ]
+}

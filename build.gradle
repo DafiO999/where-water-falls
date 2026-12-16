@@ -1,0 +1,44 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+processResources {
+    def modVersion = project.version
+    def metadata = [version: modVersion, fabricLoader: loader_version, minecraft: minecraft_version, java: 25]
+    inputs.properties metadata
+
+    filesMatching('fabric.mod.json') {
+        expand metadata
+    }
+
+    from('images/curseforge/icon.png') {
+        into 'assets/where_water_falls'
+        rename { 'icon.png' }
+    }
+}
+
+// Keep development clients and screenshot runs inside the project's private display.
+tasks.named('runClient') {
+    doFirst {
+        def pid = environment['WATERFALLS_XVFB_PID']
+        def display = environment['DISPLAY'] ?: ''
+        def lock = display ==~ /:\d+/ ? new File("/tmp/.X${display.substring(1)}-lock") : null
+        if (!(pid ==~ /\d+/) || !lock?.isFile() || lock.text.trim() != pid ||
+                new File("/proc/$pid/comm").text.trim() != 'Xvfb' ||
+                environment['WAYLAND_DISPLAY'] || environment['WAYLAND_SOCKET']) {
+            throw new GradleException('Launch Minecraft with ./tools/hidden-client to use a private Xvfb display.')
+        }
+    }
+}

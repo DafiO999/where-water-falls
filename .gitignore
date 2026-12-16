@@ -1,0 +1,71 @@
+# Gradle caches and build output (including the release project)
+.gradle/
+build/
+out/
+bin/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Minecraft development runs, worlds, logs and crash reports
+run/
+run-*/
+logs/
+crash-reports/
+*.log
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# Local docs, dev notes, reference art and release material (CurseForge description, upload notes)
+/docs/
+# Links from the old root paths into docs/
+/DEVELOPMENT.md
+/STREAMS_REFLOWING_COMPAT.md
+/curseforge
+/screenshots
+/waterfall-blueprints
+/waterfall-projections
+/waterfall-references
+
+# Videos and other promo material are not kept in git
+promo/
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.avi
+
+# Python bytecode from running the release scripts
+__pycache__/
+
+# Local IDE and machine configuration
+.idea/
+.run/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+local.properties
+
+# Local credentials; retain shareable environment templates
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.jks
+*.keystore
+
+# Operating-system files and temporary editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.bak
+*.swp
+*.swo
+*~

@@ -1,0 +1,19 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "frequency": 0.0,
+    "salt": 1084312097,
+    "spacing": 42,
+    "separation": 23,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 8
+    }
+  },
+  "structures": [
+    {
+      "structure": "where_water_falls:colossal_coastal_cliff",
+      "weight": 1
+    }
+  ]
+}

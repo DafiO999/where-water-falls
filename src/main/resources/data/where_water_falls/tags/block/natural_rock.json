@@ -1,0 +1,58 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:smooth_basalt",
+    "minecraft:basalt",
+    "minecraft:blackstone",
+    "minecraft:packed_mud",
+    "minecraft:cobbled_deepslate",
+    {
+      "id": "#c:stones",
+      "required": false
+    },
+    {
+      "id": "biomesoplenty:white_sandstone",
+      "required": false
+    },
+    {
+      "id": "biomesoplenty:orange_sandstone",
+      "required": false
+    },
+    {
+      "id": "biomesoplenty:black_sandstone",
+      "required": false
+    },
+    {
+      "id": "biomeswevegone:dacite",
+      "required": false
+    },
+    {
+      "id": "biomeswevegone:red_rock",
+      "required": false
+    },
+    {
+      "id": "biomeswevegone:black_sandstone",
+      "required": false
+    },
+    {
+      "id": "biomeswevegone:blue_sandstone",
+      "required": false
+    },
+    {
+      "id": "biomeswevegone:pink_sandstone",
+      "required": false
+    },
+    {
+      "id": "biomeswevegone:purple_sandstone",
+      "required": false
+    },
+    {
+      "id": "biomeswevegone:white_sandstone",
+      "required": false
+    },
+    {
+      "id": "biomeswevegone:windswept_sandstone",
+      "required": false
+    }
+  ]
+}

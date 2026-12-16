@@ -1,0 +1,28 @@
+name: Feature request
+description: A new kind of waterfall, a Minecraft version or compatibility with another mod.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What you want to find
+      description: The landscape or waterfall you want to see in your worlds, or the problem you have.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How the mod could help. Photos of real waterfalls or screenshots of similar terrain in the game are welcome.
+  - type: textarea
+    id: other-mods
+    attributes:
+      label: Other mods involved
+      description: For compatibility requests, the mod's name, version and link.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues.
+          required: true

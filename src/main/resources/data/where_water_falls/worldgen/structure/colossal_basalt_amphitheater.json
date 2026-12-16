@@ -1,0 +1,7 @@
+{
+  "type": "where_water_falls:colossal_basalt_amphitheater",
+  "biomes": "#where_water_falls:has_structure/colossal_basalt_amphitheater",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "none"
+}

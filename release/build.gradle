@@ -1,0 +1,113 @@
+plugins {
+    id 'base'
+    id 'net.fabricmc.fabric-loom-remap' apply false
+    id 'net.fabricmc.fabric-loom' apply false
+    id 'net.neoforged.moddev' apply false
+}
+
+def gameVersions = new Properties()
+file('gradle/minecraft.properties').withInputStream { gameVersions.load(it) }
+def mod = new Properties()
+file('../gradle.properties').withInputStream { mod.load(it) }
+version = mod.mod_version
+
+subprojects { target ->
+    def (loader, minecraftVersion) = target.name.split('-', 2)
+    boolean legacy = minecraftVersion.startsWith('1.21.')
+    def javaVersion = legacy ? 21 : 25
+    def (fabricApiVersion, neoVersion) = gameVersions.getProperty(minecraftVersion).split(',')
+    apply plugin: 'java'
+    apply plugin: loader == 'neoforge' ? 'net.neoforged.moddev' :
+            legacy ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+    group = 'wherewaterfalls'
+    version = rootProject.version
+    base.archivesName = "where-water-falls-$loader-$minecraftVersion"
+    repositories { mavenCentral(); maven { url = 'https://maven.fabricmc.net/' } }
+    java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = javaVersion
+        options.compilerArgs.addAll(['-proc:none', '-Xmaxerrs', '1000'])
+    }
+    def prepare = tasks.register('prepareSources', Exec) {
+        def shared = rootProject.file('../src/main/java')
+        def neo = rootProject.file('neoforge/src/main/java')
+        def legacySources = rootProject.file('legacy/src/main/java')
+        def resources = rootProject.file('../src/main/resources')
+        def neoResources = rootProject.file('neoforge/src/main/resources')
+        def script = rootProject.file('gradle/prepare_sources.py')
+        def prepared = layout.buildDirectory.dir('generated/release')
+        inputs.dir shared
+        inputs.dir neo
+        inputs.dir legacySources
+        inputs.dir resources
+        inputs.dir neoResources
+        inputs.file script
+        inputs.property('loader', loader)
+        inputs.property('minecraft', minecraftVersion)
+        outputs.dir prepared
+        commandLine 'python3', script, shared, neo, legacySources, resources, neoResources, prepared.get().asFile,
+                loader, minecraftVersion
+    }
+    sourceSets.main.java.srcDir files(layout.buildDirectory.dir('generated/release/java')).builtBy(prepare)
+    sourceSets.main.resources.srcDir files(layout.buildDirectory.dir('generated/release/resources')).builtBy(prepare)
+    if (loader == 'fabric') {
+        dependencies {
+            minecraft "com.mojang:minecraft:$minecraftVersion"
+            if (legacy) {
+                mappings loom.officialMojangMappings()
+                modImplementation "net.fabricmc:fabric-loader:${mod.loader_version}"
+                modImplementation "net.fabricmc.fabric-api:fabric-api:$fabricApiVersion"
+            } else {
+                implementation "net.fabricmc:fabric-loader:${mod.loader_version}"
+                implementation "net.fabricmc.fabric-api:fabric-api:$fabricApiVersion"
+            }
+        }
+    } else {
+        neoForge { version = neoVersion }
+        configurations { bootstrapFabric { transitive = false; canBeConsumed = false } }
+        dependencies { bootstrapFabric "net.fabricmc:fabric-loader:${mod.loader_version}" }
+    }
+    tasks.named('processResources', ProcessResources) {
+        def metadata = [version: project.version, minecraft: minecraftVersion, neo: neoVersion,
+                        java: javaVersion, fabricLoader: mod.loader_version]
+        inputs.properties metadata
+        filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand metadata }
+        from(rootProject.file('../images/curseforge/icon.png')) { into 'assets/where_water_falls' }
+    }
+    ext.releaseArchive = tasks.named(loader == 'fabric' && legacy ? 'remapJar' : 'jar', AbstractArchiveTask)
+    ext.releaseLoader = loader
+    ext.releaseMinecraft = minecraftVersion
+}
+
+def packageAll = tasks.register('releaseJars') {
+    group = 'build'
+    description = 'Build both universal Fabric and NeoForge distribution JARs.'
+}
+['121': '1.21.1-1.21.11', '26': '26.1-26.3'].each { series, label ->
+    def expected = gameVersions.stringPropertyNames().findAll {
+        series == '121' ? it.startsWith('1.21.') : it.startsWith('26.')
+    } as Set
+    def variants = subprojects.findAll { it.releaseMinecraft in expected }
+    if (variants.size() != expected.size() * 2) return
+    def baseline = project(":neoforge-${series == '121' ? '1.21.1' : '26.1'}")
+    def compileBootstrap = baseline.tasks.register('compileBundle', JavaCompile) {
+        source rootProject.fileTree('bundle/src/main/java')
+        classpath = baseline.sourceSets.main.compileClasspath + baseline.configurations.bootstrapFabric
+        javaCompiler = baseline.tasks.named('compileJava', JavaCompile).flatMap { it.javaCompiler }
+        destinationDirectory = rootProject.layout.buildDirectory.dir("bundle/$series")
+        options.release = series == '121' ? 21 : 25
+        options.compilerArgs.addAll(['-proc:none', '-Xmaxerrs', '1000'])
+    }
+    def release = tasks.register("release$series", UniversalJar) {
+        bootstrap.set(compileBootstrap.flatMap { it.destinationDirectory })
+        variants.each { target ->
+            def jar = target.releaseArchive.flatMap { it.archiveFile }
+            releaseJars.from(jar)
+            variantKeys.putAll(jar.map { [(it.asFile.name): "${target.releaseLoader}/${target.releaseMinecraft}".toString()] })
+        }
+        bootstrapNotice.set(rootProject.file('LICENSE-bootstrap'))
+        archive.set(rootProject.file("../build/releases/where-water-falls-${rootProject.version}+mc${label}.jar"))
+    }
+    packageAll.configure { dependsOn release }
+}

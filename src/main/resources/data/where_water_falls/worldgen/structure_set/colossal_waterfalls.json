@@ -1,0 +1,51 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "frequency": 0.5,
+    "salt": 1913796553,
+    "spacing": 38,
+    "separation": 25,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 8
+    }
+  },
+  "structures": [
+    {
+      "structure": "where_water_falls:colossal_alpine_cascade",
+      "weight": 2
+    },
+    {
+      "structure": "where_water_falls:colossal_basalt_amphitheater",
+      "weight": 2
+    },
+    {
+      "structure": "where_water_falls:colossal_cloud_forest_veil",
+      "weight": 2
+    },
+    {
+      "structure": "where_water_falls:colossal_coastal_cliff",
+      "weight": 2
+    },
+    {
+      "structure": "where_water_falls:colossal_falls",
+      "weight": 1
+    },
+    {
+      "structure": "where_water_falls:colossal_glacier_meltwater",
+      "weight": 6
+    },
+    {
+      "structure": "where_water_falls:colossal_limestone_cavern",
+      "weight": 1
+    },
+    {
+      "structure": "where_water_falls:colossal_sandstone_canyon",
+      "weight": 2
+    },
+    {
+      "structure": "where_water_falls:colossal_savanna_terraces",
+      "weight": 2
+    }
+  ]
+}

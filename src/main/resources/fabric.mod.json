@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "where_water_falls",
+  "version": "${version}",
+  "name": "Where Water Falls",
+  "description": "Rare waterfalls carved into the terrain, from curved cliff falls to colossal Niagara-style horseshoes.",
+  "authors": ["BuildWithoutReason"],
+  "contact": {
+    "homepage": "https://github.com/DafiO999/where-water-falls",
+    "sources": "https://github.com/DafiO999/where-water-falls",
+    "issues": "https://github.com/DafiO999/where-water-falls/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/where_water_falls/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["wherewaterfalls.FabricWaterfalls"]
+  },
+  "depends": {
+    "fabricloader": ">=${fabricLoader}",
+    "minecraft": "=${minecraft}",
+    "java": ">=${java}",
+    "fabric-biome-api-v1": "*",
+    "fabric-data-attachment-api-v1": "*",
+    "fabric-lifecycle-events-v1": "*"
+  }
+}

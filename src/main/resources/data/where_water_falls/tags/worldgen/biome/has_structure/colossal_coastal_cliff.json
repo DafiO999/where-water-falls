@@ -1,0 +1,24 @@
+{
+  "values": [
+    "#where_water_falls:has_structure/colossal_falls",
+    "minecraft:stony_peaks",
+    "minecraft:wooded_badlands",
+    "minecraft:badlands",
+    {
+      "id": "terralith:white_cliffs",
+      "required": false
+    },
+    {
+      "id": "terralith:granite_cliffs",
+      "required": false
+    },
+    {
+      "id": "terralith:yosemite_cliffs",
+      "required": false
+    },
+    {
+      "id": "terralith:stony_spires",
+      "required": false
+    }
+  ]
+}

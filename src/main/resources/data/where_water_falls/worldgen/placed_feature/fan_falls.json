@@ -1,0 +1,9 @@
+{
+  "feature": "where_water_falls:fan_falls",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 8
+    }
+  ]
+}

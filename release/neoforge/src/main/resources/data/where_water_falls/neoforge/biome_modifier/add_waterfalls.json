@@ -1,0 +1,20 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "where_water_falls:glacier_meltwater",
+    "where_water_falls:alpine_cascade",
+    "where_water_falls:sandstone_canyon",
+    "where_water_falls:savanna_terraces",
+    "where_water_falls:cloud_forest_veil",
+    "where_water_falls:basalt_amphitheater",
+    "where_water_falls:coastal_cliff",
+    "where_water_falls:giant_horseshoe_falls",
+    "where_water_falls:giant_fan_falls",
+    "where_water_falls:giant_curtain_falls",
+    "where_water_falls:limestone_cavern",
+    "where_water_falls:large_waterfall",
+    "where_water_falls:hillside_spring"
+  ],
+  "step": "top_layer_modification"
+}

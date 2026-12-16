@@ -1,0 +1,8 @@
+{
+  "feature": "where_water_falls:giant_curtain_falls",
+  "placement": [
+    {
+      "type": "where_water_falls:waterfall_spacing"
+    }
+  ]
+}

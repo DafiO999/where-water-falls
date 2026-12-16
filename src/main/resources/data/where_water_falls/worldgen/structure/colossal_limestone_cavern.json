@@ -1,0 +1,7 @@
+{
+  "type": "where_water_falls:colossal_limestone_cavern",
+  "biomes": "#where_water_falls:has_structure/colossal_limestone_cavern",
+  "spawn_overrides": {},
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none"
+}

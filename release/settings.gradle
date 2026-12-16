@@ -1,0 +1,41 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.neoforged.net/releases' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    plugins {
+        id 'net.fabricmc.fabric-loom-remap' version '1.19.4'
+        id 'net.fabricmc.fabric-loom' version '1.19.6'
+        id 'net.neoforged.moddev' version '2.0.148'
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'where-water-falls-release'
+
+def versions = new Properties()
+file('gradle/minecraft.properties').withInputStream { versions.load(it) }
+def series = providers.gradleProperty('series').orNull
+def targets = providers.gradleProperty('targets').getOrElse('').tokenize(',')*.trim()
+def loaders = providers.gradleProperty('loaders').getOrElse('fabric,neoforge').tokenize(',')*.trim()
+if (series != null && !(series in ['121', '26'])) throw new GradleException("Unknown release series: $series")
+if (targets.empty) {
+    targets = versions.stringPropertyNames().findAll {
+        series == null || (series == '121' ? it.startsWith('1.21.') : it.startsWith('26.'))
+    }.sort()
+}
+targets.each { minecraft ->
+    if (!versions.containsKey(minecraft)) throw new GradleException("Unsupported Minecraft version: $minecraft")
+    loaders.each { loader ->
+        if (!(loader in ['fabric', 'neoforge'])) throw new GradleException("Unsupported mod loader: $loader")
+        def name = "$loader-$minecraft"
+        include(name)
+        project(":$name").projectDir = file("build/targets/$name")
+        project(":$name").projectDir.mkdirs()
+    }
+}

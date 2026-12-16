@@ -1,0 +1,15 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "frequency": 0.0,
+    "salt": 1837122409,
+    "spacing": 32,
+    "separation": 16
+  },
+  "structures": [
+    {
+      "structure": "where_water_falls:colossal_cloud_forest_veil",
+      "weight": 1
+    }
+  ]
+}
