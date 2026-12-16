@@ -1,0 +1,101 @@
+// Forge 1.20.1 build of the shared sources in ../../src. The release source adapter rewrites them for this
+// Minecraft version and adds the Forge entry point, platform layer and metadata from this folder's src.
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
+}
+
+def mod = new Properties()
+file('../../gradle.properties').withInputStream { mod.load(it) }
+group = 'wherewaterfalls'
+version = mod.mod_version
+base.archivesName = "where-water-falls-forge-$minecraft_version"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+    options.compilerArgs.addAll(['-Xmaxerrs', '1000'])
+}
+
+def prepare = tasks.register('prepareSources', Exec) {
+    def shared = file('../../src/main/java')
+    def overlay = file('src/main/java')
+    def legacy = file('../legacy/src/main/java')
+    def resources = file('../../src/main/resources')
+    def overlayResources = file('src/main/resources')
+    def script = file('../gradle/prepare_sources.py')
+    def prepared = layout.buildDirectory.dir('generated/release')
+    inputs.dir shared
+    inputs.dir overlay
+    inputs.dir legacy
+    inputs.dir resources
+    inputs.dir overlayResources
+    inputs.file script
+    outputs.dir prepared
+    commandLine 'python3', script, shared, overlay, legacy, resources, overlayResources, prepared.get().asFile,
+            'forge', minecraft_version
+}
+sourceSets.main.java.srcDirs = [files(layout.buildDirectory.dir('generated/release/java')).builtBy(prepare)]
+sourceSets.main.resources.srcDirs = [files(layout.buildDirectory.dir('generated/release/resources')).builtBy(prepare)]
+
+legacyForge {
+    version = "$minecraft_version-$forge_version"
+    mods { where_water_falls { sourceSet sourceSets.main } }
+    runs {
+        configureEach {
+            systemProperty 'wherewaterfalls.logPlacements', providers.gradleProperty('logPlacements').getOrElse('false')
+        }
+        client {
+            client()
+            gameDirectory = file('run')
+        }
+        server {
+            server()
+            programArgument '--nogui'
+            gameDirectory = file('run-server')
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, 'where_water_falls.refmap.json'
+    config 'where_water_falls.mixins.json'
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+tasks.named('processResources', ProcessResources) {
+    def metadata = [version: project.version, minecraft: minecraft_version]
+    inputs.properties metadata
+    filesMatching('META-INF/mods.toml') { expand metadata }
+    from(file('../../images/curseforge/icon.png')) { into 'assets/where_water_falls' }
+}
+
+tasks.named('jar', Jar) {
+    manifest.attributes('MixinConfigs': 'where_water_falls.mixins.json')
+}
+
+// The reobfuscated jar is the one Forge 1.20.1 loads outside the development environment.
+tasks.register('releaseJar', Copy) {
+    group = 'build'
+    description = 'Builds the Forge 1.20.1 distribution JAR into build/releases at the repository root.'
+    from tasks.named('reobfJar')
+    into file('../../build/releases')
+    rename { "where-water-falls-${project.version}+mc${minecraft_version}-forge.jar" }
+}
+
+// Keep development clients and screenshot runs inside the project's private display.
+tasks.named('runClient') {
+    doFirst {
+        def pid = environment['WATERFALLS_XVFB_PID']
+        def display = environment['DISPLAY'] ?: ''
+        def lock = display ==~ /:\d+/ ? new File("/tmp/.X${display.substring(1)}-lock") : null
+        if (!(pid ==~ /\d+/) || !lock?.isFile() || lock.text.trim() != pid ||
+                new File("/proc/$pid/comm").text.trim() != 'Xvfb' ||
+                environment['WAYLAND_DISPLAY'] || environment['WAYLAND_SOCKET']) {
+            throw new GradleException('Launch Minecraft with ./tools/hidden-client to use a private Xvfb display.')
+        }
+    }
+}

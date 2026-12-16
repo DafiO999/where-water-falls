@@ -94,7 +94,9 @@ abstract class UniversalJar extends DefaultTask {
         } else {
             String path = 'META-INF/neoforge.mods.toml'
             String metadata = new String(UniversalJar.read(jar, path), 'UTF-8')
-            String series = versions.first().startsWith('1.') ? '21.1' : '26.1'
+            // NeoForge numbers its builds after the Minecraft version: 21.0 for 1.21, 21.1 for 1.21.1, 26.1 for 26.1.
+            List<String> oldest = versions.first().tokenize('.')
+            String series = oldest[0] == '1' ? "${oldest[1]}.${oldest[2] ?: '0'}" : versions.first()
             String exactVersion = 'versionRange="[' + versions.first() + ']"'
             if (!metadata.contains(exactVersion)) throw new GradleException("Missing NeoForge Minecraft range in ${jar.name}")
             metadata = metadata.replaceFirst(/versionRange="\[[^"]+,\)"/, "versionRange=\"[${series},)\"")

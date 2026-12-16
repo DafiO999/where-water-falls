@@ -7,8 +7,8 @@
 <p align="center">
   <a href="https://github.com/DafiO999/where-water-falls/actions/workflows/build.yml"><img alt="Build" src="https://github.com/DafiO999/where-water-falls/actions/workflows/build.yml/badge.svg"></a>
   <a href="https://www.curseforge.com/minecraft/mc-mods/waterfalls"><img alt="CurseForge" src="https://img.shields.io/badge/CurseForge-download-F16436?logo=curseforge&logoColor=white"></a>
-  <img alt="Minecraft 1.21.1 – 26.3" src="https://img.shields.io/badge/Minecraft-1.21.1%20%E2%80%93%2026.3-62B47A">
-  <img alt="Fabric and NeoForge" src="https://img.shields.io/badge/loader-Fabric%20%7C%20NeoForge-E68C37">
+  <img alt="Minecraft 1.20.1 – 26.4" src="https://img.shields.io/badge/Minecraft-1.20.1%20%E2%80%93%2026.4-62B47A">
+  <img alt="Fabric, Forge and NeoForge" src="https://img.shields.io/badge/loader-Fabric%20%7C%20Forge%20%7C%20NeoForge-E68C37">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
@@ -57,14 +57,15 @@ Colossal waterfalls span up to about 150 blocks and are rare: sites are hundreds
 
 ## Download
 
-Download from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/waterfalls) or the [GitHub releases](https://github.com/DafiO999/where-water-falls/releases). Pick the file for your Minecraft version; the same file works on Fabric and NeoForge.
+Download from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/waterfalls) or the [GitHub releases](https://github.com/DafiO999/where-water-falls/releases). Pick the file for your Minecraft version and loader; the 1.21 and 26 files each work on both Fabric and NeoForge.
 
 | Minecraft | Loaders | File | Java |
 |---|---|---|---|
-| 1.21.1 – 1.21.11 | Fabric, NeoForge | `where-water-falls-<version>+mc1.21.1-1.21.11.jar` | 21 |
-| 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | Fabric, NeoForge | `where-water-falls-<version>+mc26.1-26.3.jar` | 25 |
+| 1.20.1 | Forge | `where-water-falls-<version>+mc1.20.1-forge.jar` | 17 |
+| 1.21 – 1.21.11 | Fabric, NeoForge | `where-water-falls-<version>+mc1.21-1.21.11.jar` | 21 |
+| 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4 | Fabric, NeoForge | `where-water-falls-<version>+mc26.1-26.4.jar` | 25 |
 
-On Fabric, also install [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) for your Minecraft version. NeoForge needs nothing else. Install the mod on the client and the server.
+On Fabric, also install [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) for your Minecraft version. Forge and NeoForge need nothing else. Install the mod on the client and the server.
 
 Waterfalls appear in newly generated chunks. Existing worlds keep the terrain they already have.
 
@@ -118,7 +119,7 @@ You need Java 25 and Python 3. The release build also needs Java 21, which Gradl
 ./gradlew -p release releaseJars
 ```
 
-`build` makes the Fabric 26.3 development version in `build/libs/`. `releaseJars` builds the two release jars in `build/releases/`: it compiles the mod for every Minecraft version on both loaders, so it takes a while the first time. To build one family, run `./gradlew -p release -Pseries=121 release121` or `./gradlew -p release -Pseries=26 release26`.
+`build` makes the Fabric 26.3 development version in `build/libs/`. `releaseJars` builds the two Fabric and NeoForge release jars in `build/releases/`: it compiles the mod for every Minecraft version on both loaders, so it takes a while the first time. To build one family, run `./gradlew -p release -Pseries=121 release121` or `./gradlew -p release -Pseries=26 release26`.
 
 To try the development version in the game, launch it on a private display, so it doesn't take over your desktop:
 
@@ -126,15 +127,24 @@ To try the development version in the game, launch it on a private display, so i
 ./tools/hidden-client
 ```
 
+The Forge 1.20.1 version builds separately and needs Java 17, which Gradle also downloads when it is missing:
+
+```bash
+./gradlew -p release/forge-1.20.1 releaseJar
+```
+
+It writes `where-water-falls-<version>+mc1.20.1-forge.jar` to `build/releases/`. To try it in the game on a private display, run `./tools/hidden-client -p release/forge-1.20.1`.
+
 ### Project layout
 
 - `src/main/` is the mod: the waterfall features, colossal structures, biome and block tags, and the Fabric 26.3 entry point.
 - `release/` builds the release jars. `release/gradle/minecraft.properties` lists every Minecraft version with its Fabric API and NeoForge versions. `release/gradle/prepare_sources.py` adapts the shared sources to each version, `release/neoforge/` and `release/legacy/` hold the NeoForge and 1.21.x code, and the `release/bundle/` classes pick the right build at startup.
+- `release/forge-1.20.1/` builds the Forge 1.20.1 jar from the same shared sources. It holds the Forge entry point, the Forge version of the platform code (with a small mixin that keeps waterfall data on chunks), and the Forge metadata.
 - `tools/hidden-client` starts the development client on its own Xvfb display with silent audio.
 
 ### Testing
 
-- CI runs on every push to `main` and every pull request: the release script tests, the Fabric 26.3 development build, and both family jars, each in its own job. For `v*` tags it then publishes them on GitHub Releases and uploads them to CurseForge.
+- CI runs on every push to `main` and every pull request: the release script tests, the Fabric 26.3 development build, both family jars and the Forge jar, each in its own job. For `v*` tags it then publishes them on GitHub Releases and uploads them to CurseForge.
 - For anything visible, generate a new world and check the waterfalls in the game on at least one 1.21.x and one 26.x version. `/locate` and `/place feature` take you straight to a site.
 
 ### Adding a Minecraft version

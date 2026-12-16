@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "wherewaterfalls.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "where_water_falls.refmap.json",
+  "mixins": [
+    "ChunkAccessMixin",
+    "LevelChunkMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
