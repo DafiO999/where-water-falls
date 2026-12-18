@@ -49,6 +49,7 @@ final class ColossalBasaltStructure extends Structure {
     private static final int MAX_RISE = 105;
     private static final int[][] FEEDER_PROBES = {{-27, -49}, {0, -56}, {26, -47}, {0, -13}};
     private static final int[][] BOWL_PROBES = {{-53, 35}, {49, 33}, {-30, 57}, {0, 67}, {32, 57}};
+    private static final int[][] NEIGHBORS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
     ColossalBasaltStructure(StructureSettings settings) {
         super(settings);
@@ -199,14 +200,16 @@ final class ColossalBasaltStructure extends Structure {
             int lake = d.lakeDepth(side, row);
             int pool = d.poolDepth(side, row, wall);
             boolean curtain = row == 0 && Math.abs(side) <= HALF_CURTAIN;
-            boolean apron = row > 0 && row <= 7 && Math.abs(side) <= HALF_CURTAIN + 1 + row / 2;
+            boolean apron = apron(side, row);
             boolean lakeBank = lake == 0 && (d.lakeDepth(side - 1, row) > 0 || d.lakeDepth(side + 1, row) > 0
                     || d.lakeDepth(side, row + 1) > 0 || d.lakeDepth(side, row - 1) > 0);
+            // Columns beside the plunge pool hold it up to its surface, like the banks of the lake.
+            int poolBank = pool > 0 || lake > 0 || curtain ? 0 : neighborPoolDepth();
             double margin = d.margin(side, row);
             double blend = TerrainBlend.falloff(d.seed(), side, row, (35 - wall) / 29.0) * margin;
             double shore = d.lakeShoreDistance(side, row);
             boolean apronBehindLake = row < -16 && shore < 26 && margin > 0;
-            boolean dry = lake == 0 && !lakeBank && pool == 0 && !curtain && !apron;
+            boolean dry = lake == 0 && !lakeBank && pool == 0 && poolBank == 0 && !curtain && !apron;
             if (dry && blend == 0 && !apronBehindLake) return;
 
             int x = cursor.getX();
@@ -227,6 +230,7 @@ final class ColossalBasaltStructure extends Structure {
                 return;
             }
             if (lakeBank && !curtain) rim = Math.max(rim, d.rise() + 1);
+            if (poolBank > 0) bank = Math.max(bank, 0);
             if (pool > 0) bank = -pool;
             if (lake > 0) {
                 rim = d.rise() - lake;
@@ -239,12 +243,15 @@ final class ColossalBasaltStructure extends Structure {
             int lowest = Math.min(recessFloor, Math.min(rim, bank));
             if (apron) lowest = Math.min(lowest, 1);
             if (pool > 0) lowest = Math.min(lowest, -pool);
+            if (poolBank > 0) lowest = Math.min(lowest, -poolBank);
             int bottom = Math.max(-FOOT, Math.min(ground - 1, lowest - 4));
             boolean green = d.roll(Math.floorDiv(side, 5), Math.floorDiv(row, 4), 11) < 7;
-            if (dry && blend < 0.70 && (back || rim <= bank)) {
-                blendHillside(ground, surface, Math.max(rim, bank), blend);
+            // Outside the cliff no rock rises above the bank, so the hillside blend keeps natural water there intact.
+            if (dry && blend < 0.70 && (back || rim <= bank || !flank)) {
+                blendHillside(ground, surface, back ? Math.max(rim, bank) : bank, blend);
                 return;
             }
+            boolean held = level.getBlockState(cursor.setY(d.pool() + bottom - 1)).isSolidRender();
             for (int y = bottom; y <= Math.min(d.rise() + CROWN, highest + 1); y++) {
                 BlockState state;
                 if (curtain && y > 0 && y <= d.rise()) {
@@ -255,8 +262,11 @@ final class ColossalBasaltStructure extends Structure {
                     state = AIR;
                 } else if (lake > 0 && y <= rim) {
                     state = bed(y, rim, column);
-                } else if (lake == 0 && y <= rim && (lakeBank && !curtain || back || flank && wall >= column.front(y))) {
-                    boolean ledge = y == rim || flank && wall < column.front(y + 1);
+                } else if (lake == 0 && !curtain && y <= rim && rock(y, lakeBank, back, flank, column)
+                        && (y <= 0 || held || back || lakeBank && y <= d.rise() + 1 || cliffBeside(y))) {
+                    // Above the lip the curtain stays open like the channel behind it, or rock would rest on the water.
+                    // An overhang with nothing under it must lean on the cliff beside it, or it would hang in the air.
+                    boolean ledge = y == rim || !rock(y + 1, lakeBank, back, flank, column);
                     state = ledge && green && y > 4 ? moss(y == rim && back) : basalt(column, y);
                 } else if (y <= bank) {
                     state = pool > 0 ? bed(y, bank, column) : talus(y, bank, green);
@@ -267,10 +277,53 @@ final class ColossalBasaltStructure extends Structure {
                     state = AIR;
                 }
                 set(y, state);
+                held = state.isSolidRender();
             }
             if (curtain && side % 7 == 0) {
                 impacts.add(new WaterfallEffects.Impact(d.at(side, 0, 1), 7, d.rise(), d.down()));
             }
+        }
+
+        /**
+         * Whether the column lies in the open space in front of the curtain. It reaches past the farthest the cliff
+         * top overhangs, so the overhang is trimmed back cleanly instead of leaving a strip hanging over the pool.
+         */
+        private static boolean apron(int side, int row) {
+            return row > 0 && row <= 12 && Math.abs(side) <= HALF_CURTAIN + 1 + row / 2;
+        }
+
+        /** Whether a dry column holds rock at this height: the cliff itself, or a lake bank. */
+        private boolean rock(int y, boolean lakeBank, boolean back, boolean flank, ColossalBasaltDesign.Column column) {
+            if (back || flank && wall >= column.front(y)) return true;
+            // A bank only has to hold the lake. Above that it rises with the cliff beside it, never as a lone pillar.
+            return lakeBank && (y <= d.rise() + 1 || cliffBeside(y));
+        }
+
+        /** The depth of the deepest plunge pool beside this column, or zero. */
+        private int neighborPoolDepth() {
+            int depth = 0;
+            for (int[] step : NEIGHBORS) {
+                int s = side + step[0];
+                int r = row + step[1];
+                depth = Math.max(depth, d.poolDepth(s, r, d.wallDistance(s, r)));
+            }
+            return depth;
+        }
+
+        /** Whether a neighboring column of the cliff face holds rock at this height. */
+        private boolean cliffBeside(int y) {
+            for (int[] step : NEIGHBORS) {
+                int s = side + step[0];
+                int r = row + step[1];
+                if (d.lakeDepth(s, r) > 0 || r == 0 && Math.abs(s) <= HALF_CURTAIN || apron(s, r)) continue;
+                var column = d.column(s, r);
+                double w = d.wallDistance(s, r);
+                boolean back = r < -15 || w > 14;
+                if (y <= Math.min(d.rise() + CROWN - 1, d.rim(s, r, column))
+                        && (back || w > -23 && w >= column.front(y))
+                        && !d.behindCurtain(s, r, y, d.recessFloor(s, r))) return true;
+            }
+            return false;
         }
 
         private void blendHillside(int ground, int surface, int cap, double blend) {
