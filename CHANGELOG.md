@@ -1,3 +1,13 @@
+# 0.7.1 — Basalt amphitheater fixes
+
+## Fixes
+
+- **No more floating rock at colossal basalt amphitheaters.** Basalt no longer sits on the falling water at the top of the falls, the bank beside the feeder lake no longer rises as a lone pillar, and no thin slab of rock hangs in the air in front of the curtain. Overhanging columns now always rest on the cliff beside them.
+- **The plunge pool is fully enclosed.** Its edges no longer have open shafts or caves beside the water, so no walls of water stand in the air.
+- **The river below the amphitheater keeps its water.** The edge of the structure no longer cuts dry gaps into the river at the outlet.
+
+Amphitheaters in parts of a world that were generated before this update keep their old terrain. New ones generate clean.
+
 # 0.7.0 — Forge 1.20.1, Minecraft 1.21 and 26.4
 
 ## Minecraft versions and loaders
