@@ -88,6 +88,7 @@ final class CoralReef {
         reef.heads();
         reef.crowns();
         reef.meadows();
+        reef.pockets();
         reef.living();
     }
 
@@ -330,6 +331,25 @@ final class CoralReef {
                 } else put(c, y, GRASS);
             }
         }
+    }
+
+    /** Fills single blocks of water that the reef shut in, which would keep coral alive only as long as nothing else fills them. */
+    private void pockets() {
+        for (int c = 0; c < lagoon.level.length; c++) {
+            if (!known(c)) continue;
+            for (int y = lagoon.ground(c) + 1; y < sea; y++) {
+                if (water(c, y) && !water(c, y + 1) && !water(c, y - 1) && !beside(c, y)) put(c, y, DEAD + colour(c));
+            }
+        }
+    }
+
+    /** Whether water stands beside a place, that of the sea around the reef included. */
+    private boolean beside(int c, int y) {
+        for (int[] side : CoralFalls.SIDES) {
+            int n = lagoon.beside(c, side);
+            if (n < 0 || water(n, y) || !known(n) && lagoon.open(n) && y > lagoon.ground(n)) return true;
+        }
+        return false;
     }
 
     /** Turns coral into dead coral wherever it would have no water beside it. */

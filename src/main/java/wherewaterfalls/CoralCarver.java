@@ -383,7 +383,7 @@ final class CoralCarver {
             restored += WatercourseTrees.tidy(level, chunk, from);
             for (int i = 0; i < 256; i++) {
                 int c = lagoon.index(x0 + (i >> 4), z0 + (i & 15));
-                if (c >= 0 && lagoon.wet(c) && lagoon.level[c] > lagoon.sea) {
+                if (c >= 0 && lagoon.wet(c) && lagoon.level[c] > lagoon.sea && !lagoon.joins(c)) {
                     LipSlabs.lay(level, chunk, i >> 4, i & 15, lagoon.bed[c], lagoon.level[c] + 1);
                 }
             }

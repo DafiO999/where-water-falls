@@ -294,6 +294,25 @@ final class CoralLagoon {
         return index(x0 + c / deep + side[0], z0 + c % deep + side[1]);
     }
 
+    /**
+     * Whether a slab with water in the bed of a column would make water beside it still: that of a fall of two blocks, right
+     * over the ledge it lands on, where the bed of another column is beside it too.
+     */
+    boolean joins(int c) {
+        int y = bed[c];
+        for (int[] side : CoralFalls.SIDES) {
+            int n = beside(c, side);
+            if (n < 0 || !wet(n) || level[n] != y - 1 || spill[n] < y) continue;
+            int sources = 0;
+            for (int[] other : CoralFalls.SIDES) {
+                int m = beside(n, other);
+                if (m >= 0 && wet(m) && bed[m] <= y && level[m] > y) sources++;
+            }
+            if (sources > 1) return true;
+        }
+        return false;
+    }
+
     static int key(int c, int y) {
         return c << 9 | y + 128;
     }
