@@ -26,7 +26,7 @@ final class WetlandFalls {
     private static final long SALT = 0x5765746C616E6473L;
     static final int SQUARE = 256;
     /** The share of squares that are looked at. Only those with swamp that rises somewhere can hold a place. */
-    static final double CHANCE = 0.8;
+    static final double CHANCE = 0.9;
     /** Spacing of the first look at the climate, and of that at the height of the land. */
     private static final int CLIMATE = 48;
     private static final int COARSE = 8;
