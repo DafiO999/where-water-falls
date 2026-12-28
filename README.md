@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="images/screenshots/colossal-falls.jpg" alt="A colossal waterfall dropping from a wooded cliff into a river gorge" width="100%">
+  <img src="images/screenshots/tiered-falls-sandstone.jpg" alt="A wide waterfall coming down ten steps of pools between orange sandstone" width="100%">
 </p>
 
 Follow a brook up to its spring, or a long river down into the cave that swallows it. Water starts at a spring or lake, follows the land and ends in other water, and every waterfall on the way takes its shape and its rock from the ground it finds. No two are alike: nothing is a ready-made structure.
@@ -22,12 +22,12 @@ The mod adds no new blocks. Everything is built from water and the rock, sand, s
 
 <table>
   <tr>
-    <td><img src="images/screenshots/cherry-brook.jpg" alt="A brook stepping down through a cherry grove, with a fallen trunk caught in the fall"></td>
-    <td><img src="images/screenshots/jungle-falls.jpg" alt="A tall narrow waterfall in a jungle, with a fallen tree lying across it"></td>
+    <td width="50%"><img src="images/screenshots/colossal-falls-autumn.jpg" alt="A colossal waterfall between cherry and autumn trees, with a lake above and a river below"><br><sub>Colossal falls</sub></td>
+    <td width="50%"><img src="images/screenshots/horseshoe-falls.jpg" alt="A horseshoe waterfall around small islands, below a wide lake"><br><sub>Horseshoe falls</sub></td>
   </tr>
   <tr>
-    <td><img src="images/screenshots/crystal-hall.jpg" alt="Water falling into the lake of a cave hall covered in amethyst"></td>
-    <td><img src="images/screenshots/lush-cave-pools.jpg" alt="Stepped pools in a mossy cave"></td>
+    <td width="50%"><img src="images/screenshots/jungle-horseshoe.jpg" alt="A horseshoe waterfall between jungle hills"><br><sub>A horseshoe in the jungle</sub></td>
+    <td width="50%"><img src="images/screenshots/cherry-brook.jpg" alt="A brook stepping down through a cherry grove, with a fallen trunk caught in the fall"><br><sub>A brook in a cherry grove</sub></td>
   </tr>
 </table>
 
@@ -39,6 +39,46 @@ The mod adds no new blocks. Everything is built from water and the rock, sand, s
 - **Shaped by the biome:** rock, banks, flowers and trees match the land, from jungle and desert to glacier and savanna.
 - **Life:** fish of every kind in all the waters, with frogs, axolotls and glow squid at some of them.
 - **Treasure:** quiet rooms behind side springs in caves, small finds at falls above ground, and a rich treasure at the end of every long river.
+
+### Falls of every shape
+
+<table>
+  <tr>
+    <td width="50%"><img src="images/screenshots/tiered-falls-meadow.jpg" alt="Steps of pools coming down a green hillside"><br><sub>Tiered falls in a meadow</sub></td>
+    <td width="50%"><img src="images/screenshots/cliff-falls-autumn.jpg" alt="A colossal waterfall over a cliff of rock columns with autumn trees on top"><br><sub>A colossal fall over dark cliffs</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/screenshots/spiral-falls.jpg" alt="Water winding down around a tall rock"><br><sub>Spiral</sub></td>
+    <td width="50%"><img src="images/screenshots/ring-falls.jpg" alt="A lake pouring into a round basin with an island in the middle"><br><sub>Ring</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/screenshots/full-circle-falls.jpg" alt="A round hole in a forest lake with water falling in from all sides"><br><sub>Full circle</sub></td>
+    <td width="50%"><img src="images/screenshots/twin-falls.jpg" alt="Two waterfalls dropping side by side into one pool"><br><sub>Twin falls</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/screenshots/punchbowl.jpg" alt="A narrow waterfall dropping into a round pool between rocks"><br><sub>Punchbowl</sub></td>
+    <td width="50%"><img src="images/screenshots/weeping-wall.jpg" alt="Many thin threads of water running down a pale, mossy wall"><br><sub>Weeping wall</sub></td>
+  </tr>
+</table>
+
+### Below the ground
+
+<table>
+  <tr>
+    <td width="50%"><img src="images/screenshots/colossal-cave-falls.jpg" alt="A colossal waterfall seen from inside a great open cave with stalactites and a lake"><br><sub>A colossal fall into a cave</sub></td>
+    <td width="50%"><img src="images/screenshots/lush-cave-falls.jpg" alt="Small falls and pools in a mossy cave lit by glow berries"><br><sub>Lush cave</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/screenshots/cave-slide.jpg" alt="A water slide behind a giant mushroom in a cave, with a chest beside it"><br><sub>Slide and treasure</sub></td>
+    <td width="50%"><img src="images/screenshots/amethyst-cave-falls.jpg" alt="Waterfalls between amethyst crystals in a cave"><br><sub>Amethyst cave</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/screenshots/cave-weeping-wall.jpg" alt="Thin falls running down the wall of a mossy cave"><br><sub>Weeping wall in a cave</sub></td>
+    <td width="50%"><img src="images/screenshots/lush-cave-treasure.jpg" alt="A chest and pots on a ledge in a lush cave"><br><sub>Treasure on a ledge</sub></td>
+  </tr>
+</table>
+
+<sub>Most pictures were taken with Complementary Reimagined shaders, and night vision in the caves. Without them the game looks plainer and caves are darker.</sub>
 
 ## Settings
 
@@ -52,6 +92,21 @@ Turn every kind of fall, river, lake and cave on or off, choose how common it is
 - **A world you already have:** open the pause menu and choose **Waterfalls…**. Only land nobody has visited yet will change.
 - **All new worlds:** open the mod's settings from the mod list on Forge and NeoForge, or with [Mod Menu](https://modrinth.com/mod/modmenu) on Fabric.
 - **Servers:** edit `config/where_water_falls.toml` and restart, or run `/wwf config reload`. Admins can also use the menu. Everyone can choose their own sounds and particles.
+
+<table>
+  <tr>
+    <td width="50%"><img src="images/screenshots/settings-button.jpg" alt="The Waterfalls button in the pause menu"><br><sub>In the pause menu</sub></td>
+    <td width="50%"><img src="images/screenshots/settings-ready-made.jpg" alt="The page of ready-made choices, such as Rare, Plenty and Mostly giants"><br><sub>Ready-made choices</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/screenshots/settings-rivers.jpg" alt="The settings page for rivers, brooks and long rivers"><br><sub>Rivers</sub></td>
+    <td width="50%"><img src="images/screenshots/settings-underground.jpg" alt="The settings page for underground rivers, halls and the falls in them"><br><sub>Underground</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/screenshots/settings-land.jpg" alt="The settings page that chooses the land where water may begin"><br><sub>Kinds of land</sub></td>
+    <td width="50%"><img src="images/screenshots/settings-treasure.jpg" alt="The settings page for hidden rooms and small finds"><br><sub>Treasure</sub></td>
+  </tr>
+</table>
 
 ## Download
 
