@@ -1,5 +1,6 @@
 package wherewaterfalls;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biomes;
 import wherewaterfalls.CoralFalls.Land;
@@ -173,18 +174,21 @@ final class MushroomFalls {
 
     /** High places of an island with low land not far from them, the best first. */
     private List<Hill> hills(WatercourseTerrain terrain, List<int[]> island, int sea) {
+        // All of them lie on one lattice, so each height is read once.
+        var known = new Long2IntOpenHashMap();
+        java.util.function.IntBinaryOperator heights = (x, z) -> known.computeIfAbsent(WatercourseTerrain.key(x, z), key -> terrain.about(x, z) - sea);
         List<Hill> found = new ArrayList<>();
         for (int[] part : island) {
             for (int i = -CLIMATE / 2; i < CLIMATE / 2; i += COARSE) {
                 for (int j = -CLIMATE / 2; j < CLIMATE / 2; j += COARSE) {
                     int x = part[0] + i;
                     int z = part[1] + j;
-                    int high = terrain.about(x, z) - sea;
+                    int high = heights.applyAsInt(x, z);
                     if (high < LEAST_HILL) continue;
                     int low = high;
-                    for (int k = 0; k < 8; k++) {
-                        for (int far = 24; far <= 48; far += 24) {
-                            low = Math.min(low, terrain.about(x + (int) Math.round(far * Math.cos(k * Math.PI / 4)), z + (int) Math.round(far * Math.sin(k * Math.PI / 4))) - sea);
+                    for (int dx = -3; dx <= 3; dx++) {
+                        for (int dz = -3; dz <= 3; dz++) {
+                            if (Math.max(Math.abs(dx), Math.abs(dz)) > 1) low = Math.min(low, heights.applyAsInt(x + dx * COARSE, z + dz * COARSE));
                         }
                     }
                     found.add(new Hill(x, z, high - Math.max(0, low) + 0.3 * high));

@@ -33,6 +33,9 @@ final class MushroomGiants {
     /** The most of the water that caps may hide from above. */
     private static final double HIDDEN = 0.3;
 
+    /** How far before the main fall the view of it stays free. */
+    private static final int SIGHT = 20;
+
     static final BlockState FALLING = Fluids.FLOWING_WATER.getFlowing(8, true).createLegacyBlock();
     static final BlockState SPILL = Fluids.FLOWING_WATER.getFlowing(7, false).createLegacyBlock();
 
@@ -167,7 +170,7 @@ final class MushroomGiants {
         }
         boolean domed = !red && radius >= 4 && random.nextDouble() < 0.45;
         var cap = cap(red, domed, radius, droop, sx, top, sz, turned);
-        if (!fits(stem, c, true) || !fits(cap, c, false) || !open(cap)) return false;
+        if (!fits(stem, c, true) || !fits(cap, c, false) || hides(stem) || hides(cap) || !open(cap)) return false;
         settle(stem, true);
         for (long at : cap.keySet()) if (stem.containsKey(at)) return false;
         settle(cap, false);
@@ -252,6 +255,24 @@ final class MushroomGiants {
             if (brook.grown.containsKey(at)) return false;
         }
         return true;
+    }
+
+    /** Whether a part of one would stand right before the main fall, as low as the fall itself. */
+    private boolean hides(Long2ObjectLinkedOpenHashMap<Block> part) {
+        var course = brook.course;
+        int to = Math.min(course.count - 1, course.main + 9);
+        double dx = course.x[to] - brook.fallX;
+        double dz = course.z[to] - brook.fallZ;
+        double far = Math.max(0.1, Math.hypot(dx, dz));
+        int lip = course.level[course.main - 1];
+        for (long at : part.keySet()) {
+            double x = BlockPos.getX(at) + 0.5 - brook.fallX;
+            double z = BlockPos.getZ(at) + 0.5 - brook.fallZ;
+            double before = (x * dx + z * dz) / far;
+            double aside = Math.abs(x * dz - z * dx) / far;
+            if (before > -1 && before < SIGHT && aside < 1.6 + 0.12 * before && BlockPos.getY(at) <= lip + 2) return true;
+        }
+        return false;
     }
 
     /** Whether the falls and enough of the other water stay in sight under a new cap, and if so counts what it hides. */
@@ -361,7 +382,7 @@ final class MushroomGiants {
     private void shelves(SplittableRandom random) {
         List<int[]> walls = new ArrayList<>();
         for (int c = 0; c < brook.level.length; c++) {
-            if (brook.wet(c) || brook.off[c] > 5 || brook.firm[c]) continue;
+            if (brook.wet(c) || brook.off[c] > 5 || brook.firm[c] || !falling(c)) continue;
             for (int k = 0; k < 4; k++) {
                 int n = brook.beside(c, CoralFalls.SIDES[k]);
                 if (n < 0 || brook.ground(c) - (brook.wet(n) ? brook.level[n] : Math.max(brook.ground(n), brook.sea)) < 3) continue;
@@ -369,6 +390,8 @@ final class MushroomGiants {
             }
         }
         int wanted = 2 + random.nextInt(3) + brook.course.height() / 5;
+        // One kind of them grows in a place, mostly that which has the most giants there.
+        boolean red = random.nextDouble() < Math.clamp(1.8 * brook.red - 0.4, 0, 1);
         for (int i = 0; i < 90 && brook.shelves < wanted && !walls.isEmpty(); i++) {
             int[] wall = walls.get(random.nextInt(walls.size()));
             int c = wall[0];
@@ -377,10 +400,21 @@ final class MushroomGiants {
             int ground = brook.ground(c);
             int y = random.nextDouble() < 0.3 ? ground : foot + 2 + random.nextInt(Math.max(1, ground - foot - 1));
             double radius = 1.2 + 1.5 * random.nextDouble();
-            if (y > ground || !shelf(c, y, radius, random.nextDouble() < brook.red)) continue;
+            if (y > ground || !shelf(c, y, radius, red)) continue;
             // Often a smaller one grows above or below it.
-            if (random.nextDouble() < 0.45) shelf(c, y + (random.nextBoolean() ? 2 : -2), radius - 0.6, random.nextDouble() < brook.red);
+            if (random.nextDouble() < 0.45) shelf(c, y + (random.nextBoolean() ? 2 : -2), radius - 0.6, red);
         }
+    }
+
+    /** Whether water falls close to a column. */
+    private boolean falling(int c) {
+        for (int i = -5; i <= 5; i++) {
+            for (int j = -5; j <= 5; j++) {
+                int n = brook.index(brook.x(c) + i, brook.z(c) + j);
+                if (n >= 0 && brook.spill[n] != MushroomBrook.NONE) return true;
+            }
+        }
+        return false;
     }
 
     private boolean shelf(int c, int y, double radius, boolean red) {
@@ -421,7 +455,7 @@ final class MushroomGiants {
             }
         }
         part.keySet().retainAll(held);
-        if (part.size() < 2) return false;
+        if (part.size() < 3) return false;
         for (long at : part.keySet()) {
             for (Direction side : Direction.values()) if (brook.grown.containsKey(BlockPos.offset(at, side))) return false;
         }

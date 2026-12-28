@@ -15,7 +15,7 @@ import java.util.SplittableRandom;
 final class MushroomCourse {
     /** The longest and the shortest it gets. */
     private static final int LONGEST = 104;
-    private static final int SHORTEST = 16;
+    private static final int SHORTEST = 20;
     /** How far the main step and any other may cut into the hill. */
     private static final double DEEP_CUT = 7.5;
     private static final double CUT = 3.4;
@@ -112,7 +112,7 @@ final class MushroomCourse {
     private void step(int sea, SplittableRandom random) {
         int steepest = -1;
         double most = 0;
-        for (int k = 6; k < count - 5; k++) {
+        for (int k = 9; k < count - 5; k++) {
             double falls = ground[k - 2] - ground[Math.min(count - 1, k + 8)] + 1.4 * WatercourseBanks.noise(random.nextLong(), 0.5, 0.5);
             if (falls <= most) continue;
             most = falls;
@@ -186,7 +186,7 @@ final class MushroomCourse {
         // Everything the water falls counts, its main step the most, and more steps are better than one. A deep cut and long
         // stretches without any step take away from it.
         worth = 0.7 * Math.min(20, highest - level[count - 1]) + 1.6 * Math.min(12, drop) + (this.sea ? 2 : 0) - 0.6 * Math.max(0, cut - 4)
-                + 1.7 * Math.min(4, steps) + (level[main] > sea ? 4 : 0) - 0.07 * Math.max(0, count - 14 * (steps + 1));
+                + 1.7 * Math.min(4, steps) + (level[main] > sea ? 4 : 0) - 0.07 * Math.max(0, count - 14 * (steps + 1)) - 0.16 * Math.max(0, 40 - count);
     }
 
     /** How far the water falls altogether. */
