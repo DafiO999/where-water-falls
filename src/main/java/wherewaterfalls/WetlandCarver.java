@@ -355,8 +355,8 @@ final class WetlandCarver {
             }
             if (grown) return;
         }
-        if (FIREFLIES != null && off < 4 && roll >= 93 && thick > -0.1 && set(level, pos, FIREFLIES)) return;
-        if (!mangrove && blooms > 0.3 && roll < 34 && set(level, pos, Blocks.BLUE_ORCHID.defaultBlockState())) return;
+        if (FIREFLIES != null && off < 4 && roll >= 96 && thick > -0.1 && set(level, pos, FIREFLIES)) return;
+        if (!mangrove && blooms > 0.38 && roll < 24 && set(level, pos, Blocks.BLUE_ORCHID.defaultBlockState())) return;
         if (mangrove && steps.lip[c] > 6 && off < 3 && roll > 88 && set(level, pos, Blocks.MANGROVE_PROPAGULE.defaultBlockState())) return;
         if ((ground.is(Blocks.MOSS_BLOCK) || ground.is(Blocks.MUDDY_MANGROVE_ROOTS)) && roll < 22) {
             set(level, pos, Blocks.MOSS_CARPET.defaultBlockState());

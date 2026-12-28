@@ -793,25 +793,30 @@ final class WetlandSteps {
 
     /** Where to stand to see all of it: a position, yaw and pitch. */
     String view(int which) {
-        double sumX = 0;
-        double sumZ = 0;
-        int count = 0;
-        for (int c = 0; c < level.length; c++) {
-            if (spill[c] == NONE) continue;
-            sumX += x(c) + 0.5;
-            sumZ += z(c) + 0.5;
-            count++;
+        double aimX = impact.base().getX() + 0.5;
+        double aimZ = impact.base().getZ() + 0.5;
+        int at = level[index(impact.base().getX(), impact.base().getZ())];
+        double away = which == 3 ? 3 : which == 4 ? 6 : 11;
+        // Where one sees the step over open water.
+        double best = 0;
+        double most = -1;
+        for (int i = 0; i < 24; i++) {
+            double angle = i * Math.PI / 12;
+            double open = 0;
+            for (double far = 1; far <= away; far++) {
+                int c = index((int) Math.floor(aimX + far * Math.cos(angle)), (int) Math.floor(aimZ + far * Math.sin(angle)));
+                if (c >= 0 && ground(c) <= at && spill[c] == NONE) open += wet(c) ? 1 : 0.6;
+            }
+            if (open <= most) continue;
+            most = open;
+            best = angle;
         }
-        double aimX = sumX / count;
-        double aimZ = sumZ / count;
-        double turn = which == 1 ? 0.8 : which == 2 ? -0.8 : 0;
-        double away = which == 3 ? 3 : which == 4 ? 9 : 20;
-        double angle = Math.atan2(site.z() - aimZ, site.x() - aimX) + turn;
+        double angle = best + (which == 1 ? 0.6 : which == 2 ? -0.6 : 0);
         double x = aimX + Math.cos(angle) * away;
         double z = aimZ + Math.sin(angle) * away;
-        double y = which == 3 ? sea + 44 : which == 4 ? sea + 2.5 : sea + 11;
+        double y = which == 3 ? at + 34 : which == 4 ? at + 1 : at + 2;
         double yaw = Math.toDegrees(Math.atan2(-(aimX - x), aimZ - z));
-        double pitch = Math.toDegrees(Math.atan2(y + 1.6 - sea - 2, Math.hypot(aimX - x, aimZ - z)));
+        double pitch = Math.toDegrees(Math.atan2(y + 0.6 - at, Math.hypot(aimX - x, aimZ - z)));
         return String.format(Locale.ROOT, "%.1f %.1f %.1f %.0f %.0f", x, y, z, yaw, pitch);
     }
 
