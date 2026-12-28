@@ -170,9 +170,10 @@ final class MushroomGiants {
         }
         boolean domed = !red && radius >= 4 && random.nextDouble() < 0.45;
         var cap = cap(red, domed, radius, droop, sx, top, sz, turned);
+        // One that bends too far would grow through its own cap.
+        for (long at : cap.keySet()) if (stem.containsKey(at)) return false;
         if (!fits(stem, c, true) || !fits(cap, c, false) || hides(stem) || hides(cap) || !open(cap)) return false;
         settle(stem, true);
-        for (long at : cap.keySet()) if (stem.containsKey(at)) return false;
         settle(cap, false);
         // What it stands on stays as high as it was planned.
         for (long at : stem.keySet()) {
