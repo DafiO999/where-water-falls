@@ -36,7 +36,7 @@ public enum Setting {
     CHERRY(Subject.CHERRY),
     CHERRY_COMMON(Subject.CHERRY, 100),
     DRY(Subject.DRY),
-    DRY_COMMON(Subject.DRY, 200),
+    DRY_COMMON(Subject.DRY, 100),
 
     RIVERS(Subject.RIVERS),
     RIVERS_COMMON(Subject.RIVERS, 160),

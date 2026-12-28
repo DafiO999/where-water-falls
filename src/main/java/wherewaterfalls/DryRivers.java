@@ -25,8 +25,6 @@ final class DryRivers {
     /** Size of the squares, and how far from their edges the old fall stays, so that much of its river lies inside. */
     static final int SQUARE = 512;
     private static final int EDGE = 40;
-    /** The share of squares that are looked at. Most of them hold no dry land, or none with an edge. */
-    static final double CHANCE = 1;
     /** Spacing of the first look at the climate, and of that at the height of the land. */
     private static final int CLIMATE = 61;
     private static final int COARSE = 16;
@@ -119,8 +117,9 @@ final class DryRivers {
     DryRiver at(int squareX, int squareZ) {
         return squares.get(WatercourseTerrain.key(squareX, squareZ), () -> {
             var random = new SplittableRandom(WatercoursePlanner.mix(world.seed() ^ SALT, squareX, squareZ));
-            // The same draw for every setting, so whatever is left of them stays where it was.
-            if (random.nextDouble() >= CHANCE * world.settings().common(Setting.DRY, Setting.DRY_COMMON)) return Optional.empty();
+            // Every square is looked at: hardly any holds dry land with an edge that no other water has. Those that are left
+            // when fewer are wanted stay where they were.
+            if (random.nextDouble() >= world.settings().common(Setting.DRY, Setting.DRY_COMMON)) return Optional.empty();
             long start = System.nanoTime();
             SEARCHED.increment();
             Optional<DryRiver> found = Optional.ofNullable(find(squareX, squareZ));
