@@ -28,7 +28,7 @@ final class SulfurSpring {
     /** How much a pool may be dug into the land above it, and stand out of the land below it. */
     private static final double DUG = 5.5;
     private static final double BUILT = 3.4;
-    private static final int LEAST_WATER = 95;
+    private static final int LEAST_WATER = 200;
     private static final int LEAST_POOLS = 5;
     /** Water that runs over a rim one block high: on the rim itself, and over the pool below. */
     static final byte RIM = 1;
@@ -121,7 +121,7 @@ final class SulfurSpring {
         length = 20 + 28 * size;
         broad = length * (0.42 + 0.26 * random.nextDouble());
         ring = 9 + 6 * random.nextDouble();
-        cools = 0.2 + 0.24 * random.nextDouble();
+        cools = 0.17 + 0.2 * random.nextDouble();
         look = new SulfurSpringRock(land.terrain, site, random.split());
         fault = make(land, size, random);
     }
@@ -581,7 +581,7 @@ final class SulfurSpring {
         for (int c = 0; c < level.length; c++) if (high[c] < low[c]) high[c] = low[c];
         // No single blocks stick out of the ground there, and no single ones are missing.
         for (int c = 0; c < level.length; c++) {
-            if (of[c] != LAND || low[c] == NONE) continue;
+            if (wet(c) || film[c] != 0 || low[c] == NONE) continue;
             int least = Integer.MAX_VALUE;
             int most = NONE;
             for (int[] side : CoralFalls.SIDES) {
@@ -592,7 +592,7 @@ final class SulfurSpring {
                 most = Math.max(most, there);
             }
             if (ground(c) < least) low[c] = high[c] = least;
-            else if (ground(c) > most && low[c] <= most) high[c] = most;
+            else if (of[c] == LAND && ground(c) > most && low[c] <= most) high[c] = most;
         }
     }
 
@@ -602,11 +602,14 @@ final class SulfurSpring {
         for (int c = 0; c < level.length; c++) {
             if (of[c] < 0) continue;
             off[c] = 0;
+            int at = c;
             if (atEdge(c)) around(c, AROUND, (n, dx, dz, away) -> {
                 double along = cos * dx + sin * dz;
                 double aside = -sin * dx + cos * dz;
                 if (along > 0) along *= 1 - drawn;
-                off[n] = Math.min(off[n], (float) Math.hypot(along, aside));
+                // The colours don't climb cliffs.
+                int up = ground(n) - surface(at);
+                off[n] = Math.min(off[n], (float) Math.sqrt(along * along + aside * aside + (up > 0 ? 0.8 : 0.1) * up * up));
             });
         }
     }

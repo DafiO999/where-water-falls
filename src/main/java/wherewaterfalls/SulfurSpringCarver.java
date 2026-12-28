@@ -398,7 +398,7 @@ final class SulfurSpringCarver {
         if (!any) return;
         WaterTint.fill(level, chunk, (x, y, z) -> {
             int i = x & 12 | (z & 12) >> 2;
-            return to[i] != Integer.MIN_VALUE && y >> 2 >= from[i] >> 2 && y >> 2 <= to[i] >> 2 ? caves : null;
+            return to[i] != Integer.MIN_VALUE && y + 5 >= from[i] && y <= to[i] + 2 ? caves : null;
         });
     }
 }

@@ -41,9 +41,9 @@ final class SulfurSpringRock {
         Holder<Biome> biome = terrain.biome(x, terrain.floor(x, z), z);
         canyon = WaterfallBiomes.canyon(biome);
         boolean dry = canyon || WaterfallBiomes.savanna(biome) || WaterfallBiomes.desert(biome);
-        ends[0] = 0.27 + 0.13 * random.nextDouble();
-        ends[1] = ends[0] + 0.15 + 0.12 * random.nextDouble();
-        ends[2] = ends[1] + 0.12 + 0.13 * random.nextDouble();
+        ends[0] = 0.35 + 0.13 * random.nextDouble();
+        ends[1] = ends[0] + 0.14 + 0.12 * random.nextDouble();
+        ends[2] = ends[1] + 0.11 + 0.12 * random.nextDouble();
         ends[3] = ends[2] + 0.1 + 0.1 * random.nextDouble();
         yellow = KNOWN ? SULFUR : Blocks.DYED_TERRACOTTA.yellow();
         red = KNOWN ? CINNABAR : Blocks.DYED_TERRACOTTA.red();
