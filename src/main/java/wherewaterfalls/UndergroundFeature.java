@@ -1662,7 +1662,7 @@ record UndergroundFeature() implements Feature {
             for (int[] side : SIDES) {
                 Column neighbour = field[dx + 1 + side[0]][dz + 1 + side[1]];
                 // What falls from the surface may be there already, and is no ground water to be sealed off.
-                if (neighbour != null && (neighbour.open(y) || neighbour.sunk)) continue;
+                if (neighbour != null && (neighbour.open(y) || neighbour.sunk || FrozenHalls.iced(river, neighbour, y))) continue;
                 if (!level.getFluidState(other.set(x + side[0], y, z + side[1])).isEmpty()) {
                     if (neighbour != null && y == neighbour.spring) continue;
                     fill(x, y, z);
@@ -1829,6 +1829,7 @@ record UndergroundFeature() implements Feature {
                             .setValue(BlockStateProperties.WATERLOGGED, true));
                 }
             }
+            boolean frozen = FrozenHalls.of(river, column) != null;
             for (int[] side : SIDES) {
                 Column neighbour = field[dx + 1 + side[0]][dz + 1 + side[1]];
                 Direction direction = Direction.getApproximateNearest(side[0], 0, side[1]);
@@ -1836,7 +1837,8 @@ record UndergroundFeature() implements Feature {
                 int from = column.behind == NONE ? bottom : column.ledge;
                 for (int y = from + 1; y <= column.roof; y++) {
                     if (neighbour != null && neighbour.open(y) || random.nextFloat() >= (y <= bottom ? 0.4F : lichen)
-                            || !get(x, y, z).isAir() || !solid(x + side[0], y, z + side[1])) {
+                            || !get(x, y, z).isAir() || !solid(x + side[0], y, z + side[1])
+                            || frozen && FrozenHalls.bare(neighbour, x, y, z)) {
                         continue;
                     }
                     set(x, y, z, Blocks.GLOW_LICHEN.defaultBlockState()

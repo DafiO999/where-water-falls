@@ -28,7 +28,7 @@ final class FrozenCurtain {
     }
 
     /** How far the ends of a fall take to run out into the rock beside it. */
-    private static final double ENDS = 5;
+    private static final double ENDS = 6.5;
     /** The least height of a step, and of the lowest one for a hollow behind it. */
     private static final int LEAST_STEP = 5;
     private static final int LEAST_HOLLOW = 8;
@@ -57,6 +57,9 @@ final class FrozenCurtain {
     private final double gaps;
     private final double folds;
     private final double blue;
+    /** How much narrower it is at its edge than at its foot, and how far its lips stand out over the ice below them. */
+    private final double narrow;
+    private final double lips;
 
     /**
      * @param half   half the width of it
@@ -115,6 +118,8 @@ final class FrozenCurtain {
         gaps = random.nextDouble() * 0.5;
         folds = 0.4 + random.nextDouble() * 0.7;
         blue = random.nextDouble() * 0.3 - 0.12;
+        narrow = 0.1 + random.nextDouble() * 0.35;
+        lips = 1.1 + random.nextDouble() * 1.3;
     }
 
     private double noise(int salt, double x, double y) {
@@ -125,12 +130,20 @@ final class FrozenCurtain {
     private double ledge(double u, int k) {
         if (k == 0) return rock.top(u);
         if (k == ledges.length - 1) return base;
-        return Math.min(rock.top(u), ledges[k] + 1.7 * noise(3 + k, u / 6.5, 0));
+        double room = Math.min(ledges[k - 1] - ledges[k], ledges[k] - ledges[k + 1]);
+        return Math.min(rock.top(u), ledges[k] + Math.min(4.2, 0.42 * room) * noise(3 + k, u / 7.5, 0) + 0.9 * noise(23 + k, u / 2.6, 0));
     }
 
-    /** How much of the fall there is at a place along its edge, from 0 at its ends to 1. */
-    private double share(double u) {
-        double beside = Math.clamp((half - Math.abs(u)) / ENDS, 0, 1);
+    /** How far a step stands out before the rock. Here and there it hardly does, and the ice runs on over it. */
+    private double forth(double u, int step) {
+        return forth[step] * Math.clamp(0.72 + 1.1 * noise(81 + step, u / 7.0, 0), 0.08, 1.35);
+    }
+
+    /** How much of the fall there is at a place, from 0 at its ragged ends to 1. It widens on its way down. */
+    private double share(double u, int y) {
+        double down = Math.clamp((ledges[0] - y) / Math.max(1, ledges[0] - base), 0, 1);
+        double side = half * (1 - narrow * (1 - down)) + 2.4 * noise(u > 0 ? 61 : 62, y / 7.5, 0) - 1.2;
+        double beside = Math.clamp((Math.min(half, side) - Math.abs(u)) / ENDS, 0, 1);
         double high = Math.clamp((rock.top(u) - base - 1) / 5, 0, 1);
         return WatercourseBanks.fade(Math.min(beside, high));
     }
@@ -138,7 +151,7 @@ final class FrozenCurtain {
     /** What the fall makes of a block over its foot. */
     byte at(double u, double v, int y) {
         if (Math.abs(u) >= half || y <= base || y > Math.round(rock.top(u))) return NONE;
-        double share = share(u);
+        double share = share(u, y);
         if (share < 0.1) return NONE;
         int step = 0;
         while (step < ledges.length - 2 && y <= ledge(u, step + 1)) step++;
@@ -146,27 +159,33 @@ final class FrozenCurtain {
         double foot = step == ledges.length - 2 ? base : Math.round(ledge(u, step + 1));
         double natural = rock.reach(u, y);
         // Where the step breaks off, before the rock its water ran over.
-        double edge = rock.reach(u, Math.min(top, rock.top(u))) + 0.5 + forth[step];
+        double edge = rock.reach(u, Math.min(top, rock.top(u))) + 0.5 + forth(u, step);
         double under = top - y;
         double over = y - foot;
         double sheet = sheet(u, y, step, over / Math.max(1, top - foot));
         double column = column(u, y, step, over, top - foot, under);
-        double thick = Math.max(sheet, column) * Math.min(1, 0.5 + 0.22 * under);
+        boolean last = step == ledges.length - 2;
+        double way = Math.abs(u) / half;
+        double roof = foot + Math.min(top - foot - 3, 3.8 + (0.2 + 0.25 * (noise(11, u / 5, 0) + 1)) * (top - foot) * (1 - way * way));
+        boolean hollowed = last && hollow > 0 && share > 0.55 && y <= roof;
+        // Between the columns the rock is glazed over; only before a hollow one sees through.
+        boolean glazed = sheet == 0 && column == 0 && !hollowed;
+        double thick = glazed ? 0.95 : Math.max(sheet, column) * Math.min(1, 0.5 + 0.22 * under);
+        if (thick > 0 && !glazed) {
+            // It swells all over, spreads at its foot and hangs over under its edge.
+            thick = Math.max(0.6, thick + 1.1 * noise(14 + step, u / 5.5, y / 7.0) + (column > 0 ? 1.1 : 0.5) * Math.exp(-(over - 1) / 1.6));
+            double lip = lips * Math.clamp(0.6 + 1.2 * noise(91 + step, u / 4.2, 0), 0, 1);
+            if (top - foot > 4) thick += lip * Math.exp(-(under - 1.2) * (under - 1.2) / 2.2);
+        }
         double front = edge + thick;
         double shown = natural - 0.5 + share * (front - natural + 0.5);
-        boolean last = step == ledges.length - 2;
-        boolean hollowed = last && hollow > 0 && share > 0.55;
         double back = edge;
         if (hollowed) {
-            double way = Math.abs(u) / half;
-            double roof = foot + Math.min(top - foot - 3, 3.8 + (0.2 + 0.25 * (noise(11, u / 5, 0) + 1)) * (top - foot) * (1 - way * way));
-            if (y <= roof) {
-                double bend = (y - foot) / (roof - foot + 1);
-                back = edge - hollow * Math.sqrt(1 - bend * bend * 0.85) * (0.75 + 0.35 * noise(12, u / 4, y / 4.0));
-                double inner = Math.max(edge + 0.3, front - shell - 0.4 * noise(13, u / 3, y / 3.0));
-                boolean gate = over <= 3.4 && ((doors & 1) != 0 && Math.abs(u + door * half) < 1.4 || (doors & 2) != 0 && Math.abs(u - door * half) < 1.4);
-                if (v > back && (v <= inner || gate || thick <= 0)) return OPEN;
-            }
+            double bend = (y - foot) / (roof - foot + 1);
+            back = edge - hollow * Math.sqrt(1 - bend * bend * 0.85) * (0.75 + 0.35 * noise(12, u / 4, y / 4.0));
+            double inner = Math.max(edge + 0.3, front - shell - 0.4 * noise(13, u / 3, y / 3.0));
+            boolean gate = over <= 3.4 && ((doors & 1) != 0 && Math.abs(u + door * half) < 1.4 || (doors & 2) != 0 && Math.abs(u - door * half) < 1.4);
+            if (v > back && (v <= inner || gate || thick <= 0)) return OPEN;
         }
         if (v > shown || thick <= 0 && v > edge - 1) {
             // Rock that comes out further down is cut away before the ice, less and less towards the ends.
@@ -174,15 +193,15 @@ final class FrozenCurtain {
         }
         // Behind its face a fall is ice as far as the rock.
         if (v <= Math.min(edge - 1.2, natural - 0.6)) return NONE;
-        if (under < 1 && FrozenIce.noise(seed + 21, u / 3.6, v / 3.6, 0) > -0.15) return SNOW;
-        return block(u, y, shown - v, column > sheet);
+        if (under < 1 && FrozenIce.noise(seed + 21, u / 3.6, v / 3.6, 0) > 0.12) return SNOW;
+        return glazed && FrozenIce.noise(seed + 52, u / 2.4, y / 6.0, 0) > -0.3 ? BLUE : block(u, y, shown - v, column > sheet);
     }
 
     /** The thinner ice between the columns, or 0 where there is none. */
     private double sheet(double u, int y, int step, double high) {
         double end = noise(31 + step, u / 3.4, 0) + gaps - 0.35;
         // It hangs down unevenly and leaves openings between the columns under it.
-        if (end > 0 && high < Math.min(0.72, 0.25 + end)) return 0;
+        if (end > 0 && high < Math.min(step == ledges.length - 2 && hollow > 0 ? 0.32 : 0.72, 0.25 + end)) return 0;
         return 0.9 + folds * (0.5 + 0.5 * Math.sin(u * 1.9 + 2.2 * noise(33, u / 6, y / 7.0))) + 0.4 * noise(34, u / 2.5, y / 4.5);
     }
 

@@ -471,6 +471,7 @@ final class UndergroundRiver {
         var river = new UndergroundRiver(key, points, strands, drops, halls, springs, rocks, beams, impacts, ways, shafts, seeps,
                 inflow, contacts, treasure, finds, forms, rooms);
         river.frozen = frozen;
+        System.arraycopy(looks, 0, river.looks, 0, looks.length);
         return river;
     }
 
@@ -494,6 +495,11 @@ final class UndergroundRiver {
     }
 
     /** How a hall and the passages beside it look. */
+    /** Gives a hall whose falls froze its own rock, while the river is still being made. */
+    void chill(int hall) {
+        looks[hall] = UndergroundTheme.frozen(looks[hall]);
+    }
+
     UndergroundTheme.Look look(int hall) {
         return looks[hall];
     }

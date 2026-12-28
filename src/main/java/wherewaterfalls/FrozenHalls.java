@@ -3,6 +3,7 @@ package wherewaterfalls;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,6 +34,8 @@ final class FrozenHalls {
     /** How far the ice reaches up the river and out of the hall, before its edge frays. */
     private static final double UPSTREAM = 9;
     private static final double BEYOND = 4;
+    /** How far before its edge a river is frozen down to its bed. */
+    private static final double LIP = 3;
     private static final int NONE = Integer.MIN_VALUE;
 
     /**
@@ -99,8 +102,10 @@ final class FrozenHalls {
             var random = new SplittableRandom(WatercoursePlanner.mix(river.key ^ SALT, block(hall.x()), block(hall.z())));
             if (random.nextDouble() >= CHANCE * common || !suits(river, terrain, index)) continue;
             made = bare(made, index);
+            for (Frozen other : found) made.chill(other.hall);
+            made.chill(index);
             Frozen frozen = new FrozenHalls(made, index, river, random).build();
-            if (frozen != null) found.add(frozen);
+            found.add(frozen);
         }
         if (found.isEmpty()) return river;
         made.rings = river.rings;
@@ -230,6 +235,77 @@ final class FrozenHalls {
         return new Frozen(index, edges.stream().map(Edge::lip).toList(), hall.pool(), main.upper(), hollow, cells);
     }
 
+    /** Compares a loaded hall with its plan: how much ice there is, how much is missing, and the first of that. */
+    static String compare(BlockGetter level, java.util.function.LongPredicate loaded, UndergroundRiver river, Frozen frozen) {
+        int right = 0;
+        int away = 0;
+        java.util.Map<String, Integer> wrong = new java.util.TreeMap<>();
+        String first = "";
+        for (var entry : frozen.cells.long2ObjectEntrySet()) {
+            int x = (int) (entry.getLongKey() >> 32);
+            int z = (int) entry.getLongKey();
+            if (!loaded.test(net.minecraft.world.level.ChunkPos.pack(x >> 4, z >> 4))) {
+                away++;
+                continue;
+            }
+            Cell cell = entry.getValue();
+            Column column = UndergroundFeature.planned(river, river.pointsNear(x, z, x, z), river.tunnels(), x, z);
+            for (int k = 0; k < cell.kinds.length; k++) {
+                if (cell.kinds[k] <= FrozenCurtain.OPEN) continue;
+                int y = cell.from + k;
+                BlockState now = level.getBlockState(new BlockPos(x, y, z));
+                if (now == FrozenCarver.state(cell.kinds[k])) {
+                    right++;
+                    continue;
+                }
+                String name = now.getBlock().getDescriptionId().replaceAll(".*\\.", "") + (column == null ? " nothing planned" : column.solid() ? " in rock"
+                        : y > column.roof() ? " over the roof" : column.open(y) ? " open" : "");
+                wrong.merge(name, 1, Integer::sum);
+                if (first.isEmpty()) first = ", first at " + x + " " + y + " " + z;
+            }
+        }
+        return right + " ice as planned, else " + wrong + first + ", " + away + " columns not loaded";
+    }
+
+    /** For looking at the plan: a cut along the river through a fall, {@code u} beside its middle. */
+    static List<String> cut(UndergroundRiver river, Frozen frozen, int u) {
+        int lip = river.drops.get(river.halls.get(frozen.hall).drop()).lip();
+        List<String> lines = new ArrayList<>();
+        int[][] near = river.pointsNear(block(river.points.x[lip]) - 30, block(river.points.z[lip]) - 30, block(river.points.x[lip]) + 30, block(river.points.z[lip]) + 30);
+        for (int y = frozen.high + 4; y >= frozen.low - 4; y--) {
+            StringBuilder line = new StringBuilder(String.format(Locale.ROOT, "%4d ", y));
+            for (int v = -12; v <= 18; v++) {
+                int x = block(river.points.x[lip] + river.points.dx[lip] * v - river.points.dz[lip] * u);
+                int z = block(river.points.z[lip] + river.points.dz[lip] * v + river.points.dx[lip] * u);
+                Column column = UndergroundFeature.planned(river, near, List.of(), x, z);
+                Cell cell = frozen.cells.get(WatercourseTerrain.key(x, z));
+                byte kind = cell == null || y < cell.from || y >= cell.from + cell.kinds.length ? 0 : cell.kinds[y - cell.from];
+                line.append(kind > 1 ? (char) ('0' + kind) : column == null || column.solid() ? '#' : column.still(y) ? '~' : column.falling(y) ? '|' : column.open(y) ? '.' : '%');
+            }
+            lines.add(line.toString());
+        }
+        return lines;
+    }
+
+    static List<String> flat(UndergroundRiver river, Frozen frozen, int y) {
+        int lip = river.drops.get(river.halls.get(frozen.hall).drop()).lip();
+        List<String> lines = new ArrayList<>();
+        int[][] near = river.pointsNear(block(river.points.x[lip]) - 30, block(river.points.z[lip]) - 30, block(river.points.x[lip]) + 30, block(river.points.z[lip]) + 30);
+        for (int u = -14; u <= 14; u++) {
+            StringBuilder line = new StringBuilder(String.format(Locale.ROOT, "%4d ", u));
+            for (int v = -8; v <= 14; v++) {
+                int x = block(river.points.x[lip] + river.points.dx[lip] * v - river.points.dz[lip] * u);
+                int z = block(river.points.z[lip] + river.points.dz[lip] * v + river.points.dx[lip] * u);
+                Column column = UndergroundFeature.planned(river, near, List.of(), x, z);
+                Cell cell = frozen.cells.get(WatercourseTerrain.key(x, z));
+                byte kind = cell == null || y < cell.from || y >= cell.from + cell.kinds.length ? 0 : cell.kinds[y - cell.from];
+                line.append(kind > 1 ? (char) ('0' + kind) : column == null ? ' ' : column.solid() ? '#' : column.still(y) ? '~' : column.falling(y) ? '|' : column.open(y) ? '.' : '%');
+            }
+            lines.add(line.toString());
+        }
+        return lines;
+    }
+
     /** What the ice makes of one column of the cave. */
     private void column(Column drawn, int x, int z) {
         double cx = x + 0.5;
@@ -243,6 +319,7 @@ final class FrozenHalls {
         double ragged = FrozenIce.noise(seed + 1, x / 4.0, 0, z / 4.0);
         boolean covered = !closed && drawn.wet() && away < rim + BEYOND + 3 * ragged && drawn.water() < river.drops.get(hall.drop()).upper();
         boolean upper = false;
+        boolean lip = false;
         int roof = NONE;
         int hollowed = NONE;
         int ground = 0;
@@ -257,6 +334,8 @@ final class FrozenHalls {
             if (over && Math.abs(u) < edge.half + 7 && -v < UPSTREAM + 4 * ragged) {
                 covered = true;
                 upper = true;
+                // Frozen through at its edge, or the water would have to be held back from the hollow under it.
+                lip |= v > -LIP || edge.lip != edge.drop.firstLip();
             }
             if (Math.abs(u) > edge.half + 6 || v < -7 || v > 16) continue;
             if (over) v = Math.min(v, 0);
@@ -303,12 +382,13 @@ final class FrozenHalls {
         }
         int from = floor + 1;
         if (drawn.wet()) {
-            if (water - floor >= 2) {
+            // Basins on the shore and steps of a fall have rims too thin to hold water under ice.
+            if (water - floor >= 2 && !lip && (upper || water == hall.pool())) {
                 boolean thin = !upper && top == NONE && FrozenIce.noise(seed + 2, x / 3.2, 0, z / 3.2) > 0.27 && !walked(cx, cz);
                 kinds[water - lowest] = thin ? FrozenFalls.BRITTLE : lid(x, z);
                 from = water;
             } else {
-                // Too shallow for water under the ice.
+                // Too shallow for water under the ice, or too close to the edge.
                 kinds[water - lowest] = lid(x, z);
                 floor = water;
                 from = water;
@@ -387,6 +467,16 @@ final class FrozenHalls {
         return null;
     }
 
+    /** Whether a block of a column becomes ice, which seals off the ground water that may still be in its place. */
+    static boolean iced(UndergroundRiver river, Column column, int y) {
+        return column.face() != null && column.face().rock(y) && of(river, column) != null;
+    }
+
+    /** Whether no lichen grows beside a place in a frozen hall: none does on the ice of its falls, and little elsewhere. */
+    static boolean bare(Column beside, int x, int y, int z) {
+        return beside != null && beside.face() != null || FrozenIce.roll(SALT, x, y, z) > 0.3;
+    }
+
     /** Whether the fall below a point of the river froze. */
     static boolean froze(UndergroundRiver river, int lip) {
         for (Frozen frozen : river.frozen) if (frozen.lips.contains(lip)) return true;
@@ -416,7 +506,9 @@ final class FrozenHalls {
 
     /** Hangs icicles from the roof and the ice of a complete chunk and lets crystals grow along the shore. */
     static void deck(SulfurFalls.Site site, BlockGetter level, UndergroundRiver river, Column[][] field, int x0, int z0) {
-        if (river.frozen.isEmpty() || !FrozenIce.icicles()) return;
+        if (river.frozen.isEmpty()) return;
+        if (level instanceof ServerLevel server) for (Frozen frozen : river.frozen) stop(site, server, river, frozen, field, x0, z0);
+        if (!FrozenIce.icicles()) return;
         long seed = river.key ^ SALT;
         for (int i = 0; i < 256; i++) {
             int x = x0 + (i >> 4);
@@ -441,12 +533,31 @@ final class FrozenHalls {
                 for (int y = column.face().top(); y > column.face().from(); y--) {
                     if (!column.face().rock(y) || column.face().rock(y - 1)) continue;
                     double row = FrozenIce.noise(seed + 14, x / 3.0, y / 8.0, z / 3.0);
-                    if (FrozenIce.roll(seed + 15, x, y, z) > 0.6 + 0.5 * row) continue;
-                    int length = 1 + (int) (FrozenIce.roll(seed + 16, x, y, z) * 4 + Math.max(0, row) * 2.5);
+                    if (FrozenIce.roll(seed + 15, x, y, z) > 0.8 + 0.5 * row) continue;
+                    int length = 1 + (int) (FrozenIce.roll(seed + 16, x, y, z) * 3 + Math.max(0, row) * 6);
                     FrozenCarver.hang(level, (pos, state) -> site.set(pos.getX(), pos.getY(), pos.getZ(), state), x, y - 1, z, length);
                 }
             }
             if (!column.wet() && column.face() == null) crystals(site, river, column, x, z, seed);
+        }
+    }
+
+    /** Freezes the springs the game opened in the walls of a hall, and takes away what ran out of them. */
+    private static void stop(SulfurFalls.Site site, ServerLevel level, UndergroundRiver river, Frozen frozen, Column[][] field, int x0, int z0) {
+        Hall hall = river.halls.get(frozen.hall);
+        double reach = hall.rim().reach() + 3;
+        for (int i = 0; i < 256; i++) {
+            int x = x0 + (i >> 4);
+            int z = z0 + (i & 15);
+            if (Math.hypot(x + 0.5 - hall.x(), z + 0.5 - hall.z()) > reach) continue;
+            Column column = field[(i >> 4) + 1][(i & 15) + 1];
+            if (column != null && !column.solid() && column.look() != river.look(frozen.hall)) continue;
+            for (int y = hall.pool() + 1; y <= hall.top() + 1; y++) {
+                var fluid = site.get(x, y, z).getFluidState();
+                if (fluid.isEmpty() || column != null && (column.still(y) || column.falling(y))) continue;
+                if (column != null && column.open(y)) site.set(x, y, z, Blocks.AIR.defaultBlockState());
+                else if (fluid.isSource() && WeepingWallCarver.spring(level, new BlockPos(x, y, z))) site.set(x, y, z, FrozenIce.PACKED);
+            }
         }
     }
 

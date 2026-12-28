@@ -557,7 +557,8 @@ final class FrozenFalls {
                         return;
                     }
                     double foot = cliff.reach(u, base);
-                    double inside = pool(u, v, poolAcross, poolFar);
+                    // The pool goes around hills beside the cliff rather than into them.
+                    double inside = pool(u, v, poolAcross, poolFar) + (v > foot + 1 ? 0.08 * Math.max(0, ground - base - 2) : 0);
                     double beyond = (inside - 1) * Math.min(poolAcross, poolFar);
                     boolean curtained = false;
                     if (Math.abs(u) < half && v > -9 && v < foot + 12) {
@@ -701,9 +702,9 @@ final class FrozenFalls {
                         int n = beside(c, side);
                         outer |= n < 0 || !solid(get(n, y)) && (get(n, y) != 0 || y > land.about(x0 + n / deep, z0 + n % deep));
                     }
-                    if (room < 3 || FrozenIce.roll(seed + 172, px, y, pz) > (outer ? 0.62 : 0.3) + 0.55 * row) continue;
+                    if (room < 3 || FrozenIce.roll(seed + 172, px, y, pz) > (outer ? 0.8 : 0.4) + 0.5 * row) continue;
                     double much = FrozenIce.roll(seed + 173, px, y, pz);
-                    int length = 1 + (int) (much * (outer ? 4.2 : 2.6) + Math.max(0, row) * 2.5);
+                    int length = 1 + (int) (much * much * (outer ? 4.5 : 2.6) + Math.max(0, row) * 6);
                     icicles.add(new Icicle(c, y - 1, Math.min(length, Math.max(1, room - 3))));
                 }
             }

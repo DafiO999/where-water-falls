@@ -80,15 +80,21 @@ final class FrozenCommand {
         return found.size();
     }
 
-    private static int halls(CommandSourceStack source, int radius) {
+    /** The underground rivers of the cells around the player. */
+    private static List<UndergroundRiver> rivers(CommandSourceStack source, int radius) {
         UndergroundPlanner planner = UndergroundPlanner.of(source.getLevel());
+        int cellX = Math.floorDiv((int) Math.floor(source.getPosition().x), UndergroundPlanner.CELL);
+        int cellZ = Math.floorDiv((int) Math.floor(source.getPosition().z), UndergroundPlanner.CELL);
+        int side = 2 * radius + 1;
+        return IntStream.range(0, side * side).parallel().mapToObj(i -> planner.cell(cellX - radius + i / side, cellZ - radius + i % side))
+                .flatMap(Optional::stream).toList();
+    }
+
+    private static int halls(CommandSourceStack source, int radius) {
         double x = source.getPosition().x;
         double z = source.getPosition().z;
-        int cellX = Math.floorDiv((int) Math.floor(x), UndergroundPlanner.CELL);
-        int cellZ = Math.floorDiv((int) Math.floor(z), UndergroundPlanner.CELL);
         int side = 2 * radius + 1;
-        List<UndergroundRiver> rivers = IntStream.range(0, side * side).parallel()
-                .mapToObj(i -> planner.cell(cellX - radius + i / side, cellZ - radius + i % side)).flatMap(Optional::stream).toList();
+        List<UndergroundRiver> rivers = rivers(source, radius);
         record Found(UndergroundRiver river, FrozenHalls.Frozen frozen, double away) {}
         List<Found> found = new ArrayList<>();
         int icy = 0;
@@ -185,6 +191,13 @@ final class FrozenCommand {
                     + (before == null ? "first audit" : changed + " changed"));
             notes.stream().limit(10).forEach(note -> reply(source, "  " + note));
             faults += missing + open + running + changed + melting;
+        }
+        for (UndergroundRiver river : rivers(source, 1)) {
+            for (var frozen : river.frozen) {
+                var hall = river.halls.get(frozen.hall());
+                if (Math.hypot(hall.x() - source.getPosition().x, hall.z() - source.getPosition().z) > radius) continue;
+                reply(source, frozen.describe(river) + ": " + FrozenHalls.compare(level, chunk -> level.getChunkSource().hasChunk((int) chunk, (int) (chunk >> 32)), river, frozen));
+            }
         }
         reply(source, "Frozen audit done, " + faults + " faults");
         return faults;

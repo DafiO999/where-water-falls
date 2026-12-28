@@ -114,7 +114,7 @@ final class FrozenCarver {
         BlockState surface = level.getBlockState(pos.setY(top));
         BlockState cover = Waterscape.isSoil(surface) || Waterscape.isTerrain(surface) ? surface : FrozenIce.SNOW;
         byte upmost = fall.blocks.get(Fall.key(c, fall.high[c]));
-        if (upmost == FrozenCurtain.OPEN) {
+        if (upmost != FrozenFalls.SOIL && upmost != FrozenFalls.HOLD) {
             for (int y = top; y > fall.high[c] && y <= fall.high[c] + 6; y--) clear(level, pos.setY(y));
         }
         for (int y = fall.high[c]; y >= fall.low[c]; y--) {
