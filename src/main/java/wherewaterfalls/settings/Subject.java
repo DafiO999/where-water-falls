@@ -20,6 +20,7 @@ public enum Subject {
     WEEPING(Page.FALLS, "weeping_wall"),
     CORAL(Page.FALLS, "coral"),
     CHERRY(Page.FALLS, "cherry"),
+    PALE(Page.FALLS, "pale_garden"),
 
     RIVERS(Page.RIVERS, "rivers"),
     BROOKS(Page.RIVERS, "brooks"),
