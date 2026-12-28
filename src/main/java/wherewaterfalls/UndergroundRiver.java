@@ -339,6 +339,8 @@ final class UndergroundRiver {
     final java.util.Map<Integer, java.util.Optional<FallRelief>> reliefs = new java.util.concurrent.ConcurrentHashMap<>();
     /** Rings of rock in its halls, or null until the rest is settled. */
     volatile CaveRings rings;
+    /** Its halls whose falls froze, set last of all. */
+    volatile List<FrozenHalls.Frozen> frozen = List.of();
     /** How many places tested along the river open into a natural cave. */
     final int contacts;
     /** The hidden room off the river, or null. */
@@ -466,8 +468,10 @@ final class UndergroundRiver {
 
     /** The same river with the watercourse that feeds it as that turned out. */
     UndergroundRiver under(Inflow inflow) {
-        return new UndergroundRiver(key, points, strands, drops, halls, springs, rocks, beams, impacts, ways, shafts, seeps,
+        var river = new UndergroundRiver(key, points, strands, drops, halls, springs, rocks, beams, impacts, ways, shafts, seeps,
                 inflow, contacts, treasure, finds, forms, rooms);
+        river.frozen = frozen;
+        return river;
     }
 
     /** The same river with islands raised in its lakes and chests in plain sight. */

@@ -96,6 +96,10 @@ public enum Setting {
     SULFUR(Subject.SULFUR),
     SULFUR_COMMON(Subject.SULFUR, 500),
     ICE(Subject.ICE),
+    FROZEN(Subject.FROZEN),
+    FROZEN_COMMON(Subject.FROZEN, 300),
+    CAVE_FROZEN(Subject.CAVE_FROZEN),
+    CAVE_FROZEN_COMMON(Subject.CAVE_FROZEN, 300),
     TRAVERTINE(Subject.TRAVERTINE),
     TRAVERTINE_COMMON(Subject.TRAVERTINE, 250),
 

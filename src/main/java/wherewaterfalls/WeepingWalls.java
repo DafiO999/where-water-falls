@@ -135,7 +135,7 @@ final class WeepingWalls {
      * Heights of the land for one search. The game works out all of the noise of a column it is asked about, so it is only
      * asked about the part where the ground can be; a column that goes on above that is read again as a whole.
      */
-    private static final class Land {
+    static final class Land {
         private static final int PIECE = 16;
         /** The game's noise is laid out in cells this wide, and smooth in between. */
         static final int EVERY = 4;

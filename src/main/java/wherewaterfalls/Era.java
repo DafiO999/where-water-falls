@@ -41,6 +41,7 @@ final class Era {
     private volatile WatercoursePlanner rivers;
     private volatile UndergroundPlanner caves;
     private volatile WeepingWalls walls;
+    private volatile FrozenFalls frozen;
 
     private Era(ServerLevel level, int number, Settings settings) {
         this.level = new WeakReference<>(level);
@@ -76,6 +77,15 @@ final class Era {
         synchronized (this) {
             if (walls == null) walls = WeepingWalls.shared(level.get(), this);
             return walls;
+        }
+    }
+
+    FrozenFalls frozen() {
+        FrozenFalls known = frozen;
+        if (known != null) return known;
+        synchronized (this) {
+            if (frozen == null) frozen = FrozenFalls.shared(level.get(), this);
+            return frozen;
         }
     }
 
@@ -136,7 +146,7 @@ final class Era {
     private static int number(ChunkAccess chunk) {
         Integer number = NUMBER.get(chunk);
         if (number != null) return number;
-        return WatercourseFeature.begun(chunk) || UndergroundFeature.carved(chunk) || WeepingWallCarver.begun(chunk) ? 0 : -1;
+        return WatercourseFeature.begun(chunk) || UndergroundFeature.carved(chunk) || WeepingWallCarver.begun(chunk) || FrozenCarver.begun(chunk) ? 0 : -1;
     }
 
     // --- working on chunks

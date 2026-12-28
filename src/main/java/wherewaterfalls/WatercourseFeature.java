@@ -249,6 +249,7 @@ record WatercourseFeature() implements Feature {
         try (Era.Work ignored = Era.make(level.getLevel(), level.getChunk(origin))) {
             boolean carved = carve(level, origin);
             carved |= WeepingWallCarver.place(level, ChunkPos.containing(origin));
+            carved |= FrozenCarver.place(level, ChunkPos.containing(origin));
             (carved ? WatercoursePlanner.Stats.CARVED : WatercoursePlanner.Stats.CHUNKS).add(System.nanoTime() - start);
             return carved;
         }

@@ -97,6 +97,11 @@ final class CaveRings {
         return river;
     }
 
+    /** Whether one stands in a hall. */
+    boolean stand(int hall) {
+        return rings.stream().anyMatch(ring -> ring.hall == hall);
+    }
+
     static boolean same(CaveRings a, CaveRings b) {
         return a == b || a != null && b != null && a.rings.equals(b.rings) && a.bands.equals(b.bands);
     }

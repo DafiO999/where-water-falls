@@ -52,6 +52,8 @@ public enum Subject {
     LAVA(Page.WATERS, "lava"),
     SULFUR(Page.WATERS, "sulfur"),
     ICE(Page.WATERS, "ice"),
+    FROZEN(Page.WATERS, "frozen_falls"),
+    CAVE_FROZEN(Page.WATERS, "frozen_halls"),
     TRAVERTINE(Page.WATERS, "travertine"),
 
     MEADOWS(Page.LAND, "meadows"),
@@ -123,6 +125,7 @@ public enum Subject {
             case LAKES, PONDS, OLD_ARMS, MARSHES -> List.of(STILL_WATER);
             case HALLS, CAVE_SLIDE, CAVE_POOLS, CAVE_BOWL, CAVE_RING, CAVE_SPIRAL, CAVE_RIVERS, CAVE_KEYHOLE, CAVE_WEEPING, ROCK_RINGS, HOT_HALLS, SULFUR,
                  ICE, AXOLOTLS, GLOW_SQUID, HOARDS, FINDS -> List.of(CAVES);
+            case CAVE_FROZEN -> List.of(CAVES, ICE);
             default -> List.of();
         };
     }
