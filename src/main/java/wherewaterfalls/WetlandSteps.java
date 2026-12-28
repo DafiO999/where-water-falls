@@ -827,7 +827,7 @@ final class WetlandSteps {
             double open = 0;
             for (double far = 1; far <= away; far++) {
                 int c = index((int) Math.floor(aimX + far * Math.cos(angle)), (int) Math.floor(aimZ + far * Math.sin(angle)));
-                if (c < 0 || ground(c) > at || spill[c] != NONE) continue;
+                if (c < 0 || Math.max(ground(c), level[c]) > at || spill[c] != NONE) continue;
                 open += wet(c) ? 1 : 0.6;
                 for (int y = at + 1; y <= at + 4; y++) if (growth.get(key(c, y)) != 0) open -= far > away - 2 ? 3 : 0.7;
             }
