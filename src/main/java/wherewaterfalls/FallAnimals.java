@@ -564,6 +564,7 @@ final class FallAnimals {
     private static boolean fish(ServerLevel level, Spot spot, Body body, Climate climate, int room, RandomSource random) {
         if (climate == Climate.SULFUR || !WorldSettings.of(level.getServer()).now().on(Setting.FISH)) return false;
         BlockPos pos = spot.pos();
+        if (PaleFalls.silent(level, pos)) return false;
         double amount = WorldSettings.of(level.getServer()).now().share(Setting.FISH_AMOUNT);
         room = (int) Math.ceil(room * amount);
         int least = (int) Math.ceil(body.least * Math.min(1, amount));

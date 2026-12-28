@@ -1,5 +1,6 @@
 package wherewaterfalls;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -109,6 +110,11 @@ final class PaleFalls {
         return !touching(minX, minZ, maxX, maxZ).isEmpty();
     }
 
+    /** Whether a place is in the waters of a pale garden fall, where nothing lives. */
+    static boolean silent(ServerLevel level, BlockPos pos) {
+        return garden(level.getBiome(pos)) && of(level).covers(pos.getX(), pos.getZ(), pos.getX(), pos.getZ());
+    }
+
     /** The place of a square, or null. Of two close to each other only one is made, whichever of them is asked for first. */
     PaleHollow at(int squareX, int squareZ) {
         return squares.get(WatercourseTerrain.key(squareX, squareZ), () -> {
@@ -201,7 +207,7 @@ final class PaleFalls {
     }
 
     private static PaleHollow.Place garden(WatercourseTerrain terrain) {
-        return (x, z) -> garden(terrain, x, z);
+        return (x, y, z) -> garden(terrain.biome(x, y, z));
     }
 
     private static final int WAYS = 8;

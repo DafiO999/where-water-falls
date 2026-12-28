@@ -45,8 +45,8 @@ final class PaleGrove {
         // One or two at the edge, whose crowns hang down before the water, and some around the pool.
         int first = random.nextBoolean() ? 1 : -1;
         SplittableRandom own = random.split();
-        edge(first, own);
-        if (own.nextDouble() < 0.6) edge(-first, own);
+        boolean stands = edge(first, own);
+        if (!stands || own.nextDouble() < 0.6) edge(-first, own);
         around(2 + own.nextInt(3), own);
         SplittableRandom wood = random.split();
         if (wood.nextDouble() < FALLEN) trunk(wood);
@@ -82,17 +82,18 @@ final class PaleGrove {
     }
 
     /** A tree beside the lip, bent over so that its crown hangs down before the falling water. */
-    private void edge(int side, SplittableRandom random) {
-        for (int i = 0; i < TRIES; i++) {
-            double[] at = place(side * (hollow.lipHalf + 1.5 + 3.6 * random.nextDouble()), -4 + 4.2 * random.nextDouble());
+    private boolean edge(int side, SplittableRandom random) {
+        for (int i = 0; i < 3 * TRIES; i++) {
+            double[] at = place(side * (hollow.lipHalf + 1.5 + (3.4 + 0.02 * i) * random.nextDouble()), -4.5 + 5 * random.nextDouble());
             double[] to = place(side * hollow.lipHalf * 0.35, 2 + random.nextDouble());
             int x = (int) Math.floor(at[0]);
             int z = (int) Math.floor(at[1]);
             int foot = foot(x, z);
-            if (foot == PaleHollow.NONE || foot < hollow.site.lip() - 2 || foot > hollow.site.lip() + 3 || !clear(x, z)) continue;
+            if (foot == PaleHollow.NONE || foot < hollow.site.lip() - 2 || foot > hollow.site.lip() + 4 || !clear(x, z)) continue;
             int straight = Math.max(2, hollow.site.lip() + 3 - foot) + random.nextInt(2);
-            if (grow(x, foot, z, to, straight, 5, 3.7 + 0.9 * random.nextDouble(), random.split())) return;
+            if (grow(x, foot, z, to, straight, 5, 3.7 + 0.9 * random.nextDouble(), random.split())) return true;
         }
+        return false;
     }
 
     /** Trees on the shore of the pool, on all sides of it. */
@@ -221,6 +222,8 @@ final class PaleGrove {
         int from = strand[1];
         int x = hollow.x(c);
         int z = hollow.z(c);
+        // A leaf too far from the wood was left out, and nothing hangs from it.
+        if (strand[2] == 0 && !blocks.containsKey(BlockPos.asLong(x, from + 1, z))) return;
         int floor = strand[2] == 2 ? hollow.under[c] : solid(c) + 2;
         // Under a crown the rock below may be a stone of the lip, and falling water would wash it away.
         if (strand[2] == 1) floor = hollow.pool + 2;

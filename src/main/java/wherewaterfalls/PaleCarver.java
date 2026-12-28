@@ -41,7 +41,7 @@ final class PaleCarver {
     /** How much of the far side of a neighbouring chunk is left to it. */
     private static final int FAR_SIDE = 2;
     /** How far from the water moss covers the ground, and flowers stand. */
-    private static final double DRESSED = 10;
+    private static final double DRESSED = 14;
 
     /** Which columns of a chunk waiting for its features were made ahead of time, one bit for each. */
     private static final WaterfallPlatform.Attachment<List<Long>> AHEAD =
@@ -280,6 +280,18 @@ final class PaleCarver {
                 double fade = 1 - (hollow.wet(c) ? 0 : hollow.off[c]) / DRESSED;
                 int ground = hollow.stone[c] != PaleHollow.NONE ? hollow.stoneTop[c]
                         : Math.max(hollow.low[c], Math.min(level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1, hollow.high[c]));
+                int least = ground;
+                for (int[] side : PaleFalls.SIDES) {
+                    int n = hollow.index(x + side[0], z + side[1]);
+                    if (n >= 0) least = Math.min(least, hollow.wet(n) ? hollow.level[n] : hollow.ground(n));
+                }
+                // No earth in the steps of the ground, whose brown would be the only colour here.
+                for (int y = ground; y > least; y--) {
+                    BlockState now = level.getBlockState(pos.set(x, y, z));
+                    if (plain(now) && !now.canBeReplaced() && !PaleRock.isMoss(now)) {
+                        level.setBlock(pos, y < ground ? rock(hollow, c, y) : PaleRock.rock(hollow.seed, x, y, z, 0.8), Block.UPDATE_CLIENTS);
+                    }
+                }
                 floor(level, hollow, pos.set(x, ground, z), fade);
                 if (hollow.under[c] != PaleHollow.NONE) floor(level, hollow, pos.set(x, hollow.under[c] - 1, z), 0.35 * fade);
             }

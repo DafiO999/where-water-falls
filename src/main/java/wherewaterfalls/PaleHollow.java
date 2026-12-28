@@ -81,7 +81,7 @@ final class PaleHollow {
 
     /** Tells whether a place belongs to the garden. */
     interface Place {
-        boolean in(int x, int z);
+        boolean in(int x, int y, int z);
     }
 
     PaleHollow(CoralFalls.Land land, Site site, long seed) {
@@ -315,7 +315,9 @@ final class PaleHollow {
         for (int c = 0; c < level.length; c++) {
             if ((x(c) & 3) != 0 || (z(c) & 3) != 0 || off[c] > 8) continue;
             all++;
-            if (place.in(x(c), z(c))) in++;
+            if (place.in(x(c), wet(c) ? level[c] : ground(c), z(c))) in++;
+            // Outside the garden the water is as blue as anywhere.
+            else if (wet(c) || shore[c] < 4) return 0;
         }
         return all == 0 ? 0 : (double) in / all;
     }
@@ -694,14 +696,14 @@ final class PaleHollow {
 
     /** Where to stand to see all of it: a position, yaw and pitch. */
     String view(int which) {
-        double turn = which == 1 ? 0.7 : which == 2 ? -0.7 : 0;
-        double away = which == 3 ? 5 : middleV + across + (which == 0 ? 3 : 1);
+        double turn = which == 1 ? 0.75 : which == 2 ? -0.75 : 0;
+        double away = which == 3 ? middleV + across + 14 : middleV + across - (which == 0 ? 0.5 : 2.5);
         double angle = site.way() + turn;
         double x = site.x() + Math.cos(angle) * away;
         double z = site.z() + Math.sin(angle) * away;
-        double y = which == 3 ? site.lip() + 26 : pool + 2.5 + 0.25 * site.drop();
+        double y = which == 3 ? site.lip() + 9 : pool + 1.5;
         double yaw = Math.toDegrees(Math.atan2(-(site.x() - x), site.z() - z));
-        double pitch = which == 3 ? 75 : Math.toDegrees(Math.atan2(y + 1.6 - pool - 0.5 * site.drop(), away));
+        double pitch = Math.toDegrees(Math.atan2(y + 1.6 - pool - (which == 3 ? 0.5 : 0.55) * site.drop(), away));
         return String.format(Locale.ROOT, "%.1f %.1f %.1f %.0f %.0f", x, y, z, yaw, pitch);
     }
 
