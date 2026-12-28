@@ -180,13 +180,11 @@ final class CherryFalls {
             WatercourseShape old = planner.shape(cell).orElse(null);
             // Where the brook itself comes near no grove none of its parts does.
             if (old == null || !fits(old) || grove(planner.terrain(), old) == null) return List.of();
-            long start = System.nanoTime();
             List<Brook> found = new ArrayList<>();
             for (WatercourseShape part : parts(cell, old)) {
                 Brook brook = search(cell, part);
                 if (brook != null) found.add(brook);
             }
-            STATS.add(System.nanoTime() - start);
             return List.copyOf(found);
         });
     }
@@ -241,11 +239,14 @@ final class CherryFalls {
         var random = new SplittableRandom(WatercoursePlanner.mix(terrain.seed() ^ SALT, cell.x(), cell.z()));
         if (!planner.wanted(Setting.CHERRY, Setting.CHERRY_COMMON, cell.x(), cell.z())) return null;
         clear(terrain, old, free, new int[5]);
+        // What lies around is planned by now, and the time that takes is not that of the pools.
+        long start = System.nanoTime();
         List<Lay> lays = new ArrayList<>();
         for (int[] run : runs(old, free)) {
             Lay lay = lay(terrain, old, run[0], run[1], random.split());
             if (lay != null) lays.add(lay);
         }
+        STATS.add(System.nanoTime() - start);
         return lays.isEmpty() ? null : new Brook(old, List.copyOf(lays));
     }
 
@@ -385,9 +386,10 @@ final class CherryFalls {
         int[][] best = null;
         int bestFrom = 0;
         int bestTo = 0;
+        double[][][] known = new double[count][Division.SUNK][LONG + 1];
         for (int from = 0; from <= Math.min(LEEWAY, count - LEAST); from += LEEWAY_STEP) {
             if (!joins(old, start + from, true)) continue;
-            Division division = new Division(old, start, ground, lips, whim, from);
+            Division division = new Division(old, start, ground, lips, whim, known, from);
             for (int to = count - 1; to >= Math.max(count - 1 - LEEWAY, from + LEAST - 1); to -= LEEWAY_STEP) {
                 if (!joins(old, start + to, false)) continue;
                 double cost = division.cost(to);
@@ -444,6 +446,8 @@ final class CherryFalls {
         private final int[] ground;
         private final boolean[] lips;
         private final double[] whim;
+        /** One more than what a pool costs, by its end, how far its water lies below the ground there and its length; 0 where not known yet. */
+        private final double[][][] known;
         private final int from;
         /**
          * What the pools up to a lip cost, for each lip and how far below the ground the last of them lies, and the state before.
@@ -452,12 +456,13 @@ final class CherryFalls {
         private final double[][] cost;
         private final int[][] before;
 
-        Division(WatercourseShape old, int start, int[] ground, boolean[] lips, double[] whim, int from) {
+        Division(WatercourseShape old, int start, int[] ground, boolean[] lips, double[] whim, double[][][] known, int from) {
             this.old = old;
             this.start = start;
             this.ground = ground;
             this.lips = lips;
             this.whim = whim;
+            this.known = known;
             this.from = from;
             cost = new double[ground.length][SUNK + 1];
             before = new int[ground.length][SUNK + 1];
@@ -487,7 +492,7 @@ final class CherryFalls {
                     if (this.cost[i][sunk] == Double.MAX_VALUE) continue;
                     int drop = above(i, sunk) - water;
                     if (drop < 0 || drop > (at < 0 ? FAREWELL : HIGHEST) || j - i < SHORT + drop / 3) continue;
-                    if (pool < 0) pool = pool(i, j, water);
+                    if (pool < 0) pool = at < 0 || at == SUNK ? pool(i, j, water) : known(i, j, water, at);
                     double way = this.cost[i][sunk] + pool + whim[i] + (at < 0 && drop > 5 ? 3 + 0.2 * drop : drop(drop));
                     int slot = Math.max(0, at);
                     if (way >= cost[slot]) continue;
@@ -499,6 +504,12 @@ final class CherryFalls {
 
         private int above(int lip, int sunk) {
             return sunk == SUNK ? old.level[start + from] : ground[lip - 1] - sunk;
+        }
+
+        private double known(int i, int j, int water, int sunk) {
+            double[] row = known[j][sunk];
+            if (row[j - i] == 0) row[j - i] = 1 + pool(i, j, water);
+            return row[j - i] - 1;
         }
 
         /** What one pool costs: cramped ones, those cut into the hill, and those that lie deeper than the old water did. */
