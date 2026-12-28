@@ -149,8 +149,11 @@ final class MushroomCommand {
                     BlockState was = before.get(place);
                     BlockState is = seen.get(place);
                     if (Objects.equals(was, is) || plant(was) || plant(is)) continue;
+                    // Mycelium turns to dirt under the giant mushrooms that the game itself grew there.
+                    BlockState over = level.getBlockState(BlockPos.of(place).above());
+                    if (was != null && was.is(Blocks.MYCELIUM) && over.is(Blocks.MUSHROOM_STEM) && !brook.grown.containsKey(BlockPos.of(place).above().asLong())) continue;
                     changed++;
-                    notes.addFirst("changed " + BlockPos.of(place).toShortString() + ": " + was + " to " + is);
+                    notes.addFirst("changed " + BlockPos.of(place).toShortString() + ": " + was + " to " + is + " under " + over);
                 }
             }
             reply(source, brook.describe());

@@ -390,7 +390,7 @@ final class MushroomGiants {
                 walls.add(new int[]{c, k});
             }
         }
-        int wanted = 2 + random.nextInt(3) + brook.course.height() / 5;
+        int wanted = 2 + random.nextInt(2) + brook.course.height() / 10;
         // One kind of them grows in a place, mostly that which has the most giants there.
         boolean red = random.nextDouble() < Math.clamp(1.8 * brook.red - 0.4, 0, 1);
         for (int i = 0; i < 90 && brook.shelves < wanted && !walls.isEmpty(); i++) {
@@ -409,9 +409,9 @@ final class MushroomGiants {
 
     /** Whether water falls close to a column. */
     private boolean falling(int c) {
-        for (int i = -5; i <= 5; i++) {
-            for (int j = -5; j <= 5; j++) {
-                int n = brook.index(brook.x(c) + i, brook.z(c) + j);
+        for (int i = -3; i <= 3; i++) {
+            for (int j = -3; j <= 3; j++) {
+                int n = i * i + j * j > 12 ? -1 : brook.index(brook.x(c) + i, brook.z(c) + j);
                 if (n >= 0 && brook.spill[n] != MushroomBrook.NONE) return true;
             }
         }
