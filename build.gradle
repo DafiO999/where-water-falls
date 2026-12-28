@@ -4,10 +4,19 @@ plugins {
 
 version = project.mod_version
 
+repositories {
+    // Mod Menu, which the mod only knows of: it is needed for building and never required.
+    maven {
+        url = 'https://maven.terraformersmc.com/releases/'
+        content { includeGroup 'com.terraformersmc' }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") { transitive = false }
 }
 
 java {

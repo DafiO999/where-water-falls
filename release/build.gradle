@@ -7,6 +7,12 @@ plugins {
 
 def gameVersions = new Properties()
 file('gradle/minecraft.properties').withInputStream { gameVersions.load(it) }
+// The Mod Menu that each older version is compiled against. From 26.1 on the one of the development build does.
+def olderModMenu = { String minecraft ->
+    def minor = minecraft.tokenize('.').collect { it as int }.with { it.size() > 2 ? it[2] : 0 }
+    minor >= 11 ? '17.0.1' : minor >= 9 ? '16.0.1' : minor >= 6 ? '15.0.2' : minor == 5 ? '14.0.2' :
+            minor == 4 ? '13.0.4' : minor >= 2 ? '12.0.1' : '11.0.5'
+}
 def mod = new Properties()
 file('../gradle.properties').withInputStream { mod.load(it) }
 version = mod.mod_version
@@ -22,7 +28,11 @@ subprojects { target ->
     group = 'wherewaterfalls'
     version = rootProject.version
     base.archivesName = "where-water-falls-$loader-$minecraftVersion"
-    repositories { mavenCentral(); maven { url = 'https://maven.fabricmc.net/' } }
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.terraformersmc.com/releases/'; content { includeGroup 'com.terraformersmc' } }
+    }
     java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
@@ -32,7 +42,7 @@ subprojects { target ->
     def prepare = tasks.register('prepareSources', Exec) {
         def shared = rootProject.file('../src/main/java')
         def neo = rootProject.file('neoforge/src/main/java')
-        def legacySources = rootProject.file('legacy/src/main/java')
+        def legacySources = rootProject.file('legacy/src')
         def resources = rootProject.file('../src/main/resources')
         def neoResources = rootProject.file('neoforge/src/main/resources')
         def script = rootProject.file('gradle/prepare_sources.py')
@@ -58,15 +68,53 @@ subprojects { target ->
                 mappings loom.officialMojangMappings()
                 modImplementation "net.fabricmc:fabric-loader:${mod.loader_version}"
                 modImplementation "net.fabricmc.fabric-api:fabric-api:$fabricApiVersion"
+                modCompileOnly("com.terraformersmc:modmenu:${olderModMenu(minecraftVersion)}") { transitive = false }
             } else {
                 implementation "net.fabricmc:fabric-loader:${mod.loader_version}"
                 implementation "net.fabricmc.fabric-api:fabric-api:$fabricApiVersion"
+                // Only known of, never required.
+                compileOnly("com.terraformersmc:modmenu:${mod.modmenu_version}") { transitive = false }
             }
         }
     } else {
-        neoForge { version = neoVersion }
+        neoForge {
+            version = neoVersion
+            mods { where_water_falls { sourceSet sourceSets.main } }
+            // Development runs for one target, e.g. -Ptargets=26.4 -Ploaders=neoforge runClient.
+            runs {
+                configureEach {
+                    systemProperty 'wherewaterfalls.logPlacements',
+                            providers.gradleProperty('logPlacements').getOrElse('false')
+                }
+                client {
+                    client()
+                    gameDirectory = rootProject.file("run/${target.name}")
+                }
+                server {
+                    server()
+                    programArgument '--nogui'
+                    gameDirectory = rootProject.file("run/${target.name}-server")
+                }
+            }
+        }
         configurations { bootstrapFabric { transitive = false; canBeConsumed = false } }
-        dependencies { bootstrapFabric "net.fabricmc:fabric-loader:${mod.loader_version}" }
+        dependencies {
+            bootstrapFabric "net.fabricmc:fabric-loader:${mod.loader_version}"
+            bootstrapFabric "com.terraformersmc:modmenu:${legacy ? olderModMenu(minecraftVersion) : mod.modmenu_version}"
+        }
+    }
+    // Keep development clients and screenshot runs inside the project's private display.
+    tasks.matching { it.name == 'runClient' }.configureEach {
+        doFirst {
+            def pid = System.getenv('WATERFALLS_XVFB_PID')
+            def display = System.getenv('DISPLAY') ?: ''
+            def lock = display ==~ /:\d+/ ? new File("/tmp/.X${display.substring(1)}-lock") : null
+            if (!(pid ==~ /\d+/) || !lock?.isFile() || lock.text.trim() != pid ||
+                    new File("/proc/$pid/comm").text.trim() != 'Xvfb' ||
+                    System.getenv('WAYLAND_DISPLAY') || System.getenv('WAYLAND_SOCKET')) {
+                throw new GradleException('Launch Minecraft with ./tools/hidden-client to use a private Xvfb display.')
+            }
+        }
     }
     tasks.named('processResources', ProcessResources) {
         def metadata = [version: project.version, minecraft: minecraftVersion, neo: neoVersion,

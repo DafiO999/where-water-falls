@@ -1,7 +1,3 @@
 {
-  "replace": false,
-  "values": [
-    "#where_water_falls:savannas",
-    "#where_water_falls:badlands"
-  ]
+  "values": []
 }

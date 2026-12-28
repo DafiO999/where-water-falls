@@ -29,7 +29,7 @@ Players keep the same world for months, and modpacks and datapacks build on the 
 
 ### Waterfalls belong to the landscape
 
-- Waterfalls add no new blocks. They are built from vanilla water and the rock, sand and soil already around them, or from other mods' blocks through the `natural_rock` and `natural_soil` tags.
+- Waterfalls add no new blocks. They are built from vanilla water or lava and the rock, sand and soil that suit the land around them, or from other mods' blocks through the `natural_rock` and `natural_soil` tags.
 - Falls stay rare and spaced apart. A new design shares the existing site grids instead of adding its own.
 - Every water source is held by water or solid ground on every side and below. A fall never floods the terrain around it, leaves floating water or keeps updating fluids after it generates.
 - Plan a site completely before placing a block, and skip a site rather than force a fall into terrain that doesn't suit it.
@@ -132,6 +132,8 @@ Then try the change in the game. Launch the development client on its private di
 ```bash
 ./tools/hidden-client
 ```
+
+To run another Minecraft version or loader from the release build, name it, for example `./tools/hidden-client --neoforge 26.4` or `./tools/hidden-client --fabric 26.4`.
 
 For anything you can see, generate a new world and visit the falls you changed, on at least one 1.21.x and one 26.x version. `/locate structure where_water_falls:<design>` finds colossal sites and `/place feature where_water_falls:<feature>` places a fall nearby. For changes to placement, compare a seed before and after, and check that chunk generation logs no errors.
 

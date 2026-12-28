@@ -2,13 +2,19 @@ package wherewaterfalls;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.HugeMushroomBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
 
@@ -38,23 +44,49 @@ final class Waterscape {
 
     enum CaveStyle { DRIPSTONE, LUSH }
 
-    /** A loose, varied bed for still water. Clay and mud do not fall, so they are used where nothing holds sand up. */
-    static BlockState bed(RandomSource random, boolean supported, boolean cave) {
-        float roll = random.nextFloat();
-        if (cave) {
-            return roll < 0.45F && supported ? Blocks.GRAVEL.defaultBlockState()
-                    : roll < 0.7F ? Blocks.CLAY.defaultBlockState() : Blocks.STONE.defaultBlockState();
+    /** Rock that modded terrain is made of, such as volcanic basalt or other mods' stones and sandstones. */
+    static final TagKey<Block> NATURAL_ROCK = TagKey.create(Registries.BLOCK,
+            Identifier.fromNamespaceAndPath(WhereWaterFalls.MOD_ID, "natural_rock"));
+    /** Loose or soft natural ground from other mods, such as their grass blocks and salt flats. */
+    static final TagKey<Block> NATURAL_SOIL = TagKey.create(Registries.BLOCK,
+            Identifier.fromNamespaceAndPath(WhereWaterFalls.MOD_ID, "natural_soil"));
+
+    /** Natural ground of the land: stone, earth, sand and the like, from vanilla and other mods. */
+    static boolean isTerrain(BlockState state) {
+        return state.getFluidState().isEmpty() && (state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.DIRT)
+                || state.is(BlockTags.TERRACOTTA) || state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE)
+                || state.is(BlockTags.SAND) && state.isSolidRender() || state.is(Blocks.GRAVEL)
+                || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.PACKED_ICE) || state.is(Blocks.CALCITE)
+                || state.is(NATURAL_ROCK) || state.is(NATURAL_SOIL));
+    }
+
+    /** Ground that can hold water beside it: terrain, or any full block that isn't part of a tree. */
+    static boolean isGround(BlockState state) {
+        if (!state.getFluidState().isEmpty() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)) {
+            return false;
         }
-        if (roll < 0.3F) {
-            return Blocks.CLAY.defaultBlockState();
-        }
-        if (roll < 0.5F) {
-            return Blocks.MUD.defaultBlockState();
-        }
-        if (roll < 0.8F && supported) {
-            return Blocks.GRAVEL.defaultBlockState();
-        }
-        return supported ? Blocks.SAND.defaultBlockState() : Blocks.CLAY.defaultBlockState();
+        return isTerrain(state) || (state.isSolidRender() && !(state.getBlock() instanceof HugeMushroomBlock));
+    }
+
+    static boolean isHolder(BlockState state) {
+        return state.getFluidState().isEmpty() && !state.isAir() && (isGround(state) || state.isSolidRender());
+    }
+
+    /** Earth of any kind, with or without something growing on it. Since 26.1 the dirt tag holds bare dirt only. */
+    static boolean isSoil(BlockState state) {
+        return state.is(BlockTags.DIRT) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL)
+                || state.is(Blocks.MYCELIUM) || state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.MUD);
+    }
+
+    static boolean isSoft(BlockState state) {
+        return state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(Blocks.GRAVEL)
+                || state.is(Blocks.CLAY) || state.is(Blocks.SNOW_BLOCK) || state.is(NATURAL_SOIL);
+    }
+
+    /** Plain overworld stone that a theme may band with its own rock. */
+    static boolean isBandable(BlockState state) {
+        return state.is(Blocks.STONE) || state.is(Blocks.ANDESITE) || state.is(Blocks.DIORITE)
+                || state.is(Blocks.GRANITE) || state.is(Blocks.TUFF) || state.is(Blocks.DEEPSLATE);
     }
 
     /**
@@ -62,17 +94,18 @@ final class Waterscape {
      *
      * @param surface the water blocks at the pond's surface level
      * @param calm    surface blocks far enough from the outflow for lily pads and reeds
+     * @param seed    the world's seed, which places the patches of lily pads
      */
     static void dressPond(Editor editor, RandomSource random, Collection<BlockPos> surface, Predicate<BlockPos> calm,
-                          boolean wet) {
+                          boolean wet, long seed) {
         Set<BlockPos> water = Set.copyOf(surface);
         for (BlockPos pos : surface) {
             BlockPos above = pos.above();
             if (wet && calm.test(pos) && editor.editable(above) && editor.get(above).isAir()
-                    && random.nextFloat() < 0.12F) {
+                    && random.nextFloat() < lilies(editor, pos, seed)) {
                 editor.set(above, Blocks.LILY_PAD.defaultBlockState());
             }
-            plantSeagrass(editor, random, pos);
+            plantSeagrass(editor, random, pos, seed);
         }
         List<BlockPos> shore = new ArrayList<>();
         for (BlockPos pos : surface) {
@@ -90,41 +123,78 @@ final class Waterscape {
             BlockState ground = editor.get(bank);
             BlockPos above = bank.above();
             if (!editor.editable(bank) || !editor.editable(above) || !editor.get(above).isAir()
-                    || !ground.getFluidState().isEmpty() || !SculptedFallFeature.isHolder(ground)) {
+                    || !ground.getFluidState().isEmpty() || !isHolder(ground)) {
                 continue;
             }
             boolean soil = ground.is(BlockTags.DIRT) || ground.is(BlockTags.SAND);
             float roll = random.nextFloat();
-            if (soil && roll < 0.22F) {
+            if (soil && roll < 0.01F * WatercourseDecoration.CANE) {
                 // A stand of sugar cane rooted at the water's edge.
                 int height = 1 + random.nextInt(3);
                 for (int k = 1; k <= height && editor.get(bank.above(k)).isAir() && editor.editable(bank.above(k)); k++) {
                     editor.set(bank.above(k), Blocks.SUGAR_CANE.defaultBlockState());
                 }
-            } else if (soil && roll < 0.42F && SculptedFallFeature.isHolder(editor.get(bank.below()))) {
-                // Muddy and gravelly margins where the water laps the bank.
-                editor.set(bank, random.nextBoolean() ? Blocks.MUD.defaultBlockState()
-                        : random.nextBoolean() ? Blocks.GRAVEL.defaultBlockState() : Blocks.CLAY.defaultBlockState());
-            } else if (ground.is(Blocks.GRASS_BLOCK) && roll < 0.62F && wet) {
-                editor.set(above, random.nextFloat() < 0.6F ? Blocks.FERN.defaultBlockState()
+            } else if (ground.is(Blocks.GRASS_BLOCK) && roll < 0.1F && wet) {
+                editor.set(above, random.nextFloat() < 0.25F ? Blocks.FERN.defaultBlockState()
                         : Blocks.SHORT_GRASS.defaultBlockState());
-            } else if (roll < 0.7F && wet) {
-                editor.set(above, Blocks.MOSS_CARPET.defaultBlockState());
-            } else if (roll < 0.76F) {
-                editor.set(above, wet ? Blocks.MOSSY_COBBLESTONE.defaultBlockState()
-                        : Blocks.COBBLESTONE.defaultBlockState());
             }
         }
     }
 
-    /** Seagrass sways on the bed wherever the water is at least two blocks deep. */
-    static void plantSeagrass(Editor editor, RandomSource random, BlockPos surface) {
+    private static final long LILY_SALT = 0x4C696C7950616473L;
+    /** How deep the water may be for lily pads, which keeps them by the shore. */
+    private static final int LILY_DEPTH = 2;
+    /** How far apart groups of lily pads can lie, how wide one is, and one of how many places for a group has it. */
+    private static final int LILY_APART = 32;
+    private static final double LILY_WIDE = 3.4;
+    private static final int LILY_SELDOM = 2;
+
+    /**
+     * How likely a lily pad floats on a block of water. Most ponds have none and a few have one small group. Swamps have
+     * more, which the game grows there by itself.
+     */
+    private static double lilies(Editor editor, BlockPos surface, long seed) {
+        if (!group(seed ^ LILY_SALT, LILY_APART, LILY_WIDE, LILY_SELDOM, surface.getX(), surface.getZ())) return 0;
+        return editor.get(surface.below(LILY_DEPTH)).is(Blocks.WATER) ? 0 : 0.3;
+    }
+
+    /**
+     * Whether a place lies in a small round group of plants. In every square of land there is one place for a group.
+     *
+     * @param apart  how wide the squares are
+     * @param wide   how far a group reaches from its middle
+     * @param seldom one of how many squares has its group
+     */
+    static boolean group(long seed, int apart, double wide, int seldom, int x, int z) {
+        long hash = WatercoursePlanner.mix(seed, Math.floorDiv(x, apart), Math.floorDiv(z, apart)) >>> 1;
+        if (hash % seldom != 0) return false;
+        // The whole of a group lies inside its square.
+        int room = apart - 2 * (int) Math.ceil(wide);
+        double dx = Math.floorMod(x, apart) - Math.ceil(wide) - (hash >>> 8) % room;
+        double dz = Math.floorMod(z, apart) - Math.ceil(wide) - (hash >>> 24) % room;
+        return dx * dx + dz * dz < wide * wide;
+    }
+
+    private static final long GRASS_SALT = 0x5365616772617373L;
+    private static final long TALL_SALT = 0x54616C6C53656167L;
+
+    /** Seagrass sways in loose patches on the bed where the water is at least two blocks deep. */
+    static void plantSeagrass(Editor editor, RandomSource random, BlockPos surface, long seed) {
         BlockPos bottom = surface;
         while (editor.get(bottom.below()).is(Blocks.WATER) && editor.get(bottom.below()).getFluidState().isSource()) {
             bottom = bottom.below();
         }
-        if (!bottom.equals(surface) && editor.editable(bottom) && random.nextFloat() < 0.35F
-                && SculptedFallFeature.isHolder(editor.get(bottom.below()))) {
+        if (!bottom.equals(surface) && editor.editable(bottom) && random.nextFloat() < 0.3F
+                && WatercourseBanks.noise(seed ^ GRASS_SALT, surface.getX() / 7.0, surface.getZ() / 7.0) > 0.1
+                && isHolder(editor.get(bottom.below()))) {
+            BlockPos over = bottom.above();
+            // Where a block of open water is left over it, some of it grows tall.
+            if (!over.equals(surface) && editor.editable(over)
+                    && RiverFlora.part(WatercoursePlanner.mix(seed ^ TALL_SALT, surface.getX(), surface.getZ()), 0) < 0.3) {
+                editor.set(bottom, Blocks.TALL_SEAGRASS.defaultBlockState());
+                editor.set(over, Blocks.TALL_SEAGRASS.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+                return;
+            }
             editor.set(bottom, Blocks.SEAGRASS.defaultBlockState());
         }
     }
@@ -137,14 +207,14 @@ final class Waterscape {
         Set<BlockPos> space = Set.copyOf(air);
         for (BlockPos pos : air) {
             BlockPos roof = pos.above();
-            if (space.contains(roof) || !editor.editable(roof) || !SculptedFallFeature.isHolder(editor.get(roof))) {
+            if (space.contains(roof) || !editor.editable(roof) || !isHolder(editor.get(roof))) {
                 continue;
             }
             int clearance = 0;
             while (space.contains(pos.below(clearance)) && editor.get(pos.below(clearance)).isAir()) {
                 clearance++;
             }
-            boolean earthy = SculptedFallFeature.isSoft(editor.get(roof));
+            boolean earthy = isSoft(editor.get(roof));
             if (style == CaveStyle.DRIPSTONE) {
                 if (earthy || random.nextFloat() < 0.55F) {
                     editor.set(roof, Blocks.DRIPSTONE_BLOCK.defaultBlockState());
@@ -176,9 +246,9 @@ final class Waterscape {
             for (Direction direction : Direction.Plane.HORIZONTAL) {
                 BlockPos wall = pos.relative(direction);
                 BlockState state = editor.get(wall);
-                if (space.contains(wall) || !editor.editable(wall) || !SculptedFallFeature.isHolder(state)
+                if (space.contains(wall) || !editor.editable(wall) || !isHolder(state)
                         || !state.getFluidState().isEmpty()
-                        || (!SculptedFallFeature.isSoft(state) && random.nextFloat() > 0.3F)) {
+                        || (!isSoft(state) && random.nextFloat() > 0.3F)) {
                     continue;
                 }
                 if (style == CaveStyle.LUSH) {

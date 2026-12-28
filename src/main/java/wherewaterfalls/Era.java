@@ -1,0 +1,224 @@
+package wherewaterfalls;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import wherewaterfalls.settings.Settings;
+
+import java.lang.ref.SoftReference;
+import java.lang.ref.WeakReference;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * The land of a world that is made with one choice of settings, and the planners that know its water. A world that never
+ * had its settings changed has just one.
+ *
+ * <p>A chunk belongs to the era in which work on it began, and stays with it: it may be finished long after the settings
+ * have changed. Where two eras meet, each closes its water off from the other, as from land older than the mod.
+ */
+final class Era {
+    /** The number of the era a chunk belongs to. Those of the first one don't carry it, so that they stay as they always were. */
+    private static final WaterfallPlatform.Attachment<Integer> NUMBER = WaterfallPlatform.attachment("settings_era", Codec.INT);
+
+    /** All eras of a level. Those of the past are only kept while there is room, and made again when they are needed. */
+    private static final class Eras {
+        private final Map<Integer, SoftReference<Era>> past = new HashMap<>();
+        private volatile Era now;
+    }
+
+    private static final Map<ServerLevel, Eras> LEVELS = new WeakHashMap<>();
+    /** The era of the chunk a thread is working on. */
+    private static final ThreadLocal<Era> WORK = new ThreadLocal<>();
+
+    final int number;
+    final Settings settings;
+    private final WeakReference<ServerLevel> level;
+    /** Whether any land was made in it since the game started. */
+    private volatile boolean used;
+    private volatile WatercoursePlanner rivers;
+    private volatile UndergroundPlanner caves;
+    private volatile WeepingWalls walls;
+
+    private Era(ServerLevel level, int number, Settings settings) {
+        this.level = new WeakReference<>(level);
+        this.number = number;
+        this.settings = settings;
+    }
+
+    static void register() {}
+
+    // --- its planners
+
+    WatercoursePlanner rivers() {
+        WatercoursePlanner known = rivers;
+        if (known != null) return known;
+        synchronized (this) {
+            if (rivers == null) rivers = WatercoursePlanner.shared(level.get(), this);
+            return rivers;
+        }
+    }
+
+    UndergroundPlanner caves() {
+        UndergroundPlanner known = caves;
+        if (known != null) return known;
+        synchronized (this) {
+            if (caves == null) caves = UndergroundPlanner.shared(level.get(), this);
+            return caves;
+        }
+    }
+
+    WeepingWalls walls() {
+        WeepingWalls known = walls;
+        if (known != null) return known;
+        synchronized (this) {
+            if (walls == null) walls = WeepingWalls.shared(level.get(), this);
+            return walls;
+        }
+    }
+
+    // --- which one it is
+
+    /** The era a thread works in, or else the present one. */
+    static Era of(ServerLevel level) {
+        Era work = WORK.get();
+        return work != null && work.level.get() == level ? work : now(level);
+    }
+
+    static Era now(ServerLevel level) {
+        Eras eras = eras(level);
+        Era now = eras.now;
+        return now != null ? now : settle(level, eras);
+    }
+
+    private static Eras eras(ServerLevel level) {
+        synchronized (LEVELS) {
+            return LEVELS.computeIfAbsent(level, key -> new Eras());
+        }
+    }
+
+    /** Takes up the present settings of a world, as a whole. */
+    private static Era settle(ServerLevel level, Eras eras) {
+        WorldSettings world = WorldSettings.of(level.getServer());
+        synchronized (eras) {
+            Era now = eras.now;
+            Settings settings = world.now();
+            int number = world.land();
+            if (now != null && now.number == number && now.settings.sameLand(settings)) return now;
+            if (now != null) eras.past.put(now.number, new SoftReference<>(now));
+            Era back = eras.past.containsKey(number) ? eras.past.get(number).get() : null;
+            return eras.now = back != null && back.settings.sameLand(settings) ? back : new Era(level, number, settings);
+        }
+    }
+
+    /** Lets a level go on with settings that have changed. Whatever is being made at the moment is still made with the old ones. */
+    static void change(ServerLevel level) {
+        settle(level, eras(level));
+    }
+
+    private static Era at(ServerLevel level, int number) {
+        Eras eras = eras(level);
+        Era now = now(level);
+        if (now.number == number) return now;
+        synchronized (eras) {
+            Era known = eras.past.containsKey(number) ? eras.past.get(number).get() : null;
+            if (known == null) {
+                known = new Era(level, number, WorldSettings.of(level.getServer()).land(number));
+                eras.past.put(number, new SoftReference<>(known));
+            }
+            return known;
+        }
+    }
+
+    /** The number of the era a chunk belongs to, or -1 for one that nothing was made in. */
+    private static int number(ChunkAccess chunk) {
+        Integer number = NUMBER.get(chunk);
+        if (number != null) return number;
+        return WatercourseFeature.begun(chunk) || UndergroundFeature.carved(chunk) || WeepingWallCarver.begun(chunk) ? 0 : -1;
+    }
+
+    // --- working on chunks
+
+    /** Work on a chunk, all of it in the era the chunk belongs to. */
+    static final class Work implements AutoCloseable {
+        private final Era before = WORK.get();
+
+        private Work(Era era) {
+            WORK.set(era);
+        }
+
+        @Override
+        public void close() {
+            if (before == null) WORK.remove();
+            else WORK.set(before);
+        }
+    }
+
+    /** Begins to make a chunk, or goes on with it. */
+    static Work make(ServerLevel level, ChunkAccess chunk) {
+        int number = number(chunk);
+        if (number >= 0) return new Work(at(level, number));
+        Era era = now(level);
+        // The settings may change at this very moment.
+        while (!era.used && !WorldSettings.of(level.getServer()).use(era.number, era.settings)) era = settle(level, eras(level));
+        era.used = true;
+        era.claim(chunk);
+        return new Work(era);
+    }
+
+    /** Begins to finish a chunk that is there. */
+    static Work finish(ServerLevel level, ChunkAccess chunk) {
+        return new Work(of(level, chunk));
+    }
+
+    /** Begins work in an era that is known already. */
+    static Work in(Era era) {
+        return new Work(era);
+    }
+
+    /** The era of a chunk that is there. */
+    static Era of(ServerLevel level, ChunkAccess chunk) {
+        return at(level, Math.max(0, number(chunk)));
+    }
+
+    /** Notes that a chunk belongs to this era. */
+    void claim(ChunkAccess chunk) {
+        if (number > 0) NUMBER.set(chunk, number);
+    }
+
+    /** Whether a chunk belongs to another era than this one. One that nothing was made in belongs to none. */
+    boolean strange(ChunkAccess chunk) {
+        int other = number(chunk);
+        return other >= 0 && other != number;
+    }
+
+    private static final int[][] SIDES = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+
+    /**
+     * The sides on which a complete chunk ends against another era, one bit for each. The water of a cave may have been
+     * carved before that land was there, and has to be closed off from it now. Courses above ground claim the chunks they
+     * run on into, so they never end like that.
+     */
+    int seams(ServerLevel level, ChunkPos chunk) {
+        int seams = 0;
+        // The usual world has only one.
+        if (WorldSettings.of(level.getServer()).land() == 0) return seams;
+        for (int i = 0; i < SIDES.length; i++) {
+            ChunkAccess neighbour = level.getChunkSource().getChunkNow(chunk.x() + SIDES[i][0], chunk.z() + SIDES[i][1]);
+            if (neighbour != null && strange(neighbour)) seams |= 1 << i;
+        }
+        return seams;
+    }
+
+    /** Whether a column of a chunk with such sides is the last one before one of them. */
+    static boolean last(int seams, int dx, int dz) {
+        return seams != 0 && ((seams & 1) != 0 && dx == 0 || (seams & 2) != 0 && dx == 15 || (seams & 4) != 0 && dz == 0 || (seams & 8) != 0 && dz == 15);
+    }
+
+    /** The era a thread works in, or null. */
+    static Era work() {
+        return WORK.get();
+    }
+}

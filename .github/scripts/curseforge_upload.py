@@ -60,10 +60,12 @@ DEPENDENCY_PROJECTS = {
     "fabric-biome-api-v1": "fabric-api",
     "fabric-data-attachment-api-v1": "fabric-api",
     "fabric-lifecycle-events-v1": "fabric-api",
+    "fabric-networking-api-v1": "fabric-api",
+    "fabric-screen-api-v1": "fabric-api",
 }
 
 # Classes every loader's build of every Minecraft version must contain, besides its entry point.
-IMPLEMENTATION_CLASSES = ["WhereWaterFalls", "ColossalFallsStructure", "SculptedFallFeature"]
+IMPLEMENTATION_CLASSES = ["WhereWaterFalls", "WatercourseFeature", "UndergroundFeature"]
 ENTRY_POINTS = {"fabric": "FabricWaterfalls", "neoforge": "NeoForgeWaterfalls", "forge": "ForgeWaterfalls"}
 FORGE_MIXINS = ["where_water_falls.mixins.json", "where_water_falls.refmap.json"]
 BOOTSTRAP_CLASSES = ["FabricBundle", "NeoForgeBundle", "Variant"]

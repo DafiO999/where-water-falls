@@ -1,21 +1,31 @@
 package wherewaterfalls;
 
+import net.neoforged.fml.ModList;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.serialization.Codec;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import wherewaterfalls.settings.SettingsMessage;
 
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -40,8 +50,8 @@ final class WaterfallPlatform {
         modBus.addListener((RegisterEvent event) -> event.register(registry.key(), id, () -> entry));
     }
 
-    static void addWaterfall(String path) {
-        // NeoForge loads the ordered feature list from its Overworld biome modifier.
+    static void addWatercourse(String path) {
+        // NeoForge loads watercourses from its Overworld biome modifier.
     }
 
     static <T> Attachment<T> attachment(String path, Codec<T> codec) {
@@ -53,11 +63,12 @@ final class WaterfallPlatform {
         return new Attachment<>(ATTACHMENTS.register(path, () -> AttachmentType.<T>builder(() -> null).build()));
     }
 
+    /** Runs an action when a complete chunk loads: only chunks carrying the attachment, or every chunk for null. */
     static void onChunkLoad(BiConsumer<ServerLevel, LevelChunk> action, Attachment<?> attachment) {
         Map<ServerLevel, Queue<LevelChunk>> pending = new ConcurrentHashMap<>();
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> {
             if (event.getLevel() instanceof ServerLevel level && (ChunkAccess) event.getChunk() instanceof LevelChunk chunk
-                    && attachment.get(chunk) != null) {
+                    && (attachment == null || attachment.get(chunk) != null)) {
                 pending.computeIfAbsent(level, unused -> new ConcurrentLinkedQueue<>()).add(chunk);
             }
         });
@@ -82,6 +93,24 @@ final class WaterfallPlatform {
         });
     }
 
+    static void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> action) {
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> action.accept(event.getDispatcher()));
+    }
+
+    /** Sets up what players and the server tell each other, and hands on what players say. */
+    static void registerMessages(BiConsumer<ServerPlayer, SettingsMessage> action) {
+        // Optional, so that players without the mod can join and players with it can go anywhere.
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playBidirectional(SettingsMessage.TYPE,
+                SettingsMessage.CODEC, (message, context) -> {
+                    if (context.player() instanceof ServerPlayer player) action.accept(player, message);
+                }));
+    }
+
+    /** Tells a player something, unless they play without the mod. */
+    static void send(ServerPlayer player, SettingsMessage message) {
+        if (player.connection.hasChannel(SettingsMessage.TYPE)) PacketDistributor.sendToPlayer(player, message);
+    }
+
     record Attachment<T>(Supplier<AttachmentType<T>> type) {
         T get(ChunkAccess chunk) {
             return chunk.getExistingData(type).orElse(null);
@@ -99,5 +128,14 @@ final class WaterfallPlatform {
         void remove(ChunkAccess chunk) {
             chunk.removeData(type);
         }
+    }
+
+    /** Where the settings files of all mods are. */
+    static Path configFolder() {
+        return FMLPaths.CONFIGDIR.get();
+    }
+
+    static boolean isLoaded(String mod) {
+        return ModList.get().isLoaded(mod);
     }
 }

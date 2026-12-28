@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -eu
 project=$(cd "$(dirname "$0")/.." && pwd)
+# --neoforge <version> or --fabric <version> runs one target of the release build instead of Fabric 26.3.
+target=()
+case "${1:-}" in
+    --neoforge|--fabric)
+        [[ -n "${2:-}" ]] || { echo "Usage: $0 $1 <minecraft version> [gradle arguments]" >&2; exit 2; }
+        target=(-p release "-Ptargets=$2" "-Ploaders=${1#--}")
+        shift 2
+        ;;
+esac
 if ! command -v Xvfb >/dev/null; then
     export PATH="$project/../witchcraft/.minecraft-qa/tools/usr/bin:$PATH"
 fi
@@ -36,4 +45,4 @@ done
 [[ -S "/tmp/.X11-unix/X$number" ]]
 export WATERFALLS_XVFB_PID="$display_pid"
 cd "$project"
-./gradlew --no-daemon runClient "$@"
+./gradlew --no-daemon "${target[@]}" runClient "$@"

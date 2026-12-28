@@ -19,6 +19,12 @@ Tested from the repository root with Minecraft 26.3, Where Water Falls 0.6.0, an
 JAVA_HOME=/usr/lib/jvm/java-25-openjdk ./tools/hidden-client --offline
 ```
 
+Tested from the repository root with Minecraft 26.4, NeoForge 26.4.0.34-beta, Where Water Falls 0.7.0, and Gradle dependencies and the NeoForge run files cached locally. This is the main development target for the procedural watercourses rewrite. `--fabric <version>` runs a Fabric target of the release build the same way:
+
+```sh
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk ./tools/hidden-client --neoforge 26.4 --offline
+```
+
 Tested from the repository root with Minecraft 1.20.1, Forge 47.4.29, Where Water Falls 0.6.0, and Gradle dependencies cached locally:
 
 ```sh

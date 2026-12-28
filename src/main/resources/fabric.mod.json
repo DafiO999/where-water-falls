@@ -3,7 +3,7 @@
   "id": "where_water_falls",
   "version": "${version}",
   "name": "Where Water Falls",
-  "description": "Rare waterfalls carved into the terrain, from curved cliff falls to colossal Niagara-style horseshoes.",
+  "description": "Rivers, lakes, caves and waterfalls shaped by the land they run through, from small brooks to colossal falls.",
   "authors": ["BuildWithoutReason"],
   "contact": {
     "homepage": "https://github.com/DafiO999/where-water-falls",
@@ -14,7 +14,9 @@
   "icon": "assets/where_water_falls/icon.png",
   "environment": "*",
   "entrypoints": {
-    "main": ["wherewaterfalls.FabricWaterfalls"]
+    "main": ["wherewaterfalls.FabricWaterfalls"],
+    "client": ["wherewaterfalls.client.FabricMenus"],
+    "modmenu": ["wherewaterfalls.client.ModMenuEntry"]
   },
   "depends": {
     "fabricloader": ">=${fabricLoader}",
@@ -22,6 +24,11 @@
     "java": ">=${java}",
     "fabric-biome-api-v1": "*",
     "fabric-data-attachment-api-v1": "*",
-    "fabric-lifecycle-events-v1": "*"
+    "fabric-lifecycle-events-v1": "*",
+    "fabric-networking-api-v1": "*",
+    "fabric-screen-api-v1": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
   }
 }
