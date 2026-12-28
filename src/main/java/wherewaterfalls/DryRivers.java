@@ -3,6 +3,7 @@ package wherewaterfalls;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import wherewaterfalls.settings.Setting;
 
 import java.util.ArrayList;
@@ -23,24 +24,30 @@ final class DryRivers {
     private static final long SALT = 0x4472795269766572L;
     /** Size of the squares, and how far from their edges the old fall stays, so that much of its river lies inside. */
     static final int SQUARE = 512;
-    private static final int EDGE = 72;
+    private static final int EDGE = 40;
     /** The share of squares that are looked at. Most of them hold no dry land, or none with an edge. */
-    static final double CHANCE = 0.42;
+    static final double CHANCE = 1;
     /** Spacing of the first look at the climate, and of that at the height of the land. */
     private static final int CLIMATE = 61;
     private static final int COARSE = 16;
-    /** Places looked at closely in a square, and how far they lie apart. */
-    private static final int TRIES = 9;
-    private static final int APART = 48;
+    /** Places looked at closely in a square, how many when other water leaves less room, and how far they lie apart. */
+    private static final int TRIES = 20;
+    private static final int MOST_TRIES = 48;
+    private static final int APART = 32;
+    /** A river this long is good enough; otherwise the longest of the square is taken. */
+    private static final int LONG = 150;
     /** How far the land has to come down within two steps of the first look. */
     private static final int LEAST_DROP = 6;
     /** Blocks between a dry river and any water of the mod. */
-    private static final int CLEAR = 9;
+    private static final int CLEAR = 6;
     /** Chunks kept around whatever the game may build there. */
     private static final int BUILT = 2;
 
     static final LongAdder SEARCHED = new LongAdder();
     static final LongAdder LOOKED = new LongAdder();
+    /** Places that suit the land, and those of them that other water took. */
+    static final LongAdder FITTING = new LongAdder();
+    static final LongAdder CROWDED = new LongAdder();
     static final LongAdder NANOS = new LongAdder();
 
     private final WatercourseTerrain.World world;
@@ -50,6 +57,9 @@ final class DryRivers {
     /** Tells whether water of the mod lies where a dry river would change the land. */
     interface Others {
         boolean clear(WatercourseTerrain terrain, DryRiver river);
+
+        /** Tells the same for single places of an area, before anything is planned there. */
+        DryRiver.Free around(WatercourseTerrain terrain, int x0, int z0, int size);
     }
 
     DryRivers(WatercourseTerrain.World world, Others others) {
@@ -73,7 +83,18 @@ final class DryRivers {
     }
 
     private static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons) {
-        return (terrain, river) -> clear(planner, underground, walls, lagoons, terrain, river);
+        return new Others() {
+            @Override
+            public boolean clear(WatercourseTerrain terrain, DryRiver river) {
+                return DryRivers.clear(planner, underground, walls, lagoons, terrain, river);
+            }
+
+            @Override
+            public DryRiver.Free around(WatercourseTerrain terrain, int x0, int z0, int size) {
+                List<WatercourseShape> shapes = planner.shapesTouching(x0, z0, x0 + size - 1, z0 + size - 1);
+                return (atX, atZ) -> shapes.isEmpty() || WatercourseFeature.classify(shapes, terrain, atX, atZ).kind() == WatercourseFeature.Kind.NONE;
+            }
+        };
     }
 
     /** The dry rivers that reach into a block area. Each lies wholly inside its square. */
@@ -113,6 +134,11 @@ final class DryRivers {
         return WaterfallBiomes.desert(biome) || WaterfallBiomes.canyon(biome) || WaterfallBiomes.savanna(biome);
     }
 
+    /** Whether a dry river may run on in a biome: a little of the grassland around dry country will do. */
+    static boolean passes(Holder<Biome> biome) {
+        return dry(biome) || biome.is(Biomes.PLAINS) || biome.is(Biomes.SUNFLOWER_PLAINS);
+    }
+
     // --- finding an edge ---
 
     /** The upper end of a steep piece of land, and the way down from it in radians from +x towards +z. */
@@ -131,14 +157,28 @@ final class DryRivers {
         if (!any) return null;
         LOOKED.increment();
         var ground = new CoralFalls.Land(terrain);
-        for (Spot spot : spots(terrain, x0, z0, size, sea)) {
-            if (!Lands.has(terrain, spot.x, spot.z)) continue;
-            var river = new DryRiver(ground, spot, WatercoursePlanner.mix(world.seed() ^ SALT + 1, spot.x, spot.z),
-                    new int[]{squareX * SQUARE, squareZ * SQUARE, SQUARE});
-            if (river.fault != null || built(terrain, river)) continue;
-            if (others.clear(terrain, river)) return river;
+        int[] bounds = {squareX * SQUARE, squareZ * SQUARE, SQUARE};
+        DryRiver best = null;
+        // Other water takes long to plan, so it is only asked for where there is a place at all.
+        DryRiver.Free free = null;
+        List<Spot> spots = spots(terrain, x0, z0, size, sea);
+        for (int i = 0; i < spots.size() && (i < TRIES || free != null) && (best == null || best.count < LONG); i++) {
+            Spot spot = spots.get(i);
+            if (!Lands.has(terrain, spot.x, spot.z) || free != null && !free.at(spot.x, spot.z)) continue;
+            long seed = WatercoursePlanner.mix(world.seed() ^ SALT + 1, spot.x, spot.z);
+            var river = new DryRiver(ground, spot, seed, bounds, free == null ? (x, z) -> true : free);
+            if (river.fault != null || best != null && river.count <= best.count || built(terrain, river)) continue;
+            FITTING.increment();
+            if (others.clear(terrain, river)) best = river;
+            else {
+                CROWDED.increment();
+                if (free != null) continue;
+                // From here on every river of the square keeps away from it, this one too.
+                free = others.around(terrain, squareX * SQUARE, squareZ * SQUARE, SQUARE);
+                i--;
+            }
         }
-        return null;
+        return best;
     }
 
     private static boolean built(WatercourseTerrain terrain, DryRiver river) {
@@ -188,10 +228,25 @@ final class DryRivers {
         found.sort(Comparator.comparingDouble((Spot spot) -> -spot.worth).thenComparingInt(Spot::x).thenComparingInt(Spot::z));
         List<Spot> kept = new ArrayList<>();
         for (Spot spot : found) {
-            if (kept.size() == TRIES) break;
-            if (kept.stream().noneMatch(other -> Math.hypot(other.x - spot.x, other.z - spot.z) < APART)) kept.add(spot);
+            if (kept.size() == MOST_TRIES) break;
+            if (kept.stream().noneMatch(other -> Math.hypot(other.x - spot.x, other.z - spot.z) < APART) && ahead(terrain, spot, sea)) kept.add(spot);
         }
         return kept;
+    }
+
+    /** Whether there is dry land for the river to run on below the edge, in one of three ways. */
+    private static boolean ahead(WatercourseTerrain terrain, Spot spot, int sea) {
+        for (int turn = -1; turn <= 1; turn++) {
+            boolean dry = true;
+            for (int away = 36; away <= 68 && dry; away += 16) {
+                int x = spot.x + (int) Math.round(away * Math.cos(spot.way + 0.5 * turn));
+                int z = spot.z + (int) Math.round(away * Math.sin(spot.way + 0.5 * turn));
+                int high = terrain.about(x, z);
+                dry = high >= sea + 1 && passes(terrain.biome(x, high, z));
+            }
+            if (dry) return true;
+        }
+        return false;
     }
 
     // --- other water ---
@@ -205,7 +260,7 @@ final class DryRivers {
         List<WatercourseShape> shapes = planner.shapesTouching(river.x0 - CLEAR, river.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR);
         if (!shapes.isEmpty()) {
             for (int c = 0; c < river.out.length; c++) {
-                if (river.out[c] > DryRiver.AROUND) continue;
+                if (!river.touched(c)) continue;
                 int x = river.x0 + c / river.deep;
                 int z = river.z0 + c % river.deep;
                 // Every third column is near enough to each of them.

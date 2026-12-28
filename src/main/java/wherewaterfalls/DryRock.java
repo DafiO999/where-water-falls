@@ -27,6 +27,7 @@ final class DryRock {
     private final double stains;
     final Block sand;
     private final Block pale;
+    private final Block faint;
     private final Block crack;
     final Block[] stones = new Block[2];
     final Block[] slabs = new Block[2];
@@ -56,6 +57,7 @@ final class DryRock {
         fold = 0.5 + 1.2 * random.nextDouble();
         stains = 0.12 + 0.3 * random.nextDouble();
         pale = Blocks.CALCITE;
+        faint = kind == Kind.DESERT ? Blocks.SMOOTH_SANDSTONE : kind == Kind.CANYON ? Blocks.DYED_TERRACOTTA.white() : Blocks.DIORITE;
         crack = kind == Kind.CANYON ? Blocks.DYED_TERRACOTTA.brown() : Blocks.COARSE_DIRT;
         Block[][] round = kind == Kind.DESERT ? new Block[][]{{Blocks.SMOOTH_SANDSTONE, Blocks.SMOOTH_SANDSTONE_SLAB}, {Blocks.ANDESITE, Blocks.ANDESITE_SLAB}, {Blocks.GRANITE, Blocks.GRANITE_SLAB}}
                 : kind == Kind.CANYON ? new Block[][]{{Blocks.SMOOTH_RED_SANDSTONE, Blocks.SMOOTH_RED_SANDSTONE_SLAB}, {Blocks.GRANITE, Blocks.GRANITE_SLAB}, {Blocks.SMOOTH_SANDSTONE, Blocks.SMOOTH_SANDSTONE_SLAB}}
@@ -97,17 +99,18 @@ final class DryRock {
         return WatercourseBanks.noise(seed + 3, aside / 1.45, 0.5) > 0.62 - stains;
     }
 
-    /** The crust along an old water line, or null in one of its gaps. */
+    /** The crust along an old water line: faint for the most part, whiter in a few places, and null in its many gaps. */
     BlockState line(int x, int z) {
-        return WatercourseBanks.noise(seed + 4, x / 3.4, z / 3.4) > 0.44 ? null : pale.defaultBlockState();
+        double strong = WatercourseBanks.noise(seed + 4, x / 4.6, z / 4.6);
+        return strong > 0.08 ? null : (strong > -0.3 ? faint : pale).defaultBlockState();
     }
 
     BlockState crust() {
         return pale.defaultBlockState();
     }
 
-    /** Mud that dried and burst into plates, darker in between, and darkest where it dried last. */
-    BlockState mud(int x, int z, double damp) {
+    /** Mud that dried and burst into plates, darker in between. */
+    BlockState mud(int x, int z) {
         double first = 100;
         double second = 100;
         double size = 4.3;
@@ -125,7 +128,7 @@ final class DryRock {
                 } else second = Math.min(second, away);
             }
         }
-        if (second - first < 0.95) return (damp > 0.72 ? Blocks.MUD : crack).defaultBlockState();
+        if (second - first < 0.95) return crack.defaultBlockState();
         return Blocks.PACKED_MUD.defaultBlockState();
     }
 

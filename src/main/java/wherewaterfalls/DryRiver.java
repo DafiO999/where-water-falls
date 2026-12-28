@@ -22,11 +22,14 @@ final class DryRiver {
     static final int NONE = Integer.MIN_VALUE;
     /** How far from the bed its banks reach. */
     static final int AROUND = 17;
+    /** How far its middle keeps from other water. */
+    private static final int APART = 20;
     /** From how far out the banks close up to land that is higher still. */
     private static final double CLOSING = 10;
     /** The deepest a bed may be cut into land that rises before it, falls aside. */
     private static final double DEEPEST = 7;
-    private static final int LEAST_LENGTH = 80;
+    private static final int LEAST_LENGTH = 72;
+    private static final int LEAST_BELOW = 30;
     /** The least and the most a river may have fallen at one lip to be worth it. */
     static final int LEAST_FALL = 5;
     private static final int MOST_FALL = 24;
@@ -125,18 +128,27 @@ final class DryRiver {
     final String fault;
 
     private final int[] bounds;
+    private final Free free;
     private final double broad;
     private final double cut;
 
-    DryRiver(Land land, Spot spot, long seed, int[] bounds) {
+    /** Tells where no water of the mod runs. */
+    interface Free {
+        boolean at(int x, int z);
+    }
+
+    DryRiver(Land land, Spot spot, long seed, int[] bounds, Free free) {
         this.seed = seed;
+        this.free = free;
         this.bounds = bounds;
         key = WatercourseTerrain.key(spot.x(), spot.z());
         var random = new SplittableRandom(seed);
         broad = 2.5 + 1.9 * random.nextDouble();
         cut = 2.0 + 1.3 * random.nextDouble();
         List<double[]> down = trace(land, spot.x(), spot.z(), spot.way(), 70 + random.nextInt(130), true, random.split());
-        List<double[]> up = trace(land, spot.x(), spot.z(), spot.way() + Math.PI, 45 + random.nextInt(95), false, random.split());
+        int higher = 45 + random.nextInt(95);
+        // Without a way down there is no need to look for where it came from.
+        List<double[]> up = down.size() < LEAST_BELOW ? List.of(down.getFirst()) : trace(land, spot.x(), spot.z(), spot.way() + Math.PI, higher, false, random.split());
         count = up.size() + down.size() - 1;
         xs = new double[count];
         zs = new double[count];
@@ -183,7 +195,7 @@ final class DryRiver {
     /** Follows the land up or down from a place, winding as rivers do. */
     private List<double[]> trace(Land land, double x, double z, double way, int wanted, boolean down, SplittableRandom random) {
         long bends = random.nextLong();
-        double winding = 1.5 + 1.6 * random.nextDouble();
+        double winding = 2.6 + 2.0 * random.nextDouble();
         double length = 13 + 9 * random.nextDouble();
         List<double[]> points = new ArrayList<>();
         double heading = way;
@@ -201,12 +213,15 @@ final class DryRiver {
                 double far = land.at(x + 14 * Math.cos(angle), z + 14 * Math.sin(angle)) - height;
                 double rise = 0.5 * near + 0.5 * far;
                 double away = Math.IEEEremainder(angle - way, 2 * Math.PI);
-                double cost = (down ? Math.clamp(rise, -9, 9) : rise < 0 ? -1.5 * rise : 0.4 * rise) + 0.5 * Math.abs(t - lean) + 0.35 * away * away;
+                double cost = (down ? Math.clamp(rise, -9, 9) : rise < 0 ? -1.5 * rise : 0.4 * rise) + 0.9 * Math.abs(t - lean) + 0.3 * away * away;
                 // It keeps away from the sea, and from land that isn't dry.
                 double aheadX = x + 24 * Math.cos(angle);
                 double aheadZ = z + 24 * Math.sin(angle);
-                if (land.at(aheadX, aheadZ) < land.terrain.seaLevel() + 2) cost += 3;
-                if (!DryRivers.dry(land.terrain.biome((int) aheadX, (int) height, (int) aheadZ))) cost += 3;
+                if (land.at(aheadX, aheadZ) < land.terrain.seaLevel() + 1) cost += 3;
+                if (!DryRivers.dry(land.terrain.biome((int) aheadX, (int) height, (int) aheadZ))) cost += 2;
+                for (int s = -1; s <= 1; s++) {
+                    if (!free.at((int) (aheadX - APART * s * Math.sin(angle)), (int) (aheadZ + APART * s * Math.cos(angle)))) cost += s == 0 ? 4 : 1.5;
+                }
                 double ax = x + 12 * Math.cos(angle);
                 double az = z + 12 * Math.sin(angle);
                 for (int old = 0; old < k - 22; old += 3) {
@@ -231,18 +246,18 @@ final class DryRiver {
             if (down ? height > mark + 5 : height < mark - 6) break;
             if (down && k - marked > 60) break;
         }
-        while (points.size() > marked + (down ? 34 : 14)) points.removeLast();
+        while (points.size() > Math.max(1, marked + (down ? 34 : 14))) points.removeLast();
         return points;
     }
 
     /** Whether a place lies in dry land, well over the sea and with no water of the land's own about. */
-    private static boolean clear(Land land, double x, double z) {
+    private boolean clear(Land land, double x, double z) {
         for (int k = 0; k < 5; k++) {
             int a = Math.floorDiv((int) x + (k == 1 ? 12 : k == 2 ? -12 : 0), 8) * 8;
             int b = Math.floorDiv((int) z + (k == 3 ? 12 : k == 4 ? -12 : 0), 8) * 8;
             int floor = land.terrain.floor(a, b);
-            if (floor < land.terrain.seaLevel() + 1 || land.terrain.surface(a, b) > floor) return false;
-            if (k == 0 && !DryRivers.dry(land.terrain.biome(a, floor, b))) return false;
+            if (!free.at(k == 1 ? a + 8 : k == 2 ? a - 8 : a, k == 3 ? b + 8 : k == 4 ? b - 8 : b) || floor < land.terrain.seaLevel() - (k == 0 ? 0 : 1) || land.terrain.surface(a, b) > floor) return false;
+            if (k == 0 && !DryRivers.passes(land.terrain.biome(a, floor, b))) return false;
         }
         return true;
     }
@@ -298,11 +313,11 @@ final class DryRiver {
         }
         double least = LEAST_FALL - 1.2;
         for (int k = 14; k < count - 24; k++) {
-            if (bed[k] - bed[k + 12] < least) continue;
+            if (bed[k] - bed[k + 16] < least) continue;
             int from = k;
             while (from < k + 9 && bed[from] - bed[from + 2] < 0.7) from++;
             int to = from + 1;
-            while (to < count - 12 && to - from < 24 && (bed[to] - bed[to + 3] > 0.75 || to - from < 3)) to++;
+            while (to < count - 12 && to - from < 24 && bed[from] - bed[to + 1] < MOST_FALL && (bed[to] - bed[to + 3] > 0.6 || to - from < 3)) to++;
             int above = (int) Math.round(bed[from]);
             int below = (int) Math.round(bed[to]);
             if (above - below < LEAST_FALL - 1) continue;
@@ -334,7 +349,7 @@ final class DryRiver {
     /** How large a pan fits into the land at the end of the course, or 0. */
     private double room(Land land, int at, double most) {
         int rim = (int) Math.round(bed[Math.max(0, at - 2)]);
-        for (; most > 6; most -= 1) {
+        for (; most > 4.5; most -= 1) {
             boolean fits = true;
             for (int k = 0; k < 12 && fits; k++) {
                 double there = land.at(xs[at] + (most + 2) * Math.cos(k * Math.PI / 6), zs[at] + (most + 2) * Math.sin(k * Math.PI / 6));
@@ -350,7 +365,7 @@ final class DryRiver {
         for (int k = count - 1; k >= Math.max(LEAST_LENGTH, main.at + 24); k -= 3) {
             boolean lip = false;
             for (Lip other : lips) lip |= k > other.at - 16 && k < other.at + 22;
-            if (lip || room(land, k, 9) == 0) continue;
+            if (lip || room(land, k, 7.5) == 0) continue;
             count = k + 1;
             lips.removeIf(other -> other.at >= count);
             return true;
@@ -518,7 +533,7 @@ final class DryRiver {
         double v = dx * lip.hx + dz * lip.hz;
         double u = -dx * lip.hz + dz * lip.hx;
         double wing = Math.min(1, Math.abs(u) / (1.5 + half[lip.at]));
-        return v + lip.curve * (1 - wing * wing) + 1.7 * noise(LIP_SALT, c, 4.3) + 0.7 * noise(LIP_SALT + 1, c, 1.9) - 0.5;
+        return v + lip.curve * (1 - wing * wing) + 2.1 * noise(LIP_SALT, c, 5.6) + 0.3 * noise(LIP_SALT + 1, c, 2.6) - 0.5;
     }
 
     // --- its ground ---
@@ -563,7 +578,7 @@ final class DryRiver {
             if (off > AROUND) continue;
             if (off < 0) ground[c] = Math.min(natural[c], (int) Math.round(floor + across(c, k, floor < base - 0.5)));
             else ground[c] = Math.min(natural[c], (int) Math.round(base + bank(c, k, off)));
-            if (off < 6 && natural[c] < sea + 1) return "low";
+            if (off < 6 && natural[c] < sea) return "low";
         }
         return null;
     }
@@ -614,7 +629,7 @@ final class DryRiver {
                 double in = -past / lip.cave;
                 // A cave turns a little to one side as it goes in.
                 if (lip.deep) u += 2.2 * in * in * Math.signum(noise(HOLLOW_SALT + 2, 0, 1));
-                double m = Math.hypot(u / lip.wide, in) + 0.18 * noise(HOLLOW_SALT, c, 3.4);
+                double m = Math.hypot(u / lip.wide, in) + 0.15 * noise(HOLLOW_SALT, c, 4.4);
                 if (m >= 1) continue;
                 double open = Math.sqrt(1 - m * m);
                 int from = lip.below + (int) Math.round(Math.max(0, 1.6 * in + 0.7 * noise(HOLLOW_SALT + 1, c, 2.8)));
@@ -625,6 +640,33 @@ final class DryRiver {
                 if (to - from < 1) continue;
                 hollowFrom[c] = from + 1;
                 hollowTo[c] = to;
+            }
+        }
+        // Its roof is one piece: no post stands in it, and nothing juts out of it by more than a block or so.
+        for (int pass = 0; pass < 2; pass++) {
+            int[] from = hollowFrom.clone();
+            int[] to = hollowTo.clone();
+            for (int c = 0; c < out.length; c++) {
+                int beside = 0;
+                int low = 0;
+                int high = 0;
+                for (int[] s : CoralFalls.SIDES) {
+                    int n = beside(c, s[0], s[1]);
+                    if (n < 0 || from[n] == NONE) continue;
+                    beside++;
+                    low += from[n];
+                    high += to[n];
+                }
+                boolean own = from[c] != NONE;
+                if (beside == 0 || !own && beside < 3) continue;
+                low = (int) Math.round(own ? (2.0 * from[c] + low) / (2 + beside) : low / (double) beside);
+                high = Math.min(ground[c] - ROOF, (int) Math.round(own ? (2.0 * to[c] + high) / (2 + beside) : high / (double) beside));
+                if (high - low < 1) {
+                    if (!own) continue;
+                    low = high = NONE;
+                }
+                hollowFrom[c] = low;
+                hollowTo[c] = high;
             }
         }
         // Holes of one column would look like a mistake.

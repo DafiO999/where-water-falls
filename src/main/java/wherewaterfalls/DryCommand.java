@@ -69,8 +69,8 @@ final class DryCommand {
             for (int which = 0; which < VIEWS; which++) reply(source, "  /tp @s " + river.view(which));
         }
         reply(source, found.size() + " dry rivers within " + radius + " blocks (" + millis + " ms)");
-        reply(source, String.format(Locale.ROOT, "Squares searched for dry rivers: %d, %d of them in dry land, in %.0f ms",
-                DryRivers.SEARCHED.sum(), DryRivers.LOOKED.sum(), DryRivers.NANOS.sum() / 1e6));
+        reply(source, String.format(Locale.ROOT, "Squares searched for dry rivers: %d, %d of them in dry land, %d places, %d taken by other water, in %.0f ms",
+                DryRivers.SEARCHED.sum(), DryRivers.LOOKED.sum(), DryRivers.FITTING.sum(), DryRivers.CROWDED.sum(), DryRivers.NANOS.sum() / 1e6));
         return found.size();
     }
 

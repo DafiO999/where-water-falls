@@ -170,7 +170,7 @@ final class DryCarver {
         return switch (river.made[c]) {
             case DryRiver.GRAVEL -> Blocks.GRAVEL.defaultBlockState();
             case DryRiver.SILT -> look.silt();
-            case DryRiver.MUD -> look.mud(x, z, 1 - river.inner[c]);
+            case DryRiver.MUD -> look.mud(x, z);
             case DryRiver.ROCK -> look.worn(x, y, z);
             case DryRiver.EARTH -> look.earth(soft(surface) ? surface : look.sand.defaultBlockState());
             default -> look.sand.defaultBlockState();

@@ -313,7 +313,7 @@ final class DryRemains {
                 double v = (dz * Math.cos(turn) - dx * Math.sin(turn)) / radius;
                 double m = u * u + v * v;
                 if (m >= 1) continue;
-                if (c < 0 || !free(c) || Math.abs(river.ground[c] - floor) > 2 || at(c, river.ground[c]) != 0) return;
+                if (c < 0 || !free(c) || Math.abs(river.ground[c] - floor) > 1 || at(c, river.ground[c]) != 0) return;
                 int halves = (int) Math.round(2 * (0.25 + tall * Math.sqrt(1 - m)));
                 if (halves > 0) parts.add(new int[]{c, halves});
             }
