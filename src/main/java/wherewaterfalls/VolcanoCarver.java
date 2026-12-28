@@ -167,7 +167,8 @@ final class VolcanoCarver {
         for (int y = from; y <= to; y++) {
             BlockState now = level.getBlockState(pos.setY(y));
             boolean gone = now.isAir() || !now.getFluidState().isEmpty() || now.canBeReplaced();
-            boolean needed = y > top || holding || wet && y > to - 3 || cooled || y == to;
+            // Under a stream it is closed as far down as the lava below its fall.
+            boolean needed = y > top || holding || wet || cooled || y == to;
             if (gone ? !needed : !plain(now)) {
                 // Ores stay, but what would let the lava through or fall doesn't.
                 if (gone || !(wet || holding) || WatercourseFeature.holds(now) && !(now.getBlock() instanceof FallingBlock)) continue;
@@ -244,7 +245,9 @@ final class VolcanoCarver {
                 if (volcano.wet(c)) {
                     from[i] = volcano.level[c] + 1;
                     restored += lava(level, chunk, volcano, c, pos);
-                } else if (volcano.off[c] < 1.5F) restored += hold(chunk, volcano, c, pos);
+                }
+                if (volcano.off[c] < 1.5F) restored += hold(chunk, volcano, c, pos);
+                if (volcano.touched(c) && !volcano.wet(c)) restored += shore(level, chunk, volcano, c, pos);
                 if (volcano.off[c] < snowless(volcano, x, z)) restored += thaw(chunk, volcano, c, pos);
             }
             restored += WatercourseTrees.tidy(level, chunk, from);
@@ -275,13 +278,28 @@ final class VolcanoCarver {
         return 1;
     }
 
-    /** Closes the side of a dry column wherever lava stands beside it. */
+    /** Closes the side of a column wherever lava stands beside its ground. */
     private static int hold(LevelChunk chunk, Volcano volcano, int c, BlockPos.MutableBlockPos pos) {
         int closed = 0;
         for (int[] side : CoralFalls.SIDES) {
             int n = volcano.beside(c, side);
             if (n < 0 || !volcano.wet(n)) continue;
-            for (int y = volcano.bed[n] + 1; y <= volcano.level[n]; y++) closed += firm(chunk, pos.setY(y), volcano);
+            for (int y = volcano.bed[n] + 1; y <= (volcano.wet(c) ? Math.min(volcano.level[n], volcano.bed[c]) : volcano.level[n]); y++) closed += firm(chunk, pos.setY(y), volcano);
+        }
+        return closed;
+    }
+
+    /** Keeps a lake or the sea out of land that was cut down beside it. */
+    private static int shore(ServerLevel level, LevelChunk chunk, Volcano volcano, int c, BlockPos.MutableBlockPos pos) {
+        int closed = 0;
+        for (int y = volcano.ground(c) + 1; y <= level.getSeaLevel() - 1; y++) {
+            var fluid = chunk.getFluidState(pos.setY(y));
+            if (fluid.isSource() || !chunk.getBlockState(pos).canBeReplaced()) continue;
+            boolean beside = false;
+            for (Direction side : Direction.Plane.HORIZONTAL) beside |= level.getFluidState(pos.relative(side)).is(FluidTags.WATER);
+            if (!beside) continue;
+            chunk.setBlockState(pos, volcano.rock.at(pos.getX(), y, pos.getZ(), volcano.heat[c], volcano.off[c]), Block.UPDATE_SKIP_ON_PLACE);
+            closed++;
         }
         return closed;
     }

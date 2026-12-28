@@ -124,7 +124,8 @@ final class VolcanoCommand {
                     seen.put(pos.asLong(), state);
                     // What doesn't hold by itself shows at the next audit.
                     if (volcano.touched(c)) level.scheduleTick(pos.immutable(), fluid.getType(), 1);
-                    if (!still && !falls && y > volcano.ground(c) && volcano.water[c] == Volcano.NONE && volcano.touched(c)) {
+                    if (!still && !falls && y > volcano.ground(c) && volcano.water[c] == Volcano.NONE && volcano.touched(c)
+                            && !(y < level.getSeaLevel() && fluid.is(FluidTags.WATER) && volcano.off[c] > 4)) {
                         stray++;
                         notes.add("stray " + state + " at " + pos.toShortString());
                     }
