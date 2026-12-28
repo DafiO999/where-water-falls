@@ -20,20 +20,20 @@ import java.util.concurrent.atomic.LongAdder;
  * small frozen tarn or from under the snow; the fall itself is a {@link FrozenCurtain} along the cliff's own contour; at its
  * foot lies a frozen pool, thin in places over the water in it. All its water stands still under ice, so none can run.
  *
- * <p>The world is divided into squares, few of which are drawn, never two side by side. Frozen falls rank below every
+ * <p>The world is divided into squares, few of which are drawn, each with one fall at most. Frozen falls rank below every
  * other water of the mod: they are planned after it and only where nothing else is, so nothing changes because of one.
  */
 final class FrozenFalls {
     private static final long SALT = 0x46726F7A656E4661L;
     /** Size of the squares that hold one fall at most. */
     static final int SQUARE = 256;
-    /** Share of the squares that are drawn, before those beside a better one are left out. */
-    static final double CHANCE = 0.3;
+    /** Share of the squares that are drawn. In snowy land about one in four of them has a cliff that suits. */
+    static final double CHANCE = 0.2;
     /** Spacing of the first look at the land, and how far inside its square a fall has its middle. */
     private static final int COARSE = 8;
     private static final int MARGIN = 48;
     /** Places looked at closely in a square, and how far apart they are. */
-    private static final int SPOTS = 7;
+    private static final int SPOTS = 9;
     private static final int APART = 22;
     /** The least the land drops over sixteen blocks, and how high a fall is. */
     private static final int LEAST_SLOPE = 8;
@@ -109,15 +109,8 @@ final class FrozenFalls {
 
     /** Whether a square may have one. Where they are made rarer, those that are left stay where they were. */
     boolean drawn(int squareX, int squareZ) {
-        double most = CHANCE * world.settings().common(Setting.FROZEN, Setting.FROZEN_COMMON);
-        double own = luck(squareX, squareZ);
-        if (own >= most) return false;
-        for (int[] side : WeepingWalls.SIDES) if (luck(squareX + side[0], squareZ + side[1]) < own) return false;
-        return true;
-    }
-
-    private double luck(int squareX, int squareZ) {
-        return (WatercoursePlanner.mix(world.seed() ^ SALT, squareX, squareZ) >>> 11) * 0x1.0p-53;
+        double luck = (WatercoursePlanner.mix(world.seed() ^ SALT, squareX, squareZ) >>> 11) * 0x1.0p-53;
+        return luck < CHANCE * world.settings().common(Setting.FROZEN, Setting.FROZEN_COMMON);
     }
 
     // --- finding a cliff

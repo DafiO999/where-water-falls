@@ -175,6 +175,7 @@ final class FrozenHalls {
     private final SplittableRandom random;
     private final long seed;
     private final List<Edge> edges = new ArrayList<>();
+    private List<Integer> steps = List.of();
     private final Long2ObjectOpenHashMap<Cell> cells = new Long2ObjectOpenHashMap<>();
 
     private FrozenHalls(UndergroundRiver river, int index, UndergroundRiver before, SplittableRandom random) {
@@ -213,6 +214,7 @@ final class FrozenHalls {
                 edges.add(new Edge(i, top, base, drop, curtain, half));
             }
         }
+        steps = steps();
         double reach = hall.rim().reach() + 6;
         double lowX = hall.x() - reach;
         double lowZ = hall.z() - reach;
@@ -431,15 +433,26 @@ final class FrozenHalls {
         return false;
     }
 
-    /** Whether water has to run on there: at the edge of a fall that leads out of the hall. */
+    /** Whether water has to stay open there, as some of it runs in or on: at every fall and step of the river that didn't freeze. */
     private boolean foreign(double cx, double cz, int water) {
-        for (Drop drop : river.drops) {
-            if (drop.hall() == index || drop.upper() != water) continue;
-            int lip = drop.firstLip();
-            double reach = river.points.half[lip] + 7;
-            if (Math.hypot(river.points.x[lip] - cx, river.points.z[lip] - cz) < reach) return true;
+        for (int i : steps) {
+            if (river.points.level[i] < water) continue;
+            if (Math.hypot(river.points.x[i] - cx, river.points.z[i] - cz) < river.points.half[i] + 5) return true;
         }
         return false;
+    }
+
+    /** The last points above all falls and steps of the river other than those that freeze here. */
+    private List<Integer> steps() {
+        List<Integer> found = new ArrayList<>();
+        for (var strand : river.strands) {
+            for (int i = strand.from(); i <= strand.to(); i++) {
+                int point = i;
+                if (edges.stream().anyMatch(edge -> edge.lip == point)) continue;
+                if (i == strand.to() || river.points.level[i] != river.points.level[i + 1]) found.add(i);
+            }
+        }
+        return found;
     }
 
     /** Thin falls from the roof stand as pillars of ice, thickest where they hang and where they stand. */

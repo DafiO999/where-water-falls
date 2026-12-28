@@ -69,7 +69,7 @@ final class FrozenIce {
     /** Whether ice may take the place of what is there: rock, soil, snow and plants, never ore or anything built. */
     static boolean replaceable(BlockState state) {
         return state.isAir() || UndergroundTheme.replaceable(state) || Waterscape.isTerrain(state) || Waterscape.isSoil(state)
-                || state.canBeReplaced() || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.SNOW_BLOCK);
+                || state.canBeReplaced() || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.CLAY);
     }
 
     private static <T extends Comparable<T>> BlockState with(BlockState state, Property<T> property, T value) {
