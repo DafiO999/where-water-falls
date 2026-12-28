@@ -109,7 +109,6 @@ final class CoralLagoon {
         // The sea has to be within reach.
         across = Math.min(27, Math.max(13 + 10 * size, (site.shore() + 14) / 2.0));
         along = Math.max(across * 0.95, 16 + 15 * (0.6 * size + 0.4 * random.nextDouble()));
-        middleV = across - 1.5;
         middleU = (random.nextDouble() - 0.5) * 0.7 * along;
         lipHalf = 1.4 + 0.9 * random.nextDouble() + Math.min(3.4, 0.16 * drop + 1.2) * Math.pow(random.nextDouble(), 1.4);
         barred = random.nextDouble() < 0.55;
@@ -135,6 +134,8 @@ final class CoralLagoon {
         }
         ledges = levels.size();
         run = out;
+        // The lagoon begins where the last ledge ends.
+        middleV = across - 1.5 + 0.8 * run;
         stairs = starts.stream().mapToDouble(Double::doubleValue).toArray();
         heights = levels.stream().mapToInt(Integer::intValue).toArray();
 
@@ -416,7 +417,7 @@ final class CoralLagoon {
     private double shoulder(int c, double past) {
         int at = site.lip();
         if (past >= 0) for (int i = 0; i < stairs.length; i++) if (past >= stairs[i]) at = heights[i];
-        return 2.4 + Math.min(5, 0.5 * (at - sea)) + 1.6 * noise(LIP_SALT + 23, c, 4.3);
+        return 2.4 + Math.min(5, 0.5 * (at - sea)) + 1.8 * noise(LIP_SALT + 23, c, 6);
     }
 
     /** Lays the lip and the ledges below it, with rocks that stand in the way of the water. */
@@ -451,7 +452,8 @@ final class CoralLagoon {
             m += Math.min(0.55, 0.045 * Math.max(0, sea - 8 - natural[c]));
             boolean basin = past >= run && past < run + 5 + 0.5 * lipHalf && Math.abs(u) < broad(c, past) + 1.2;
             // Rock flanks the fall, broader the higher it stands over the lagoon.
-            if (!basin && past < run + 1.5 && Math.abs(u) < broad(c, past) + shoulder(c, past)) m = Math.max(m, 1.01);
+            double beside = Math.abs(u) - broad(c, past);
+            if (!basin && beside < shoulder(c, past) && past < run + 1.5 - 0.4 * Math.max(0, beside)) m = Math.max(m, 1.01);
             out[c] = (float) (basin ? Math.min(m, 0.6) : m);
             fall[c] = (float) Math.hypot(x0 + c / deep + 0.5 - footX, z0 + c % deep + 0.5 - footZ);
             if (level[c] == NONE && out[c] < 1) level[c] = sea;
@@ -603,7 +605,7 @@ final class CoralLagoon {
                 if (wet(n) || bar[n]) return;
                 double past = Math.max(0, away - 1.5);
                 double uneven = 1 + 0.35 * noise(SHORE_SALT, n, 6);
-                double falls = (0.9 * past + 0.13 * past * past) * (1 + 0.5 * noise(SHORE_SALT + 3, n, 3.1));
+                double falls = (0.5 * past + 0.11 * past * past) * (1 + 0.6 * noise(SHORE_SALT + 3, n, 6));
                 low[n] = Math.max(low[n], at - (int) Math.floor(past == 0 ? 0 : 0.5 + falls));
                 high[n] = Math.min(high[n], at + (int) Math.round(0.4 + (0.55 * past + 0.09 * past * past) * uneven));
             });
@@ -614,7 +616,7 @@ final class CoralLagoon {
             // Low land runs out in a beach, and a cliff stays one, in ledges.
             double steep = WatercourseBanks.fade(Math.clamp((natural[c] - sea - 4) / 13.0, 0, 1));
             steep = Math.max(steep, 0.85 * Math.clamp(1.6 - fall[c] / 11, 0, 1) * Math.clamp((natural[c] - sea) / 5.0, 0, 1));
-            double away = Math.max(0, lagoon[c] - 1 + (1.7 * noise(SHORE_SALT + 1, c, 7.5) + 0.9 * noise(SHORE_SALT + 2, c, 3.2)) * Math.min(1, lagoon[c] / 2));
+            double away = Math.max(0, lagoon[c] - 1 + (2.1 * noise(SHORE_SALT + 1, c, 8) + 0.35 * noise(SHORE_SALT + 2, c, 4.5)) * Math.min(1, lagoon[c] / 2));
             double up = (0.36 + 2.1 * steep) * away + (0.035 + 0.06 * steep) * away * away;
             double step = 3.4 + 1.3 * noise(STEP_SALT, c, 17);
             double part = (up + 1.5 * noise(STEP_SALT + 1, c, 9)) / step;
@@ -699,6 +701,12 @@ final class CoralLagoon {
     /** Where to stand to see all of it: a position, yaw and pitch. */
     String view(int which) {
         double turn = which == 1 ? 0.75 : which == 2 ? -0.75 : 0;
+        if (which == 4) {
+            // Eyes just under the water, looking over the reef to the fall.
+            double x = site.x() + cos * (middleV + 0.55 * across);
+            double z = site.z() + sin * (middleV + 0.55 * across);
+            return String.format(Locale.ROOT, "%.1f %.1f %.1f %.0f 12", x, sea - 2.4, z, Math.toDegrees(Math.atan2(cos, -sin)));
+        }
         double away = which == 3 ? 4 : middleV + across * (which == 0 ? 0.95 : 0.8);
         double angle = site.way() + turn;
         double x = site.x() + Math.cos(angle) * away;

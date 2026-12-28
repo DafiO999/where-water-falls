@@ -207,10 +207,8 @@ final class CoralCarver {
         double uneven = WatercourseBanks.noise(lagoon.seed + BEACH_SALT, x / 5.0, z / 5.0);
         // Further out the rock of the reef goes over into that of the land.
         double fades = Math.min(lagoon.off[c], lagoon.shore[c]) / CoralLagoon.AROUND + 0.4 * WatercourseBanks.noise(lagoon.seed + BEACH_SALT + 1, x / 6.0, z / 6.0);
-        // Bare rock comes through in broad patches near the water.
-        boolean bare = to - foot >= 1 && fades < 0.5
-                && WatercourseBanks.noise(lagoon.seed + BEACH_SALT + 2, x / 7.0, z / 7.0) > 0.35 - 0.2 * (to - foot);
-        boolean face = to - foot >= 3 || bare;
+        // Bare rock right by the water, and in broad patches further out.
+        boolean face = to - foot >= 1 && WatercourseBanks.noise(lagoon.seed + BEACH_SALT + 2, x / 9.0, z / 9.0) > 1.9 * fades - 0.65;
         boolean beach = lagoon.bar[c] || !face && lagoon.shore[c] < 4.2 + 2.6 * uneven && to <= lagoon.sea + 2 + (int) Math.round(uneven);
         if (to == top && !holding && !face && !beach) return;
         boolean own = fades < 0.72;

@@ -1,6 +1,9 @@
 package wherewaterfalls;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.BaseCoralWallFanBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -320,7 +323,7 @@ final class CoralReef {
             double meadow = noise(GRASS_SALT + 1, c, 7) - 0.45 * thick;
             if (roll < 0.09 * thick) put(c, y, (part(hash, 1) < 0.5 ? PLANT : FAN) + colour(c));
             else if (roll < 0.09 * thick + (noise(GLOW_SALT, c, 7) > 0.35 ? 0.09 : 0.006)) put(c, y, PICKLES + (int) (3 * part(hash, 1)));
-            else if (part(hash, 2) < Math.clamp(1.6 * meadow - 0.06, 0.008, 0.65)) {
+            else if (part(hash, 2) < Math.clamp(1.6 * meadow - 0.14, 0.008, 0.65)) {
                 if (y < sea && free(c, y + 1) && part(hash, 3) < 0.2) {
                     put(c, y, TALL);
                     put(c, y + 1, TOP);
@@ -375,5 +378,23 @@ final class CoralReef {
 
     static boolean rock(byte code) {
         return solid(code);
+    }
+
+    /** Whether living coral grows under the water around a place at its surface. */
+    static boolean near(ServerLevel level, BlockPos surface) {
+        int found = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = -12; x <= 12; x += 3) {
+            for (int z = -12; z <= 12; z += 3) {
+                if (level.getChunkSource().getChunkNow(surface.getX() + x >> 4, surface.getZ() + z >> 4) == null) continue;
+                for (int down = 1; down <= 5; down++) {
+                    var state = level.getBlockState(pos.setWithOffset(surface, x, -down, z));
+                    if (!state.is(BlockTags.CORAL_BLOCKS) && !state.is(BlockTags.CORALS)) continue;
+                    if (++found == 4) return true;
+                    break;
+                }
+            }
+        }
+        return false;
     }
 }

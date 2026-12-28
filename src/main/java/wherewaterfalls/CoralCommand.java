@@ -64,7 +64,7 @@ final class CoralCommand {
         long millis = (System.nanoTime() - start) / 1_000_000;
         for (CoralLagoon lagoon : found) {
             reply(source, lagoon.describe());
-            for (int which = 0; which < 4; which++) reply(source, "  /tp @s " + lagoon.view(which));
+            for (int which = 0; which < 5; which++) reply(source, "  /tp @s " + lagoon.view(which));
         }
         reply(source, found.size() + " coral falls within " + radius + " blocks (" + millis + " ms)");
         reply(source, String.format(Locale.ROOT, "Squares searched for coral falls: %d, %d of them on warm coasts, in %.0f ms",
