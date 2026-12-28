@@ -709,13 +709,8 @@ final class CoralLagoon {
     /** Where to stand to see all of it: a position, yaw and pitch. */
     String view(int which) {
         double turn = which == 1 ? 0.75 : which == 2 ? -0.75 : 0;
-        if (which == 4) {
-            // Eyes just under the water, looking over the reef to the fall.
-            double x = site.x() + cos * (middleV + 0.55 * across);
-            double z = site.z() + sin * (middleV + 0.55 * across);
-            return String.format(Locale.ROOT, "%.1f %.1f %.1f %.0f 12", x, sea - 2.4, z, Math.toDegrees(Math.atan2(cos, -sin)));
-        }
-        double away = which == 3 ? 4 : middleV + across * (which == 0 ? 0.95 : 0.8);
+        int drop = site.lip() - sea;
+        double away = which == 3 ? 4 : middleV + across * (which == 0 ? 0.95 : 0.8) + Math.max(0, drop - 9);
         double angle = site.way() + turn;
         double x = site.x() + Math.cos(angle) * away;
         double z = site.z() + Math.sin(angle) * away;
@@ -723,7 +718,7 @@ final class CoralLagoon {
         double aimX = site.x() + cos * middleV * (which == 3 ? 1 : 0.45);
         double aimZ = site.z() + sin * middleV * (which == 3 ? 1 : 0.45);
         double yaw = Math.toDegrees(Math.atan2(-(aimX - x), aimZ - z));
-        double pitch = Math.toDegrees(Math.atan2(y + 1.6 - sea - 1, Math.hypot(aimX - x, aimZ - z)));
+        double pitch = Math.toDegrees(Math.atan2(y + 1.6 - sea - 1 - (which == 3 ? 0 : 0.45 * drop), Math.hypot(aimX - x, aimZ - z)));
         return String.format(Locale.ROOT, "%.1f %.1f %.1f %.0f %.0f", x, y, z, yaw, pitch);
     }
 

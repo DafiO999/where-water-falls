@@ -64,12 +64,51 @@ final class CoralCommand {
         long millis = (System.nanoTime() - start) / 1_000_000;
         for (CoralLagoon lagoon : found) {
             reply(source, lagoon.describe());
-            for (int which = 0; which < 5; which++) reply(source, "  /tp @s " + lagoon.view(which));
+            for (int which = 0; which < 4; which++) reply(source, "  /tp @s " + lagoon.view(which));
+            reply(source, "  /tp @s " + under(lagoon));
         }
         reply(source, found.size() + " coral falls within " + radius + " blocks (" + millis + " ms)");
         reply(source, String.format(Locale.ROOT, "Squares searched for coral falls: %d, %d of them on warm coasts, in %.0f ms",
                 CoralFalls.SEARCHED.sum(), CoralFalls.LOOKED.sum(), CoralFalls.NANOS.sum() / 1e6));
         return found.size();
+    }
+
+    /** A clear place under water with much of the reef before it. */
+    private static String under(CoralLagoon lagoon) {
+        String best = lagoon.view(0);
+        double most = -1;
+        int y = lagoon.sea - 2;
+        for (int c = 0; c < lagoon.level.length; c++) {
+            if (lagoon.level[c] != lagoon.sea) continue;
+            for (int way = 0; way < 8; way++) {
+                double dx = Math.cos(way * Math.PI / 4);
+                double dz = Math.sin(way * Math.PI / 4);
+                int seen = 0;
+                for (int ahead = -1; ahead <= 13 && seen >= 0; ahead++) {
+                    for (int side = -Math.max(1, ahead / 2); side <= Math.max(1, ahead / 2); side++) {
+                        int n = lagoon.index(lagoon.x0 + c / lagoon.deep + (int) Math.round(ahead * dx - side * dz),
+                                lagoon.z0 + c % lagoon.deep + (int) Math.round(ahead * dz + side * dx));
+                        boolean clear = n >= 0 && lagoon.level[n] == lagoon.sea && lagoon.bed[n] < y - 1;
+                        for (int up = -2; up <= 1 && n >= 0; up++) {
+                            byte code = lagoon.reef.get(CoralLagoon.key(n, y + up));
+                            if (code > 0 && code < CoralReef.PICKLES) {
+                                seen++;
+                                clear = false;
+                            }
+                        }
+                        if (ahead < 4 && !clear) {
+                            seen = -1;
+                            break;
+                        }
+                    }
+                }
+                if (seen <= most) continue;
+                most = seen;
+                best = String.format(Locale.ROOT, "%.1f %.1f %.1f %.0f 10", lagoon.x0 + c / lagoon.deep + 0.5, y - 0.9, lagoon.z0 + c % lagoon.deep + 0.5,
+                        Math.toDegrees(Math.atan2(-dx, dz)));
+            }
+        }
+        return best;
     }
 
     /** The water and coral around each lagoon at the last audit. */
