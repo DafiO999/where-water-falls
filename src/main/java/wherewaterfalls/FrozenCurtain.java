@@ -167,13 +167,13 @@ final class FrozenCurtain {
         boolean last = step == ledges.length - 2;
         double way = Math.abs(u) / half;
         double roof = foot + Math.min(top - foot - 3, 3.8 + (0.2 + 0.25 * (noise(11, u / 5, 0) + 1)) * (top - foot) * (1 - way * way));
-        boolean hollowed = last && hollow > 0 && share > 0.55 && y <= roof;
+        boolean hollowed = last && hollow > 0 && share > 0.55 && y <= roof && top - foot >= LEAST_HOLLOW - 1;
         // Between the columns the rock is glazed over; only before a hollow one sees through.
         boolean glazed = sheet == 0 && column == 0 && !hollowed;
         double thick = glazed ? 0.95 : Math.max(sheet, column) * Math.min(1, 0.5 + 0.22 * under);
         if (thick > 0 && !glazed) {
             // It swells all over, spreads at its foot and hangs over under its edge.
-            thick = Math.max(0.6, thick + 1.1 * noise(14 + step, u / 5.5, y / 7.0) + (column > 0 ? 1.1 : 0.5) * Math.exp(-(over - 1) / 1.6));
+            thick = Math.max(0.6, thick + 1.1 * noise(14 + step, u / 5.5, y / 7.0) + 0.55 * noise(17 + step, u / 1.8, y / 3.1) + (column > 0 ? 1.1 : 0.5) * Math.exp(-(over - 1) / 1.6));
             double lip = lips * Math.clamp(0.6 + 1.2 * noise(91 + step, u / 4.2, 0), 0, 1);
             if (top - foot > 4) thick += lip * Math.exp(-(under - 1.2) * (under - 1.2) / 2.2);
         }
@@ -184,7 +184,8 @@ final class FrozenCurtain {
             double bend = (y - foot) / (roof - foot + 1);
             back = edge - hollow * Math.sqrt(1 - bend * bend * 0.85) * (0.75 + 0.35 * noise(12, u / 4, y / 4.0));
             double inner = Math.max(edge + 0.3, front - shell - 0.4 * noise(13, u / 3, y / 3.0));
-            boolean gate = over <= 3.4 && ((doors & 1) != 0 && Math.abs(u + door * half) < 1.4 || (doors & 2) != 0 && Math.abs(u - door * half) < 1.4);
+            // Its ends are open too, under the last of the ice that hangs there.
+            boolean gate = way > 0.76 || over <= 3.4 && ((doors & 1) != 0 && Math.abs(u + door * half) < 1.4 || (doors & 2) != 0 && Math.abs(u - door * half) < 1.4);
             if (v > back && (v <= inner || gate || thick <= 0)) return OPEN;
         }
         if (v > shown || thick <= 0 && v > edge - 1) {

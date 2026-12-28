@@ -523,6 +523,8 @@ final class FrozenFalls {
         }
 
         private static final int SHORE = 9;
+        /** How much higher than planned the land may stand, which is read at every fourth block only. */
+        private static final int SPARE = 2;
 
         private void set(int c, int y, byte kind) {
             blocks.put(key(c, y), kind);
@@ -580,7 +582,7 @@ final class FrozenFalls {
 
         /** One column of the pool: a lid of ice, and in the middle water under it. */
         private void basin(int c, double u, double v, double inside, int ground) {
-            for (int y = base + 1; y <= ground; y++) if (get(c, y) == 0) set(c, y, FrozenCurtain.OPEN);
+            for (int y = base + 1; y <= ground + SPARE; y++) if (get(c, y) == 0) set(c, y, FrozenCurtain.OPEN);
             int water = inside > 0.74 || low[c] <= base + 2 && get(c, base + 1) > FrozenCurtain.OPEN ? 0 : 1 + (int) (2.6 * (0.74 - inside));
             boolean thin = water > 0 && FrozenIce.noise(seed + 131, u / 3.1, v / 3.1, 0) > 0.24;
             set(c, base, thin ? BRITTLE : lid(u, v, inside));
@@ -601,7 +603,7 @@ final class FrozenFalls {
             double rough = 1.1 * FrozenIce.noise(seed + 151, u / 4.0, v / 4.0, 0);
             int most = (int) Math.round(base + 0.3 + beyond * (0.8 + 2.4 * cliffs) + rough);
             int least = (int) Math.round(base - Math.max(0, beyond - 1.4) * 0.75);
-            for (int y = Math.max(base, most) + 1; y <= ground; y++) if (get(c, y) == 0) set(c, y, FrozenCurtain.OPEN);
+            for (int y = Math.max(base, most) + 1; y <= ground + SPARE; y++) if (get(c, y) == 0) set(c, y, FrozenCurtain.OPEN);
             for (int y = ground + 1; y <= Math.min(base, least); y++) if (get(c, y) == 0) set(c, y, SOIL);
         }
 
@@ -623,7 +625,7 @@ final class FrozenFalls {
             // Out over the cliff the curtain takes over.
             if (nearest > 0 || v > 0.5 && get(c, top) == 0) return;
             if (ground < level - 3 || get(c, level) > FrozenCurtain.OPEN && v > 0) return;
-            for (int y = level + 1; y <= Math.max(ground, level + 1); y++) if (y <= ground) set(c, y, FrozenCurtain.OPEN);
+            for (int y = level + 1; y <= ground + SPARE; y++) if (get(c, y) == 0) set(c, y, FrozenCurtain.OPEN);
             int water = nearest < -1.1 && v < -2.5 ? pond && nearest < -2.2 ? 2 : 1 : 0;
             boolean thin = pond && water > 0 && FrozenIce.noise(seed + 162, u / 2.8, v / 2.8, 0) > 0.28;
             set(c, level, thin ? BRITTLE : lid(u, v, nearest > -0.7 ? 1 : 0.5));
