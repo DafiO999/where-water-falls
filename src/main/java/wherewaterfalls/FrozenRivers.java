@@ -42,8 +42,9 @@ final class FrozenRivers {
     private static final int LONGEST = 8;
     /** How far below the lip water that comes from it may first show. */
     private static final int BELOW_LIP = 3;
-    /** How far above a course springs are closed. */
-    private static final int SPRINGS_OVER = 12;
+    /** How far around a chunk with a frozen course and how far above it springs are closed. */
+    private static final int SPRINGS = 14;
+    private static final int SPRINGS_OVER = 16;
     private static final BlockState WATER = Blocks.WATER.defaultBlockState();
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -266,7 +267,10 @@ final class FrozenRivers {
         return changed + stop(level, chunk, writer, frozen, field, x0, z0);
     }
 
-    /** Closes the springs the game opened in the rock beside a course: they would run down over the ice. */
+    /**
+     * Closes the springs the game opened in the rock around a course: they would run down over the ice. The chunks around are
+     * complete too, and what already ran out of a spring there dries up by itself.
+     */
     private static int stop(ServerLevel level, LevelChunk chunk, BiConsumer<BlockPos, BlockState> writer, Long2ObjectMap<WatercourseShape> frozen, Column[][] field, int x0, int z0) {
         int low = Integer.MAX_VALUE;
         int high = Integer.MIN_VALUE;
@@ -279,14 +283,22 @@ final class FrozenRivers {
         }
         int stopped = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int dx = 0; dx < 16; dx++) {
-            for (int dz = 0; dz < 16; dz++) {
-                Column column = field[dx + 1][dz + 1];
-                if (column.kind() == Kind.NONE || !frozen.containsKey(column.course())) continue;
-                for (int y = low; y <= high; y++) {
-                    if (!chunk.getBlockState(pos.set(x0 + dx, y, z0 + dz)).getFluidState().isSource() || !WeepingWallCarver.spring(level, pos.immutable())) continue;
-                    writer.accept(pos.immutable(), WatercourseFeature.fill(chunk, pos));
-                    stopped++;
+        for (int cx = -1; cx <= 1 && low <= high; cx++) {
+            for (int cz = -1; cz <= 1; cz++) {
+                boolean own = cx == 0 && cz == 0;
+                LevelChunk near = own ? chunk : level.getChunkSource().getChunkNow(chunk.getPos().x() + cx, chunk.getPos().z() + cz);
+                if (near == null) continue;
+                for (int x = Math.max(x0 + 16 * cx, x0 - SPRINGS); x <= Math.min(x0 + 16 * cx + 15, x0 + 15 + SPRINGS); x++) {
+                    for (int z = Math.max(z0 + 16 * cz, z0 - SPRINGS); z <= Math.min(z0 + 16 * cz + 15, z0 + 15 + SPRINGS); z++) {
+                        for (int y = low; y <= high; y++) {
+                            BlockState state = near.getBlockState(pos.set(x, y, z));
+                            if (!state.is(Blocks.WATER) || !state.getFluidState().isSource() || !WeepingWallCarver.spring(level, pos.immutable())) continue;
+                            BlockState rock = WatercourseFeature.fill(near, pos);
+                            if (own) writer.accept(pos.immutable(), rock);
+                            else level.setBlock(pos.immutable(), rock, Block.UPDATE_ALL);
+                            stopped++;
+                        }
+                    }
                 }
             }
         }
