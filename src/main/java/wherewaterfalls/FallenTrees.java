@@ -603,6 +603,16 @@ final class FallenTrees {
                 level.setBlock(pos, state, Block.UPDATE_CLIENTS);
             }
         }
+        // A tree that stands grows out of soil, also where stones were laid at the water.
+        for (WatercourseShape shape : shapes) {
+            if (shape.cherry == null) continue;
+            for (Piece piece : of(WatercoursePlanner.of(level.getLevel()), shape).pieces) {
+                if (piece.form != Form.STANDING || !inside(pos.set(piece.x, piece.y, piece.z), x0, z0)) continue;
+                if (WatercourseTheme.bandable(level.getBlockState(pos)) || level.getBlockState(pos).is(Blocks.CALCITE)) {
+                    level.setBlock(pos, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
     }
 
     private static boolean inside(BlockPos pos, int x0, int z0) {
