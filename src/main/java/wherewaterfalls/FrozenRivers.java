@@ -119,9 +119,14 @@ final class FrozenRivers {
 
     // --- their ice
 
-    /** What the frost makes of the water of one column. */
+    /**
+     * What the frost makes of the water of one column.
+     *
+     * @param spill the highest water that comes down here, or the column's own
+     * @param roof  the lowest ice left of what came down, or above {@code spill} where nothing did
+     */
     record Frost(Column column, int spill, int roof) {
-        /** The lowest ice of the top of a fall over this column, or above {@link #spill} where there is none. */
+        /** Whether water at a height is ice now. What came down lower is gone. */
         boolean ice(int y) {
             return y <= column.level() && (!column.recessed() || y > column.bed() || y <= column.under()) || y >= roof;
         }
@@ -140,8 +145,9 @@ final class FrozenRivers {
             spill = Math.max(spill, next.level());
             beside |= frozen.contains(next.course()) && next.kind() == Kind.WATER;
         }
-        // Where the course runs out into other water, only what comes down there is its own.
-        if (!own && (column.kind() != Kind.OUTLET || !beside)) return null;
+        // Where the course runs out into other water, what comes down there is its own, and the surface it comes down on: the
+        // game leaves water open that something juts out over.
+        if (!own && (column.kind() != Kind.OUTLET || !beside && !frozen.contains(column.course()))) return null;
         spill = Math.max(column.level(), column.spill(spill));
         int high = spill - column.level();
         int thick = high <= 3 ? 1 : 1 + (int) (0.6 + (Math.min(THICKEST, high / 4.0) - 0.4) * (0.5 + 0.8 * FrozenIce.noise(seed ^ SALT, x / 3.4, spill, z / 3.4)));
@@ -169,7 +175,7 @@ final class FrozenRivers {
                 Frost frost = frost(frozen, field, dx + 1, dz + 1, x, z, seed);
                 if (frost == null) continue;
                 boolean outlet = column.kind() == Kind.OUTLET;
-                int lowest = outlet ? column.level() + 1 : column.lowestWater();
+                int lowest = outlet ? column.level() : column.lowestWater();
                 int highest = Math.max(column.level() + 1, frost.spill());
                 if (column.face() != null) highest = Math.max(highest, column.face().top());
                 int thin = outlet ? Integer.MIN_VALUE : thin(field, dx + 1, dz + 1, x, z, seed);
