@@ -96,7 +96,7 @@ final class WetlandGrowth {
         if (c < 0) return;
         // Running water keeps its way, and roots arch over it.
         if (steps.spill[c] != WetlandSteps.NONE && y <= steps.spill[c]) return;
-        if (y <= steps.ground(c)) return;
+        if (y <= steps.ground(c) || y == steps.level[c] && steps.feeds(c)) return;
         steps.growth.put(WetlandSteps.key(c, y), code);
     }
 
@@ -180,7 +180,7 @@ final class WetlandGrowth {
                     else second++;
                 }
                 // It never stops water that runs, and no other wood lies there.
-                clear &= !(steps.spill[n] != WetlandSteps.NONE && steps.spill[n] >= y) && steps.growth.get(WetlandSteps.key(n, y)) == 0;
+                clear &= !(steps.spill[n] != WetlandSteps.NONE && steps.spill[n] >= y) && !(steps.level[n] == y && steps.feeds(n)) && steps.growth.get(WetlandSteps.key(n, y)) == 0;
             }
             if (!clear || first == 0 || second == 0) continue;
             boolean mossy = random.nextDouble() < 0.75;

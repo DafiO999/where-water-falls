@@ -572,6 +572,15 @@ final class WetlandSteps {
 
     // --- the edges between them ---
 
+    /** Whether the water of a column is what runs over an edge beside it. */
+    boolean feeds(int c) {
+        for (int[] side : CoralFalls.SIDES) {
+            int n = beside(c, side);
+            if (n >= 0 && wet(n) && spills(c, n)) return true;
+        }
+        return false;
+    }
+
     /** Whether water stands at the edge of a pool, over a lower one, with no root in its way. */
     private boolean spills(int from, int to) {
         return from >= 0 && wet(from) && !root[from] && level[from] > level[to];
@@ -606,6 +615,19 @@ final class WetlandSteps {
                 }
                 if (over < 2) break;
                 root[most] = true;
+            }
+        }
+        // Water that lands on a root runs off it to all sides, so what would fall on one is held as well.
+        for (boolean calm = false; !calm; ) {
+            calm = true;
+            for (int c = 0; c < level.length; c++) {
+                if (!root[c]) continue;
+                for (int[] side : CoralFalls.SIDES) {
+                    int n = beside(c, side);
+                    if (!spills(n, c)) continue;
+                    root[n] = true;
+                    calm = false;
+                }
             }
         }
         falling = 0;
@@ -718,7 +740,7 @@ final class WetlandSteps {
             if (over > 1) return "corner";
         }
         if (dam > 4 + 0.08 * held) return "dam";
-        if (heaped() > 24 + 0.55 * held) return "heaped";
+        if (heaped() > 24 + 0.28 * held) return "heaped";
         return falling < 4 ? "dry" : null;
     }
 
