@@ -322,6 +322,13 @@ final class CoralLagoon {
         return wet(c) || low[c] > natural[c] || high[c] < natural[c] || bar[c];
     }
 
+    /** How much ground it heaps up over the sea and the land, its bar aside. */
+    int heaped() {
+        int heaped = 0;
+        for (int c = 0; c < level.length; c++) if (!wet(c) && !bar[c]) heaped += Math.max(0, ground(c) - Math.max(natural[c], sea));
+        return heaped;
+    }
+
     /** Whether a column it changes lies beside one that it leaves alone. */
     boolean edge(int c) {
         for (int[] side : CoralFalls.SIDES) {
@@ -669,6 +676,7 @@ final class CoralLagoon {
             }
         }
         if (dam > 5 + 0.12 * brook) return "dam " + dam;
+        if (heaped() > 60 + 5 * (site.lip() - sea)) return "heaped";
         return falling < 3 ? "dry" : null;
     }
 

@@ -143,7 +143,8 @@ final class CoralCommand {
                     }
                 }
             }
-            Map<Long, BlockState> before = AUDITS.put(lagoon.key, seen);
+            // Land that isn't there has nothing to compare.
+            Map<Long, BlockState> before = unloaded > 0 ? null : AUDITS.put(lagoon.key, seen);
             int changed = 0;
             if (before != null) {
                 var places = new java.util.HashSet<>(before.keySet());
@@ -158,7 +159,7 @@ final class CoralCommand {
             }
             reply(source, lagoon.describe());
             reply(source, String.format(Locale.ROOT, "  %d water and coral, %d missing, %d open, %d floating, %d stray, %d living coral, %d of it without water, %d of the reef gone, %s%s",
-                    seen.size(), missing, open, floating, stray, living, dying, lost, before == null ? "first audit" : changed + " changed",
+                    seen.size(), missing, open, floating, stray, living, dying, lost, before == null ? unloaded > 0 ? "not compared" : "first audit" : changed + " changed",
                     unloaded > 0 ? ", " + unloaded + " columns not loaded" : ""));
             notes.stream().limit(14).forEach(note -> reply(source, "  " + note));
             faults += missing + open + floating + dying + changed;

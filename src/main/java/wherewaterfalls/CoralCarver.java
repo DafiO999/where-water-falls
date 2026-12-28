@@ -450,6 +450,6 @@ final class CoralCarver {
         Holder<Biome> sea = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.WARM_OCEAN);
         int from = lagoon.sea - TINTED >> 2;
         int to = lagoon.sea >> 2;
-        WaterTint.fill(level, chunk, (x, y, z) -> y >= from && y <= to && warm[(x & 3) << 2 | z & 3] ? sea : chunk.getNoiseBiome(x, y, z));
+        WaterTint.fill(level, chunk, (x, y, z) -> y >> 2 >= from && y >> 2 <= to && warm[x & 12 | (z & 12) >> 2] ? sea : null);
     }
 }
