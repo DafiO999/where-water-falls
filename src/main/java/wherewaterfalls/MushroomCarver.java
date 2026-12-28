@@ -210,7 +210,8 @@ final class MushroomCarver {
     /** Closes water or lava off that stands beside a place that is being opened and is none of the plan's. */
     private static void stop(WorldGenLevel level, MushroomBrook brook, int x, int y, int z) {
         BlockPos pos = new BlockPos(x, y, z);
-        if (planned(brook, brook.index(x, z), y) || level.getFluidState(pos).isEmpty()) return;
+        // Water that runs off a cap is the plan's too.
+        if (planned(brook, brook.index(x, z), y) || brook.grown.containsKey(pos.asLong()) || level.getFluidState(pos).isEmpty()) return;
         if (y <= brook.sea && level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) <= y) return;
         level.setBlock(pos, wall(brook, x, y, z), Block.UPDATE_CLIENTS);
     }
