@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HugeMushroomBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -138,6 +139,17 @@ final class MushroomCommand {
                     }
                 }
             }
+            int dark = 0;
+            for (var entry : brook.grown.long2ObjectEntrySet()) {
+                BlockPos at = BlockPos.of(entry.getLongKey());
+                if (entry.getValue().getFluidState().isEmpty() || unloaded > 0) continue;
+                int light = level.getBrightness(LightLayer.SKY, at);
+                int beside = 0;
+                for (Direction side : Direction.Plane.HORIZONTAL) beside = Math.max(beside, level.getBrightness(LightLayer.SKY, at.relative(side)));
+                if (light >= beside - 3) continue;
+                dark++;
+                notes.addFirst("dark at " + at.toShortString() + ": " + light + " beside " + beside);
+            }
             int loose = loose(brook);
             // Land that isn't there has nothing to compare.
             Map<Long, BlockState> before = unloaded > 0 ? null : AUDITS.put(brook.seed, seen);
@@ -151,17 +163,17 @@ final class MushroomCommand {
                     if (Objects.equals(was, is) || plant(was) || plant(is)) continue;
                     // Mycelium turns to dirt under the giant mushrooms that the game itself grew there.
                     BlockState over = level.getBlockState(BlockPos.of(place).above());
-                    if (was != null && was.is(Blocks.MYCELIUM) && over.is(Blocks.MUSHROOM_STEM) && !brook.grown.containsKey(BlockPos.of(place).above().asLong())) continue;
+                    if (was != null && was.is(Blocks.MYCELIUM) && over.getBlock() instanceof HugeMushroomBlock && !brook.grown.containsKey(BlockPos.of(place).above().asLong())) continue;
                     changed++;
                     notes.addFirst("changed " + BlockPos.of(place).toShortString() + ": " + was + " to " + is + " under " + over);
                 }
             }
             reply(source, brook.describe());
-            reply(source, String.format(Locale.ROOT, "  %d water, %d missing, %d open, %d floating, %d stray, %d grown, %d of it gone, %d loose, %s%s",
-                    water, missing, open, floating, stray, brook.grown.size(), gone, loose,
+            reply(source, String.format(Locale.ROOT, "  %d water, %d missing, %d open, %d floating, %d stray, %d grown, %d of it gone, %d loose, %d dark, %s%s",
+                    water, missing, open, floating, stray, brook.grown.size(), gone, loose, dark,
                     before == null ? unloaded > 0 ? "not compared" : "first audit" : changed + " changed", unloaded > 0 ? ", " + unloaded + " columns not loaded" : ""));
             notes.stream().limit(14).forEach(note -> reply(source, "  " + note));
-            faults += missing + open + floating + gone + loose + changed;
+            faults += missing + open + floating + gone + loose + dark + changed;
         }
         reply(source, "Mushroom audit done, " + faults + " faults");
         return faults;
