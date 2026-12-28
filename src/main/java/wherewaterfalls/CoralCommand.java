@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * {@code /wwf coral}: lists the coral falls around the player, compares the water and the coral of those in loaded land with
- * what was planned, and checks that they come out the same in any order.
+ * what was planned and stirs that water, and checks that they come out the same in any order.
  */
 final class CoralCommand {
     private CoralCommand() {}
@@ -164,6 +164,8 @@ final class CoralCommand {
                         }
                     }
                     if (fluid.isEmpty()) continue;
+                    // Water that doesn't hold by itself shows at the next audit.
+                    if (CoralCarver.touched(lagoon, c)) level.scheduleTick(pos.immutable(), fluid.getType(), 1);
                     boolean planned = lagoon.wet(c) ? y <= Math.max(lagoon.level[c], lagoon.spill[c]) : lagoon.open(c) && y <= lagoon.sea;
                     if (!planned && y > lagoon.ground(c) && CoralCarver.touched(lagoon, c)) {
                         stray++;
