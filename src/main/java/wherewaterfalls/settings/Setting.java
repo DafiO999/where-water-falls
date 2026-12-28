@@ -35,6 +35,8 @@ public enum Setting {
     CORAL_COMMON(Subject.CORAL, 100),
     CHERRY(Subject.CHERRY),
     CHERRY_COMMON(Subject.CHERRY, 100),
+    MUSHROOM(Subject.MUSHROOM),
+    MUSHROOM_COMMON(Subject.MUSHROOM, 100),
 
     RIVERS(Subject.RIVERS),
     RIVERS_COMMON(Subject.RIVERS, 160),
