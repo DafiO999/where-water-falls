@@ -52,6 +52,11 @@ final class MushroomFalls {
     /** Tells whether other water of the mod lies where a brook would change the land. */
     interface Others {
         boolean clear(WatercourseTerrain terrain, MushroomBrook brook);
+
+        /** The same for the bare way of a brook, before it is worked out. */
+        default boolean passes(WatercourseTerrain terrain, MushroomCourse course) {
+            return true;
+        }
     }
 
     MushroomFalls(WatercourseTerrain.World world, Others others) {
@@ -75,7 +80,17 @@ final class MushroomFalls {
     }
 
     private static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons) {
-        return (terrain, brook) -> clear(planner, underground, walls, lagoons, terrain, brook);
+        return new Others() {
+            @Override
+            public boolean clear(WatercourseTerrain terrain, MushroomBrook brook) {
+                return MushroomFalls.clear(planner, underground, walls, lagoons, terrain, brook);
+            }
+
+            @Override
+            public boolean passes(WatercourseTerrain terrain, MushroomCourse course) {
+                return MushroomFalls.passes(planner, terrain, course);
+            }
+        };
     }
 
     /** The places that reach into a block area. */
@@ -161,8 +176,12 @@ final class MushroomFalls {
             }
         }
         courses.sort(Comparator.comparingDouble((MushroomCourse course) -> -course.worth).thenComparingDouble(course -> course.x[0]).thenComparingDouble(course -> course.z[0]));
-        for (int i = 0; i < Math.min(TRIES, courses.size()); i++) {
-            MushroomCourse course = courses.get(i);
+        int tries = 0;
+        for (MushroomCourse course : courses) {
+            if (tries == TRIES) break;
+            // Where a river runs already the next best way is looked at instead.
+            if (!others.passes(terrain, course)) continue;
+            tries++;
             int x = (int) Math.floor(course.x[course.main]);
             int z = (int) Math.floor(course.z[course.main]);
             if (!Lands.has(terrain, x, z) || terrain.nearVillage(x, z) || terrain.nearBuilding(x, z, BUILT)) continue;
@@ -205,6 +224,29 @@ final class MushroomFalls {
     }
 
     // --- other water ---
+
+    /** Whether the way of a brook crosses no river of the mod. */
+    private static boolean passes(WatercoursePlanner planner, WatercourseTerrain terrain, MushroomCourse course) {
+        double minX = Double.MAX_VALUE;
+        double minZ = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double maxZ = -Double.MAX_VALUE;
+        for (int k = 0; k < course.count; k++) {
+            minX = Math.min(minX, course.x[k]);
+            minZ = Math.min(minZ, course.z[k]);
+            maxX = Math.max(maxX, course.x[k]);
+            maxZ = Math.max(maxZ, course.z[k]);
+        }
+        List<WatercourseShape> shapes = planner.shapesTouching((int) minX - 8, (int) minZ - 8, (int) maxX + 8, (int) maxZ + 8);
+        if (shapes.isEmpty()) return true;
+        for (int k = 0; k < course.count; k += 3) {
+            for (int[] side : NEAR) {
+                if (WatercourseFeature.classify(shapes, terrain, (int) Math.floor(course.x[k]) + side[0], (int) Math.floor(course.z[k]) + side[1]).kind()
+                        != WatercourseFeature.Kind.NONE) return false;
+            }
+        }
+        return true;
+    }
 
     /** Whether no other water of the mod, above ground or below it, comes near a place. */
     private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons,
