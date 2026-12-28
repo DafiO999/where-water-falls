@@ -130,8 +130,16 @@ final class SulfurSpring {
         spread(land, size, random);
         if (pools.size() < LEAST_POOLS) return "few pools";
         frame(land);
-        share();
-        rims();
+        while (true) {
+            share();
+            rims();
+            int odd = tower();
+            if (odd < 0) break;
+            pools.remove(odd);
+            if (pools.size() < LEAST_POOLS) return "few pools";
+            Arrays.fill(of, LAND);
+            Arrays.fill(level, NONE);
+        }
         overflow(random.split(), 0.4 + 0.45 * random.nextDouble());
         floor(2.4 + 1.6 * random.nextDouble());
         shape();
@@ -159,8 +167,8 @@ final class SulfurSpring {
         double close = 0.74 + 0.12 * random.nextDouble();
         // Where the land hardly falls, what the water leaves behind has raised it.
         double raised = Math.max(0, 2.9 - 9.5 * site.steep) * (0.75 + 0.4 * random.nextDouble());
-        int most = 9 + (int) (24 * size);
-        for (int k = 0; k < 900 && pools.size() < most; k++) {
+        int most = 12 + (int) (30 * size);
+        for (int k = 0; k < 1500 && pools.size() < most; k++) {
             double u = k == 0 ? 0 : (2 * random.nextDouble() - 1) * broad * 1.3;
             double v = k == 0 ? 0 : (1.2 * random.nextDouble() - 0.08) * length;
             double wish = random.nextDouble();
@@ -184,7 +192,10 @@ final class SulfurSpring {
             boolean free = true;
             for (Pool other : pools) {
                 // The source stays whole, and nothing lies above it.
-                if (Math.hypot(other.x - x, other.z - z) < close * (other.radius + pool.radius) || other.cool == 0 && pool.level >= other.level) free = false;
+                double down = cos * (other.x - x) + sin * (other.z - z);
+                double aside = -sin * (other.x - x) + cos * (other.z - z);
+                // Down the slope they overlap more than side by side, and lie like shells.
+                if (Math.hypot(aside, 1.28 * down) < close * (other.radius + pool.radius) || other.cool == 0 && pool.level >= other.level) free = false;
             }
             if (free) pools.add(pool);
         }
@@ -392,6 +403,32 @@ final class SulfurSpring {
         }
     }
 
+    /** The pool that stands out most as a little water on a high block, or -1. The source always stays. */
+    private int tower() {
+        int[] water = new int[pools.size()];
+        int[] drop = new int[pools.size()];
+        for (int c = 0; c < level.length; c++) {
+            if (of[c] < 0) continue;
+            if (wet(c)) {
+                water[of[c]]++;
+                continue;
+            }
+            for (int[] side : CoralFalls.SIDES) {
+                int n = beside(c, side);
+                drop[of[c]] = Math.max(drop[of[c]], surface(c) - (of[n] == LAND ? natural[n] : surface(n)));
+            }
+        }
+        int odd = -1;
+        double most = 0;
+        for (int i = 1; i < water.length; i++) {
+            double out = water[i] == 0 ? 9 : drop[i] - 1.6 - water[i] / 9.0;
+            if (out <= most) continue;
+            most = out;
+            odd = i;
+        }
+        return odd;
+    }
+
     /** Finds all still water that hangs together with a column. */
     private int flood(int c, boolean[] seen, int[] queue) {
         int count = 1;
@@ -542,6 +579,21 @@ final class SulfurSpring {
             }
         }
         for (int c = 0; c < level.length; c++) if (high[c] < low[c]) high[c] = low[c];
+        // No single blocks stick out of the ground there, and no single ones are missing.
+        for (int c = 0; c < level.length; c++) {
+            if (of[c] != LAND || low[c] == NONE) continue;
+            int least = Integer.MAX_VALUE;
+            int most = NONE;
+            for (int[] side : CoralFalls.SIDES) {
+                int n = beside(c, side);
+                if (n < 0) continue;
+                int there = wet(n) ? level[n] : ground(n);
+                least = Math.min(least, there);
+                most = Math.max(most, there);
+            }
+            if (ground(c) < least) low[c] = high[c] = least;
+            else if (ground(c) > most && low[c] <= most) high[c] = most;
+        }
     }
 
     /** Measures how far everything lies from the pools; what ran out of them reaches further down the slope. */
