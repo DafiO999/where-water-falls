@@ -39,6 +39,8 @@ final class WetlandCarver {
     private static final BlockState WATER = Blocks.WATER.defaultBlockState();
     private static final BlockState FALLING = Fluids.FLOWING_WATER.getFlowing(8, true).createLegacyBlock();
     private static final BlockState SPILL = Fluids.FLOWING_WATER.getFlowing(7, false).createLegacyBlock();
+    /** Nothing grows on it. It lies on the ground until all trees around stand, and then becomes mud. */
+    private static final BlockState FIRM = Blocks.PACKED_MUD.defaultBlockState();
     private static final BlockState WET_ROOTS = Blocks.MANGROVE_ROOTS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
     private static final BlockState FIREFLIES = BuiltInRegistries.BLOCK.getOptional(Identifier.withDefaultNamespace("firefly_bush"))
             .map(Block::defaultBlockState).orElse(null);
@@ -152,10 +154,13 @@ final class WetlandCarver {
         return steps.lip[c] < reach + 1.5 * steps.patches(GROUND_SALT + 6, c, 4);
     }
 
-    /** The floor of a pool: mud, with firmer ground by the edges, where no tree takes root and shuts them. */
+    /** The floor of a pool: mud, with firmer ground by the edges as long as trees grow, so that none takes root there and shuts them. */
     private static BlockState floor(WetlandSteps steps, int c) {
+        return firm(steps, c) ? FIRM : bed(steps, c);
+    }
+
+    private static BlockState bed(WetlandSteps steps, int c) {
         double patch = steps.patches(GROUND_SALT, c, 7);
-        if (firm(steps, c)) return Blocks.PACKED_MUD.defaultBlockState();
         if (steps.kind == Kind.MANGROVE) return (patch > 0.5 ? Blocks.CLAY : Blocks.MUD).defaultBlockState();
         return (patch > 0.5 ? Blocks.CLAY : patch > -0.25 ? Blocks.MUD : Blocks.DIRT).defaultBlockState();
     }
@@ -184,7 +189,7 @@ final class WetlandCarver {
         double off = steps.off[c];
         boolean mangrove = steps.kind == Kind.MANGROVE;
         if (mangrove && (steps.bank[c] || off < 4) && firm(steps, c) && moss < 0.36) {
-            return patch > 0.3 && y - foot >= 1 ? WET_ROOTS.setValue(BlockStateProperties.WATERLOGGED, false) : Blocks.PACKED_MUD.defaultBlockState();
+            return FIRM;
         }
         if (steps.bank[c]) {
             if (moss > 0.36) return Blocks.MOSS_BLOCK.defaultBlockState();
@@ -399,6 +404,10 @@ final class WetlandCarver {
                 int c = steps.index(x0 + (i >> 4), z0 + (i & 15));
                 if (c < 0 || !steps.touched(c)) continue;
                 pos.set(x0 + (i >> 4), 0, z0 + (i & 15));
+                if (chunk.getBlockState(pos.setY(steps.ground(c))) == FIRM) {
+                    BlockState soft = steps.wet(c) ? bed(steps, c) : (steps.patches(GROUND_SALT + 2, c, 5.5) > 0.25 ? Blocks.MUDDY_MANGROVE_ROOTS : Blocks.MUD).defaultBlockState();
+                    chunk.setBlockState(pos, soft, Block.UPDATE_SKIP_ON_PLACE);
+                }
                 if (!steps.wet(c)) {
                     from[i] = Math.max(steps.sea, foot(steps, c, steps.ground(c)));
                     if (steps.off[c] < 1.5F) restored += hold(chunk, steps, c, pos);
