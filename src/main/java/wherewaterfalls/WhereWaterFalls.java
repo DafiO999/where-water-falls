@@ -24,6 +24,7 @@ final class WhereWaterFalls {
         WatercourseFeature.register();
         WeepingWallCarver.register();
         CoralCarver.register();
+        WetlandCarver.register();
         SharedLand.register();
         WaterfallEffects.register();
         UndergroundLife.register();
