@@ -113,7 +113,9 @@ final class WaterFish {
         /** A stream through a cave. */
         STREAM(2, 3, 2, 5, 10, 0.50, 0.46, 1.1, 0.5, 1, 0),
         /** The lake of an underground hall. */
-        HALL(3, 6, 4, 10, 22, 0.30, 0.52, 1, 1, 1, 0.5);
+        HALL(3, 6, 4, 10, 22, 0.30, 0.52, 1, 1, 1, 0.5),
+        /** Shallow water over living coral. */
+        LAGOON(3, 7, 7, 14, 36, 1, 0, 0, 0, 1, 0.5);
 
         /** Fish in one school. */
         final int least;
@@ -243,6 +245,7 @@ final class WaterFish {
         else if (across >= LAKE && narrow >= RIVER) body = Body.LAKE;
         else if (!runs) body = Body.POND;
         else body = narrow >= RIVER ? Body.RIVER : Body.BROOK;
+        if (sea == Climate.HOT && CoralReef.near(level, surface)) body = Body.LAGOON;
         // A river takes its warmth to the sea, but what lives in its mouth comes from there.
         if (sea == Climate.HOT) climate = Climate.HOT;
         return new Water(body, climate, narrow, across, low, reeds, runs);
