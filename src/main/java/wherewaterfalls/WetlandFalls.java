@@ -57,6 +57,8 @@ final class WetlandFalls {
         boolean clear(WatercourseTerrain terrain, WetlandSteps steps);
     }
 
+    private static final double[] WIDTHS = {1, 0.68};
+
     /** What kind of swamp a place lies in. */
     enum Kind { SWAMP, MANGROVE }
 
@@ -143,9 +145,15 @@ final class WetlandFalls {
         for (Site site : sites(terrain, x0, z0, sea)) {
             if (!Lands.has(terrain, site.x, site.z) || terrain.nearVillage(site.x, site.z) || terrain.nearBuilding(site.x, site.z, BUILT)
                     || terrain.nearBuilding(site.x + (int) (32 * Math.cos(site.way)), site.z + (int) (32 * Math.sin(site.way)), BUILT)) continue;
-            var steps = new WetlandSteps(land, site, WatercoursePlanner.mix(world.seed() ^ SALT + 1, site.x, site.z));
-            if (steps.fault != null || !steps.within(x0, z0, SQUARE)) continue;
-            if (others.clear(terrain, steps)) return steps;
+            // Where a broad one would need raised ground, a narrower one may lie in the land as it is.
+            for (double width : WIDTHS) {
+                var steps = new WetlandSteps(land, site, WatercoursePlanner.mix(world.seed() ^ SALT + 1, site.x, site.z), width);
+                if (steps.fault == null && steps.within(x0, z0, SQUARE)) {
+                    if (others.clear(terrain, steps)) return steps;
+                    break;
+                }
+                if ("flat".equals(steps.fault) || "short".equals(steps.fault)) break;
+            }
         }
         return null;
     }

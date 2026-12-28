@@ -39,7 +39,7 @@ final class WetlandGrowth {
         var growth = new WetlandGrowth(steps, random);
         boolean mangrove = steps.kind == Kind.MANGROVE;
         List<Integer> feet = growth.feet(mangrove ? 5.5 + 3.5 * random.nextDouble() : 9 + 6 * random.nextDouble(),
-                Math.clamp((int) (steps.falling * (mangrove ? 0.16 : 0.08) + random.nextDouble() * 1.6), 1, mangrove ? 9 : 4));
+                Math.clamp((int) (steps.falling * (mangrove ? 0.12 : 0.08) + random.nextDouble() * 1.6), 1, mangrove ? 9 : 4));
         for (int foot : feet) {
             if (mangrove) growth.legs(foot);
             else growth.stump(foot);

@@ -85,7 +85,8 @@ final class WetlandSteps {
 
     private final double broad;
 
-    WetlandSteps(Land land, Site site, long seed) {
+    /** @param width how broad it is of what it would like to be */
+    WetlandSteps(Land land, Site site, long seed, double width) {
         this.site = site;
         this.seed = seed;
         kind = site.kind();
@@ -94,7 +95,7 @@ final class WetlandSteps {
         x0 = site.x() + (int) Math.round(AHEAD * Math.cos(site.way())) - WIDE / 2;
         z0 = site.z() + (int) Math.round(AHEAD * Math.sin(site.way())) - WIDE / 2;
         var random = new SplittableRandom(seed);
-        broad = 6.6 + 5.6 * random.nextDouble();
+        broad = width * (6.6 + 5.6 * random.nextDouble());
         Arrays.fill(level, NONE);
         Arrays.fill(spill, NONE);
         Arrays.fill(low, NONE);
@@ -278,7 +279,7 @@ final class WetlandSteps {
 
     private static int want(SplittableRandom random) {
         double draw = random.nextDouble();
-        return draw < 0.36 ? 1 : draw < 0.76 ? 2 : HIGHEST;
+        return draw < 0.22 ? 1 : draw < 0.7 ? 2 : HIGHEST;
     }
 
     // --- columns ---
@@ -741,7 +742,7 @@ final class WetlandSteps {
         }
         if (dam > 4 + 0.08 * held) return "dam";
         if (heaped() > 24 + 0.28 * held) return "heaped";
-        return falling < 4 ? "dry" : null;
+        return falling < 9 ? "dry" : null;
     }
 
     private void bounds() {
