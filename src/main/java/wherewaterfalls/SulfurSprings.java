@@ -28,7 +28,7 @@ final class SulfurSprings {
     static final int SQUARE = 512;
     private static final int EDGE = 84;
     /** The share of squares that are looked at. */
-    static final double CHANCE = 0.3;
+    static final double CHANCE = 0.22;
     /** Spacing of the first look at the climate, and of that at the height of the land. */
     private static final int CLIMATE = 56;
     private static final int COARSE = 16;
