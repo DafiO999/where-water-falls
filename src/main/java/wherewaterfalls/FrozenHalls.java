@@ -269,45 +269,6 @@ final class FrozenHalls {
         return right + " ice as planned, else " + wrong + first + ", " + away + " columns not loaded";
     }
 
-    /** For looking at the plan: a cut along the river through a fall, {@code u} beside its middle. */
-    static List<String> cut(UndergroundRiver river, Frozen frozen, int u) {
-        int lip = river.drops.get(river.halls.get(frozen.hall).drop()).lip();
-        List<String> lines = new ArrayList<>();
-        int[][] near = river.pointsNear(block(river.points.x[lip]) - 30, block(river.points.z[lip]) - 30, block(river.points.x[lip]) + 30, block(river.points.z[lip]) + 30);
-        for (int y = frozen.high + 4; y >= frozen.low - 4; y--) {
-            StringBuilder line = new StringBuilder(String.format(Locale.ROOT, "%4d ", y));
-            for (int v = -12; v <= 18; v++) {
-                int x = block(river.points.x[lip] + river.points.dx[lip] * v - river.points.dz[lip] * u);
-                int z = block(river.points.z[lip] + river.points.dz[lip] * v + river.points.dx[lip] * u);
-                Column column = UndergroundFeature.planned(river, near, List.of(), x, z);
-                Cell cell = frozen.cells.get(WatercourseTerrain.key(x, z));
-                byte kind = cell == null || y < cell.from || y >= cell.from + cell.kinds.length ? 0 : cell.kinds[y - cell.from];
-                line.append(kind > 1 ? (char) ('0' + kind) : column == null || column.solid() ? '#' : column.still(y) ? '~' : column.falling(y) ? '|' : column.open(y) ? '.' : '%');
-            }
-            lines.add(line.toString());
-        }
-        return lines;
-    }
-
-    static List<String> flat(UndergroundRiver river, Frozen frozen, int y) {
-        int lip = river.drops.get(river.halls.get(frozen.hall).drop()).lip();
-        List<String> lines = new ArrayList<>();
-        int[][] near = river.pointsNear(block(river.points.x[lip]) - 30, block(river.points.z[lip]) - 30, block(river.points.x[lip]) + 30, block(river.points.z[lip]) + 30);
-        for (int u = -14; u <= 14; u++) {
-            StringBuilder line = new StringBuilder(String.format(Locale.ROOT, "%4d ", u));
-            for (int v = -8; v <= 14; v++) {
-                int x = block(river.points.x[lip] + river.points.dx[lip] * v - river.points.dz[lip] * u);
-                int z = block(river.points.z[lip] + river.points.dz[lip] * v + river.points.dx[lip] * u);
-                Column column = UndergroundFeature.planned(river, near, List.of(), x, z);
-                Cell cell = frozen.cells.get(WatercourseTerrain.key(x, z));
-                byte kind = cell == null || y < cell.from || y >= cell.from + cell.kinds.length ? 0 : cell.kinds[y - cell.from];
-                line.append(kind > 1 ? (char) ('0' + kind) : column == null ? ' ' : column.solid() ? '#' : column.still(y) ? '~' : column.falling(y) ? '|' : column.open(y) ? '.' : '%');
-            }
-            lines.add(line.toString());
-        }
-        return lines;
-    }
-
     /** What the ice makes of one column of the cave. */
     private void column(Column drawn, int x, int z) {
         double cx = x + 0.5;
