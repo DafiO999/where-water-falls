@@ -275,8 +275,13 @@ final class SulfurFalls {
         if (kind > 11) return false;
         boolean geyser = kind < 2 && depth > 1;
         if (geyser) site.set(x, column.floor() - 1, z, Blocks.MAGMA_BLOCK.defaultBlockState());
-        site.set(x, column.floor(), z, with(POTENT.defaultBlockState(), "potent_sulfur_state", geyser ? "dormant" : "wet"));
+        site.set(x, column.floor(), z, gas(geyser));
         return true;
+    }
+
+    /** What gas rises from in the bed of a pool, or what erupts now and then over magma. */
+    static BlockState gas(boolean geyser) {
+        return with(POTENT.defaultBlockState(), "potent_sulfur_state", geyser ? "dormant" : "wet");
     }
 
     private static BlockState with(BlockState state, String name, String value) {
