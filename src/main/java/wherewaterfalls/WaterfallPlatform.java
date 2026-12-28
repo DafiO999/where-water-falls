@@ -1,21 +1,35 @@
 package wherewaterfalls;
 
+import net.fabricmc.loader.api.FabricLoader;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import wherewaterfalls.settings.SettingsMessage;
 
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -26,8 +40,9 @@ final class WaterfallPlatform {
         Registry.register(registry, id, entry);
     }
 
-    static void addWaterfall(String path) {
-        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.TOP_LAYER_MODIFICATION,
+    /** Adds a watercourse feature after lakes and before structures, trees and plants. */
+    static void addWatercourse(String path) {
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.LOCAL_MODIFICATIONS,
                 ResourceKey.create(Registries.PLACED_FEATURE, id(path)));
     }
 
@@ -39,12 +54,46 @@ final class WaterfallPlatform {
         return new Attachment<>(AttachmentRegistry.create(id(path)));
     }
 
+    /** Runs an action when a complete chunk loads: only chunks carrying the attachment, or every chunk for null. */
     static void onChunkLoad(BiConsumer<ServerLevel, LevelChunk> action, Attachment<?> attachment) {
-        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> action.accept(level, chunk));
+        Map<ServerLevel, Queue<LevelChunk>> pending = new ConcurrentHashMap<>();
+        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
+            if (attachment == null || attachment.get(chunk) != null) {
+                pending.computeIfAbsent(level, unused -> new ConcurrentLinkedQueue<>()).add(chunk);
+            }
+        });
+        // A chunk fires its load event before the level hands it out, so it and its neighbours are only all there
+        // to check from the end of the tick.
+        afterLevelTick(level -> {
+            Queue<LevelChunk> chunks = pending.get(level);
+            if (chunks == null) return;
+            LevelChunk chunk;
+            while ((chunk = chunks.poll()) != null) {
+                var pos = chunk.getPos();
+                if (level.getChunkSource().getChunkNow(pos.x(), pos.z()) == chunk) action.accept(level, chunk);
+            }
+        });
+        ServerLevelEvents.UNLOAD.register((server, level) -> pending.remove(level));
     }
 
     static void afterLevelTick(Consumer<ServerLevel> action) {
         ServerTickEvents.END_LEVEL_TICK.register(action::accept);
+    }
+
+    static void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> action) {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> action.accept(dispatcher));
+    }
+
+    /** Sets up what players and the server tell each other, and hands on what players say. */
+    static void registerMessages(BiConsumer<ServerPlayer, SettingsMessage> action) {
+        PayloadTypeRegistry.serverboundPlay().register(SettingsMessage.TYPE, SettingsMessage.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SettingsMessage.TYPE, SettingsMessage.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(SettingsMessage.TYPE, (message, context) -> action.accept(context.player(), message));
+    }
+
+    /** Tells a player something, unless they play without the mod. */
+    static void send(ServerPlayer player, SettingsMessage message) {
+        if (ServerPlayNetworking.canSend(player, SettingsMessage.TYPE)) ServerPlayNetworking.send(player, message);
     }
 
     private static Identifier id(String path) {
@@ -67,5 +116,14 @@ final class WaterfallPlatform {
         void remove(ChunkAccess chunk) {
             chunk.removeAttached(type);
         }
+    }
+
+    /** Where the settings files of all mods are. */
+    static Path configFolder() {
+        return FabricLoader.getInstance().getConfigDir();
+    }
+
+    static boolean isLoaded(String mod) {
+        return FabricLoader.getInstance().isModLoaded(mod);
     }
 }

@@ -1,3 +1,54 @@
+# 0.12.0 — Rivers, caves, new fall shapes and settings
+
+The mod has been rebuilt from the ground up. Waterfalls are no longer single places: they belong to whole rivers and brooks that start at a spring or lake, follow the land and end in other water. Each one is shaped anew by the land it runs through.
+
+## New falls
+
+- **Horseshoes and tiered falls:** wide curtains below broad lakes, and big formations of many small horseshoes, one below the other.
+- **Full circle falls and cenotes:** water pours in from all sides, sometimes into a sinkhole with a cave river below.
+- **Ring and spiral falls:** nearly closed rings, some with islands in the lake, and water that winds down around a rock or a shaft.
+- **Twin falls:** two brooks drop into one basin from different sides.
+- **Colossal falls:** the biggest of all, in the open or down into a great cave.
+- **Punchbowls, slides, keyhole falls and weeping walls:** smaller shapes on brooks and cliffs, and more common than the big ones.
+
+## Rivers and lakes
+
+- **Long rivers** run for thousands of blocks, with lakes and different falls on the way, and end in a long cave you can follow.
+- **Great lakes** feed some of the biggest falls, with islands and beaches. Some highland seas have several rivers of their own.
+- **Lost rivers** vanish into the ground and burst out of a cliff further on.
+- **River forks** part around an island and drop over two different falls.
+- Rivers that pass close to each other sometimes join. Along the way are ponds, old river arms, reed marshes and sandbars where a river meets the sea.
+- Banks, cliffs and plants match their surroundings, from jungle and desert to glacier and savanna. Fallen trees lie across rivers as natural bridges or get caught in falls.
+
+## Underground
+
+- Underground rivers with halls, galleries and falls of their own, some of them lava.
+- Hot springs with terraces, pools and geysers.
+- Many of the new shapes appear in caves too, wherever a cave has room for them.
+
+## Treasure
+
+- About half of the small side springs in caves lead to a treasure room, from an old camp to a ledge with pots.
+- The last cave of every long river hides a much richer treasure, with diamonds and enchanted gear.
+- Here and there something small lies by a fall above ground: a barrel between rocks, what a fisher left behind, or loose ground to brush.
+
+## Life
+
+- All four kinds of fish live in rivers, lakes, ponds and cave streams, in all their sizes, shapes and colors. Frogs, axolotls and glow squid live at some of the waters.
+- Every river has its own mix of flowers, grass and shrubs, taken from the biome it runs through.
+
+## Settings
+
+- The mod now has settings, with a picture and an explanation for each. Turn every kind of fall, river, lake and cave on or off, choose how common it is, and set lake sizes, plants, animals, treasure, sounds and mist.
+- They open when you create a world, from the pause menu, and from the mod list (on Fabric with Mod Menu).
+- Every world keeps its own settings. You can change them later, but only new land follows them.
+- On servers, the settings file decides. Admins can also use the menu; everyone else can look, and choose their own sounds and particles.
+
+## Before you update
+
+- Existing worlds keep their terrain. The new waters appear only in newly generated land, and may end abruptly where it meets land you already have. Make a backup first, or start a new world to see the most.
+- The colossal designs of 0.7 are replaced by the new falls, so `/locate structure` no longer finds new ones.
+
 # 0.7.1 — Basalt amphitheater fixes
 
 ## Fixes

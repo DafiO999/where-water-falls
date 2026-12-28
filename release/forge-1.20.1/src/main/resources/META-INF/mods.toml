@@ -8,7 +8,7 @@ modId="where_water_falls"
 version="${version}"
 displayName="Where Water Falls"
 logoFile="assets/where_water_falls/icon.png"
-description="Rare waterfalls carved into the terrain, from curved cliff falls to colossal Niagara-style horseshoes."
+description="Rivers, lakes, caves and waterfalls shaped by the land they run through, from small brooks to colossal falls."
 authors="BuildWithoutReason"
 
 [[dependencies.where_water_falls]]

@@ -88,7 +88,7 @@ abstract class UniversalJar extends DefaultTask {
             UniversalJar.write(zip, 'META-INF/MANIFEST.MF', serialized.toByteArray())
 
             Map metadata = new JsonSlurper().parse(UniversalJar.read(jar, 'fabric.mod.json')) as Map
-            metadata.entrypoints = [main: [FABRIC_BOOTSTRAP]]
+            metadata.entrypoints = [main: [FABRIC_BOOTSTRAP], client: [FABRIC_BOOTSTRAP + 'Client'], modmenu: [FABRIC_BOOTSTRAP + 'ModMenu']]
             metadata.depends.minecraft = versions.collect { '=' + it }
             UniversalJar.write(zip, 'fabric.mod.json', (JsonOutput.prettyPrint(JsonOutput.toJson(metadata)) + '\n').getBytes('UTF-8'))
         } else {

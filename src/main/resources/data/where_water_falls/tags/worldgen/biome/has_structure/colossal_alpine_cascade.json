@@ -1,7 +1,3 @@
 {
-  "replace": false,
-  "values": [
-    "#where_water_falls:mountains",
-    "minecraft:grove"
-  ]
+  "values": []
 }

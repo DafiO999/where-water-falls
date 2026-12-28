@@ -1,23 +1,34 @@
 package wherewaterfalls;
 
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.serialization.Codec;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.ChunkDataEvent;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.RegisterEvent;
+import wherewaterfalls.client.ClientPlatform;
+import wherewaterfalls.settings.SettingsChannel;
+import wherewaterfalls.settings.SettingsMessage;
 
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -42,8 +53,8 @@ final class WaterfallPlatform {
         modBus.addListener((RegisterEvent event) -> event.register(registry.key(), id, () -> entry));
     }
 
-    static void addWaterfall(String path) {
-        // Forge loads the ordered feature list from its Overworld biome modifier.
+    static void addWatercourse(String path) {
+        // Forge loads these from its biome modifiers.
     }
 
     static <T> Attachment<T> attachment(String path, Codec<T> codec) {
@@ -59,7 +70,7 @@ final class WaterfallPlatform {
         Map<ServerLevel, Queue<LevelChunk>> pending = new ConcurrentHashMap<>();
         MinecraftForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> {
             if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk
-                    && attachment.get(chunk) != null) {
+                    && (attachment == null || attachment.get(chunk) != null)) {
                 pending.computeIfAbsent(level, unused -> new ConcurrentLinkedQueue<>()).add(chunk);
             }
         });
@@ -82,6 +93,36 @@ final class WaterfallPlatform {
         MinecraftForge.EVENT_BUS.addListener((TickEvent.LevelTickEvent event) -> {
             if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) action.accept(level);
         });
+    }
+
+    static void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> action) {
+        MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> action.accept(event.getDispatcher()));
+    }
+
+    /** Sets up what players and the server tell each other, and hands on what players say. */
+    static void registerMessages(BiConsumer<ServerPlayer, SettingsMessage> action) {
+        SettingsChannel.CHANNEL.messageBuilder(SettingsMessage.class, 0).encoder(SettingsMessage::write).decoder(SettingsMessage::read)
+                .consumerMainThread((message, context) -> {
+                    ServerPlayer player = context.get().getSender();
+                    if (player != null) action.accept(player, message);
+                    else ClientPlatform.receive(message);
+                }).add();
+    }
+
+    /** Tells a player something, unless they play without the mod. */
+    static void send(ServerPlayer player, SettingsMessage message) {
+        if (SettingsChannel.CHANNEL.isRemotePresent(player.connection.connection)) {
+            SettingsChannel.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+        }
+    }
+
+    /** Where the settings files of all mods are. */
+    static Path configFolder() {
+        return FMLPaths.CONFIGDIR.get();
+    }
+
+    static boolean isLoaded(String mod) {
+        return ModList.get().isLoaded(mod);
     }
 
     private static Map<String, Object> data(ChunkAccess chunk) {

@@ -14,12 +14,12 @@ import net.minecraft.world.level.biome.Biome;
 final class WaterfallBiomes {
     static final TagKey<Biome> MOUNTAINS = tag("mountains");
     static final TagKey<Biome> ROCKY_SLOPES = tag("rocky_slopes");
-    static final TagKey<Biome> FOOTHILLS = tag("foothills");
     static final TagKey<Biome> GLACIERS = tag("glaciers");
     static final TagKey<Biome> JUNGLES = tag("jungles");
     static final TagKey<Biome> BADLANDS = tag("badlands");
     static final TagKey<Biome> BARREN_BADLANDS = tag("barren_badlands");
     static final TagKey<Biome> SAVANNAS = tag("savannas");
+    static final TagKey<Biome> DESERTS = tag("deserts");
     static final TagKey<Biome> FLOATING_ISLANDS = tag("floating_islands");
 
     private static final TagKey<Biome> C_MOUNTAIN = convention("is_mountain");
@@ -29,6 +29,8 @@ final class WaterfallBiomes {
     private static final TagKey<Biome> C_BADLANDS = convention("is_badlands");
     private static final TagKey<Biome> C_SAVANNA = convention("is_savanna");
 
+    private static final TagKey<Biome> C_DESERT = convention("is_desert");
+
     private WaterfallBiomes() {}
 
     static boolean mountain(Holder<Biome> biome) {
@@ -37,10 +39,6 @@ final class WaterfallBiomes {
 
     static boolean rockySlope(Holder<Biome> biome) {
         return biome.is(ROCKY_SLOPES) || modded(biome, C_MOUNTAIN) || modded(biome, C_WINDSWEPT);
-    }
-
-    static boolean foothill(Holder<Biome> biome) {
-        return biome.is(FOOTHILLS) || modded(biome, C_PLAINS);
     }
 
     static boolean glacier(Holder<Biome> biome) {
@@ -58,6 +56,10 @@ final class WaterfallBiomes {
 
     static boolean savanna(Holder<Biome> biome) {
         return biome.is(SAVANNAS) || modded(biome, C_SAVANNA);
+    }
+
+    static boolean desert(Holder<Biome> biome) {
+        return biome.is(DESERTS) || modded(biome, C_DESERT);
     }
 
     /** Islands floating above open air, where a fall could not reach a landing. */

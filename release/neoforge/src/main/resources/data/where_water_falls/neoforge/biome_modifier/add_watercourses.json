@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "where_water_falls:watercourse",
+  "step": "local_modifications"
+}
