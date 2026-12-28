@@ -105,8 +105,8 @@ final class VolcanoEffects {
             Senses.show(level, player, Setting.MIST, ParticleTypes.ASH, false, player.getX(), player.getY() + 4, player.getZ(), 4, 10, 4, 10, 0);
         }
         long time = level.getGameTime() / INTERVAL + middle.hashCode();
-        if (Math.floorMod(time, 17) == 0) play(level, SoundEvents.LAVA_AMBIENT, x, middle.getY(), z, 2.2F, 0.5F + random.nextFloat() * 0.1F);
-        if (random.nextInt(300) == 0) play(level, SoundEvents.LIGHTNING_BOLT_THUNDER, x, middle.getY() - 10, z, 2.4F, 0.5F);
+        if (Math.floorMod(time, 29) == 0) play(level, SoundEvents.LAVA_AMBIENT, x, middle.getY(), z, 2.2F, 0.5F + random.nextFloat() * 0.1F);
+        if (random.nextInt(900) == 0) play(level, SoundEvents.LIGHTNING_BOLT_THUNDER, x, middle.getY() - 10, z, 2.4F, 0.5F);
     }
 
     /** Smoke and embers where a fall lands. */
