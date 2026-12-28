@@ -299,6 +299,7 @@ final class WatercourseDecoration {
         RandomSource random = RandomSource.create(WatercoursePlanner.mix(seed ^ POND_SALT, x0, z0));
         if (!lushPools.isEmpty()) Waterscape.dressPond(editor, random, lushPools, surface -> true, true, seed);
         for (BlockPos surface : calmWater) Waterscape.plantSeagrass(editor, random, surface, seed);
+        var frozen = FrozenRivers.among(WatercoursePlanner.of(level.getLevel()), shapes);
         grottoes.forEach((Long course, List<BlockPos> air) -> {
             if (grottoThemes.get(course) == WatercourseTheme.CLOUD_FOREST) {
                 if (!air.isEmpty()) JungleFalls.grotto(level, air, seed);
@@ -307,6 +308,8 @@ final class WatercourseDecoration {
             Waterscape.CaveStyle style = grottoThemes.get(course).grotto(WatercoursePlanner.mix(seed ^ GROTTO_SALT,
                     (int) (course >> 32), course.intValue()));
             style = KeyholeFalls.grotto(grottoThemes.get(course), style, course);
+            // Nothing green grows behind ice.
+            if (style == Waterscape.CaveStyle.LUSH && frozen.containsKey((long) course)) return;
             if (style != null && !air.isEmpty()) Waterscape.dressCave(editor, random, air, style);
         });
         IceFalls.thaw(level, field, x0, z0);

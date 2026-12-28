@@ -1,8 +1,8 @@
 package wherewaterfalls;
 
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import it.unimi.dsi.fastutil.longs.LongSet;
-import it.unimi.dsi.fastutil.longs.LongSets;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
@@ -40,6 +40,10 @@ final class FrozenRivers {
     /** The most ice that is left at the top of a fall, from its lip down. */
     private static final int THICKEST = 3;
     private static final int LONGEST = 8;
+    /** How far below the lip water that comes from it may first show. */
+    private static final int BELOW_LIP = 3;
+    /** How far above a course springs are closed. */
+    private static final int SPRINGS_OVER = 12;
     private static final BlockState WATER = Blocks.WATER.defaultBlockState();
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -106,13 +110,13 @@ final class FrozenRivers {
         return false;
     }
 
-    /** The keys of those of some courses that froze. */
-    static LongSet among(WatercoursePlanner planner, List<WatercourseShape> shapes) {
-        LongSet frozen = LongSets.EMPTY_SET;
+    /** Those of some courses that froze, by their keys. */
+    static Long2ObjectMap<WatercourseShape> among(WatercoursePlanner planner, List<WatercourseShape> shapes) {
+        Long2ObjectMap<WatercourseShape> frozen = Long2ObjectMaps.emptyMap();
         for (WatercourseShape shape : shapes) {
             if (!froze(planner, shape)) continue;
-            if (frozen.isEmpty()) frozen = new LongOpenHashSet();
-            frozen.add(shape.course.cell().key());
+            if (frozen.isEmpty()) frozen = new Long2ObjectOpenHashMap<>();
+            frozen.put(shape.course.cell().key(), shape);
         }
         return frozen;
     }
@@ -123,7 +127,7 @@ final class FrozenRivers {
      * What the frost makes of the water of one column.
      *
      * @param spill the highest water that comes down here, or the column's own
-     * @param roof  the lowest ice left of what came down, or above {@code spill} where nothing did
+     * @param roof  the lowest ice left of what came down, or above {@code spill} where there is none
      */
     record Frost(Column column, int spill, int roof) {
         /** Whether water at a height is ice now. What came down lower is gone. */
@@ -133,25 +137,42 @@ final class FrozenRivers {
     }
 
     /** Null for a column without frozen water. {@code field} reaches one column further than the chunk. */
-    static Frost frost(LongSet frozen, Column[][] field, int fx, int fz, int x, int z, long seed) {
+    static Frost frost(Long2ObjectMap<WatercourseShape> frozen, Column[][] field, int fx, int fz, int x, int z, long seed) {
         Column column = field[fx][fz];
         if (!column.wet()) return null;
-        boolean own = frozen.contains(column.course()) && column.kind() == Kind.WATER;
+        boolean own = frozen.containsKey(column.course()) && column.kind() == Kind.WATER;
         int spill = Integer.MIN_VALUE;
         boolean beside = own;
+        WatercourseShape shape = frozen.get(column.course());
         for (int[] side : SIDES) {
             Column next = field[fx + side[0]][fz + side[1]];
             if (!next.wet()) continue;
             spill = Math.max(spill, next.level());
-            beside |= frozen.contains(next.course()) && next.kind() == Kind.WATER;
+            if (!frozen.containsKey(next.course()) || next.kind() != Kind.WATER) continue;
+            beside = true;
+            if (shape == null) shape = frozen.get(next.course());
         }
         // Where the course runs out into other water, what comes down there is its own, and the surface it comes down on: the
         // game leaves water open that something juts out over.
-        if (!own && (column.kind() != Kind.OUTLET || !beside && !frozen.contains(column.course()))) return null;
+        if (!own && (column.kind() != Kind.OUTLET || !beside && !frozen.containsKey(column.course()))) return null;
         spill = Math.max(column.level(), column.spill(spill));
+        if (column.face() != null) {
+            // The rock here decides where the water ran. What broke on a ledge further down left no ice.
+            int run = column.face().top();
+            while (run > column.level() && !column.face().flows(run)) run--;
+            spill = Math.max(column.level(), run);
+            if (spill < lip(shape, column.level()) - BELOW_LIP) return new Frost(column, spill, Integer.MAX_VALUE);
+        }
         int high = spill - column.level();
         int thick = high <= 3 ? 1 : 1 + (int) (0.6 + (Math.min(THICKEST, high / 4.0) - 0.4) * (0.5 + 0.8 * FrozenIce.noise(seed ^ SALT, x / 3.4, spill, z / 3.4)));
         return new Frost(column, spill, Math.max(column.level() + 1, spill + 1 - Math.clamp(thick, 1, THICKEST)));
+    }
+
+    /** The height the fall into water at this height comes from, or that height itself. */
+    private static int lip(WatercourseShape shape, int level) {
+        int lip = Integer.MAX_VALUE;
+        for (var step : shape.steps) if (step.below() <= level && step.above() > level) lip = Math.min(lip, step.above());
+        return lip == Integer.MAX_VALUE ? level : lip;
     }
 
     private static BlockState ice(long seed, int x, int y, int z) {
@@ -163,7 +184,7 @@ final class FrozenRivers {
         freeze(level, (pos, state) -> level.setBlock(pos, state, Block.UPDATE_CLIENTS), among(planner, shapes), field, x0, z0, level.getSeed());
     }
 
-    private static int freeze(BlockGetter level, BiConsumer<BlockPos, BlockState> writer, LongSet frozen, Column[][] field, int x0, int z0, long seed) {
+    private static int freeze(BlockGetter level, BiConsumer<BlockPos, BlockState> writer, Long2ObjectMap<WatercourseShape> frozen, Column[][] field, int x0, int z0, long seed) {
         if (frozen.isEmpty()) return 0;
         int changed = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -219,7 +240,7 @@ final class FrozenRivers {
 
     /** Sees to the ice of a chunk once the land around it is complete, hangs the icicles and sweeps some of the ice free of snow. */
     static int finish(ServerLevel level, LevelChunk chunk, WatercoursePlanner planner, List<WatercourseShape> shapes, Column[][] field) {
-        LongSet frozen = among(planner, shapes);
+        Long2ObjectMap<WatercourseShape> frozen = among(planner, shapes);
         if (frozen.isEmpty()) return 0;
         int x0 = chunk.getPos().getMinBlockX();
         int z0 = chunk.getPos().getMinBlockZ();
@@ -239,10 +260,37 @@ final class FrozenRivers {
                 if (FrozenIce.noise(seed ^ SALT + 3, x / 7.0, 0, z / 7.0) < 0.2) {
                     for (int y = column.level() + 1; y <= top + 1; y++) if (chunk.getBlockState(pos.set(x, y, z)).is(Blocks.SNOW)) writer.accept(pos.immutable(), AIR);
                 }
-                if (frost.spill() - column.level() >= 2) hang(level, chunk, writer, frost, x, z, seed);
+                if (frost.roof() <= frost.spill() && frost.spill() - column.level() >= 2) hang(level, chunk, writer, frost, x, z, seed);
             }
         }
-        return changed;
+        return changed + stop(level, chunk, writer, frozen, field, x0, z0);
+    }
+
+    /** Closes the springs the game opened in the rock beside a course: they would run down over the ice. */
+    private static int stop(ServerLevel level, LevelChunk chunk, BiConsumer<BlockPos, BlockState> writer, Long2ObjectMap<WatercourseShape> frozen, Column[][] field, int x0, int z0) {
+        int low = Integer.MAX_VALUE;
+        int high = Integer.MIN_VALUE;
+        for (Column[] row : field) {
+            for (Column column : row) {
+                if (!column.wet() || !frozen.containsKey(column.course())) continue;
+                low = Math.min(low, column.level());
+                high = Math.max(high, column.level() + SPRINGS_OVER);
+            }
+        }
+        int stopped = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int dx = 0; dx < 16; dx++) {
+            for (int dz = 0; dz < 16; dz++) {
+                Column column = field[dx + 1][dz + 1];
+                if (column.kind() == Kind.NONE || !frozen.containsKey(column.course())) continue;
+                for (int y = low; y <= high; y++) {
+                    if (!chunk.getBlockState(pos.set(x0 + dx, y, z0 + dz)).getFluidState().isSource() || !WeepingWallCarver.spring(level, pos.immutable())) continue;
+                    writer.accept(pos.immutable(), WatercourseFeature.fill(chunk, pos));
+                    stopped++;
+                }
+            }
+        }
+        return stopped;
     }
 
     private static void hang(ServerLevel level, LevelChunk chunk, BiConsumer<BlockPos, BlockState> writer, Frost frost, int x, int z, long seed) {

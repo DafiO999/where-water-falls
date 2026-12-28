@@ -774,7 +774,7 @@ record WatercourseFeature() implements Feature {
                 }
                 int[] face = footing(shapes, field, dx + 1, dz + 1, x0 + dx, z0 + dz);
                 if (face != null) restored += mend(chunk, pos, face[0], face[1]);
-                boolean froze = frozen.contains(column.course());
+                boolean froze = frozen.containsKey(column.course());
                 if (column.face() != null) restored += mendFace(level, chunk, pos, column, wood, froze);
                 List<int[]> own = new ArrayList<>();
                 column.still(own);
