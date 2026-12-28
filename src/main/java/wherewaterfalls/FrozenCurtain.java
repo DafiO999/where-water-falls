@@ -17,6 +17,7 @@ final class FrozenCurtain {
     static final byte PACKED = 2;
     static final byte BLUE = 3;
     static final byte SNOW = 4;
+    static final byte BRITTLE = 5;
 
     /** The rock a fall hangs on. */
     interface Rock {

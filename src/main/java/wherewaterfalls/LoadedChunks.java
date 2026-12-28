@@ -116,7 +116,6 @@ final class LoadedChunks {
                 WatercourseFeature.plan(level, pos);
                 UndergroundFeature.plan(level, pos);
                 WeepingWallCarver.plan(level, pos);
-                FrozenCarver.plan(level, pos);
             } finally {
                 plans.ready.add(key);
             }

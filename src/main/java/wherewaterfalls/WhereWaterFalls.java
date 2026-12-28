@@ -23,7 +23,6 @@ final class WhereWaterFalls {
         LoadedChunks.register();
         WatercourseFeature.register();
         WeepingWallCarver.register();
-        FrozenCarver.register();
         SharedLand.register();
         WaterfallEffects.register();
         UndergroundLife.register();

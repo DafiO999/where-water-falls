@@ -44,7 +44,7 @@ final class FrozenHalls {
      * @param water  the water under the ice up to and with its lid, or {@link #NONE}
      * @param roof   the least height it is open to
      * @param behind the top of the hollow under the river, and {@code ledge} its ground
-     * @param from   the lowest block of {@code kinds}, which are those of {@link FrozenCurtain} and {@link FrozenFalls}
+     * @param from   the lowest block of {@code kinds}, which are those of {@link FrozenCurtain}
      */
     private record Cell(int floor, int water, int roof, int behind, int ledge, FallRelief.Face face, int from, byte[] kinds) {
         boolean same(Cell other) {
@@ -256,7 +256,7 @@ final class FrozenHalls {
                 if (cell.kinds[k] <= FrozenCurtain.OPEN) continue;
                 int y = cell.from + k;
                 BlockState now = level.getBlockState(new BlockPos(x, y, z));
-                if (now == FrozenCarver.state(cell.kinds[k])) {
+                if (now == FrozenIce.state(cell.kinds[k])) {
                     right++;
                     continue;
                 }
@@ -348,7 +348,7 @@ final class FrozenHalls {
             // Basins on the shore and steps of a fall have rims too thin to hold water under ice.
             if (water - floor >= 2 && !lip && (upper || water == hall.pool())) {
                 boolean thin = !upper && top == NONE && FrozenIce.noise(seed + 2, x / 3.2, 0, z / 3.2) > 0.27 && !walked(cx, cz);
-                kinds[water - lowest] = thin ? FrozenFalls.BRITTLE : lid(x, z);
+                kinds[water - lowest] = thin ? FrozenCurtain.BRITTLE : lid(x, z);
                 from = water;
             } else {
                 // Too shallow for water under the ice, or too close to the edge.
@@ -471,7 +471,7 @@ final class FrozenHalls {
                     byte kind = cell.kinds[k];
                     if (kind <= FrozenCurtain.OPEN || column.open(y) || y > column.roof()) continue;
                     BlockState now = site.get(x, y, z);
-                    BlockState wanted = FrozenCarver.state(kind);
+                    BlockState wanted = FrozenIce.state(kind);
                     if (now != wanted && (FrozenIce.replaceable(now) || !now.getFluidState().isEmpty())) site.set(x, y, z, wanted);
                 }
             }
@@ -500,7 +500,7 @@ final class FrozenHalls {
                     && FrozenIce.replaceable(site.get(x, column.roof() + 1, z))) {
                 int length = 1 + (int) (FrozenIce.roll(seed + 13, x, 0, z) * 2.4 + Math.max(0, group) * Math.min(9, room * 0.35));
                 site.set(x, column.roof() + 1, z, FrozenIce.PACKED);
-                FrozenCarver.hang(level, (pos, state) -> site.set(pos.getX(), pos.getY(), pos.getZ(), state), x, column.roof(), z, Math.min(length, room - 4));
+                FrozenIce.hang(level, (pos, state) -> site.set(pos.getX(), pos.getY(), pos.getZ(), state), x, column.roof(), z, Math.min(length, room - 4));
             }
             // From every edge of the ice.
             if (column.face() != null) {
@@ -509,7 +509,7 @@ final class FrozenHalls {
                     double row = FrozenIce.noise(seed + 14, x / 3.0, y / 8.0, z / 3.0);
                     if (FrozenIce.roll(seed + 15, x, y, z) > 0.8 + 0.5 * row) continue;
                     int length = 1 + (int) (FrozenIce.roll(seed + 16, x, y, z) * 3 + Math.max(0, row) * 6);
-                    FrozenCarver.hang(level, (pos, state) -> site.set(pos.getX(), pos.getY(), pos.getZ(), state), x, y - 1, z, length);
+                    FrozenIce.hang(level, (pos, state) -> site.set(pos.getX(), pos.getY(), pos.getZ(), state), x, y - 1, z, length);
                 }
             }
             if (!column.wet() && column.face() == null) crystals(site, river, column, x, z, seed);
