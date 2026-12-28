@@ -32,7 +32,7 @@ public enum Setting {
     WEEPING(Subject.WEEPING),
     WEEPING_COMMON(Subject.WEEPING, 100),
     CORAL(Subject.CORAL),
-    CORAL_COMMON(Subject.CORAL, 200),
+    CORAL_COMMON(Subject.CORAL, 100),
 
     RIVERS(Subject.RIVERS),
     RIVERS_COMMON(Subject.RIVERS, 160),

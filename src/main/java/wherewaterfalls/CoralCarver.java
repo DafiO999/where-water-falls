@@ -205,11 +205,14 @@ final class CoralCarver {
         int z = pos.getZ();
         CoralRock look = lagoon.look;
         double uneven = WatercourseBanks.noise(lagoon.seed + BEACH_SALT, x / 5.0, z / 5.0);
-        boolean face = to - foot >= 3;
-        boolean beach = lagoon.bar[c] || !face && lagoon.shore[c] < 4.2 + 2.6 * uneven && to <= lagoon.sea + 2 + (int) Math.round(uneven);
-        if (to == top && !holding && !face && !beach) return;
         // Further out the rock of the reef goes over into that of the land.
         double fades = Math.min(lagoon.off[c], lagoon.shore[c]) / CoralLagoon.AROUND + 0.4 * WatercourseBanks.noise(lagoon.seed + BEACH_SALT + 1, x / 6.0, z / 6.0);
+        // Bare rock comes through in broad patches near the water.
+        boolean bare = to - foot >= 1 && fades < 0.5
+                && WatercourseBanks.noise(lagoon.seed + BEACH_SALT + 2, x / 7.0, z / 7.0) > 0.35 - 0.2 * (to - foot);
+        boolean face = to - foot >= 3 || bare;
+        boolean beach = lagoon.bar[c] || !face && lagoon.shore[c] < 4.2 + 2.6 * uneven && to <= lagoon.sea + 2 + (int) Math.round(uneven);
+        if (to == top && !holding && !face && !beach) return;
         boolean own = fades < 0.72;
         int from = Math.min(Math.min(foot, to) - 2, to > top ? top + 1 : to);
         for (int y = Math.max(from, to - 40); y <= to; y++) {
@@ -365,7 +368,7 @@ final class CoralCarver {
                 if (!lagoon.wet(c)) {
                     if (!lagoon.open(c)) from[i] = Math.max(lagoon.sea, foot(lagoon, c, lagoon.ground(c)));
                     if (lagoon.off[c] < 1.5F) restored += hold(level, chunk, lagoon, c, pos);
-                    if (lagoon.open(c)) restored += clean(chunk, lagoon, c, pos, lagoon.low[c]);
+                    if (lagoon.open(c)) restored += clean(chunk, lagoon, c, pos, lagoon.ground(c));
                     continue;
                 }
                 from[i] = lagoon.level[c] + 1;

@@ -55,7 +55,7 @@ final class CoralRock {
         int first = random.nextInt(CoralReef.OLD.length);
         old[0] = CoralReef.OLD[first];
         old[1] = CoralReef.OLD[(first + 1 + random.nextInt(CoralReef.OLD.length - 1)) % CoralReef.OLD.length];
-        share = 0.12 + 0.22 * random.nextDouble();
+        share = 0.18 + 0.22 * random.nextDouble();
         dipX = 0.24 * (random.nextDouble() - 0.5);
         dipZ = 0.24 * (random.nextDouble() - 0.5);
     }
@@ -64,7 +64,7 @@ final class CoralRock {
     BlockState rock(int x, int y, int z) {
         double bent = y + dipX * x + dipZ * z;
         double layer = 0.75 * WatercourseBanks.noise(seed, x / 9.0, bent / 3.6, z / 9.0) + 0.35 * WatercourseBanks.noise(seed + 1, x / 3.7, bent / 2.6, z / 3.7);
-        double low = 0.3 * Math.clamp(1 - (y - sea) / 6.0, 0, 1);
+        double low = 0.38 * Math.clamp(1 - (y - sea) / 6.0, 0, 1);
         if (layer > 0.52 - share - low) return coral(x, y, z);
         double patch = WatercourseBanks.noise(seed + 2, x / 10.0, bent / 5.0, z / 10.0);
         return (patch > 0.34 ? second : main).defaultBlockState();

@@ -320,7 +320,7 @@ final class CoralReef {
             double meadow = noise(GRASS_SALT + 1, c, 7) - 0.45 * thick;
             if (roll < 0.09 * thick) put(c, y, (part(hash, 1) < 0.5 ? PLANT : FAN) + colour(c));
             else if (roll < 0.09 * thick + (noise(GLOW_SALT, c, 7) > 0.35 ? 0.09 : 0.006)) put(c, y, PICKLES + (int) (3 * part(hash, 1)));
-            else if (part(hash, 2) < Math.clamp(0.08 + 1.1 * meadow, 0.02, 0.6)) {
+            else if (part(hash, 2) < Math.clamp(1.6 * meadow - 0.06, 0.008, 0.65)) {
                 if (y < sea && free(c, y + 1) && part(hash, 3) < 0.2) {
                     put(c, y, TALL);
                     put(c, y + 1, TOP);

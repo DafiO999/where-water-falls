@@ -27,7 +27,7 @@ final class CoralFalls {
     static final int SQUARE = 512;
     private static final int EDGE = 88;
     /** The share of squares that are looked at. Most of them lie nowhere near a warm coast. */
-    static final double CHANCE = 0.5;
+    static final double CHANCE = 0.9;
     /** Spacing of the first look at the climate, and of that at the height of the land. */
     private static final int CLIMATE = 48;
     private static final int COARSE = 16;

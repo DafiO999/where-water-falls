@@ -28,7 +28,7 @@ final class CoralLagoon {
     /** How much further out than the lagoon itself the reef goes on down into the sea. */
     private static final double SLOPE = 1.65;
     /** How far below its surface the natural floor may lie on average that a lagoon is built on. */
-    private static final double DEEPEST = 11;
+    private static final double DEEPEST = 13;
     private static final int LEAST_LAGOON = 260;
     private static final int LEAST_SEA = 150;
 
@@ -185,7 +185,7 @@ final class CoralLagoon {
 
     private String make(Land land, Brook way, SplittableRandom random) {
         if (way.count < 5) return "no brook";
-        if (!read(land)) return "hollow";
+        boolean[] hollow = read(land);
         float[] out = new float[level.length];
         run(way);
         ledge();
@@ -196,6 +196,7 @@ final class CoralLagoon {
         floor(out, 2.5 + 1.7 * random.nextDouble());
         shores();
         slope(out);
+        for (int c = 0; c < hollow.length; c++) if (hollow[c] && (changed(c) || off[c] < 3)) return "hollow";
         broken = wrong();
         if (broken != null) return broken;
         landing();
@@ -365,15 +366,16 @@ final class CoralLagoon {
         return WatercourseBanks.noise(seed + salt, (x0 + c / deep) / scale, (z0 + c % deep) / scale);
     }
 
-    private boolean read(Land land) {
+    private boolean[] read(Land land) {
+        boolean[] hollow = new boolean[natural.length];
         for (int c = 0; c < natural.length; c++) {
             int x = x0 + c / deep;
             int z = z0 + c % deep;
             natural[c] = (int) Math.round(land.at(x, z));
             // Ground below the sea without the sea over it would let the lagoon run out.
-            if (((x | z) & 3) == 0 && natural[c] < sea && !land.sea(x, z)) return false;
+            if (((x | z) & 3) == 0 && natural[c] < sea && !land.sea(x, z)) spread(c, 4, (n, away) -> hollow[n] = true);
         }
-        return true;
+        return hollow;
     }
 
     // --- its water ---
@@ -410,6 +412,13 @@ final class CoralLagoon {
         return lipHalf + 0.3 * Math.max(0, past) + 0.9 * noise(LIP_SALT + 22, c, 3.9);
     }
 
+    /** How broad the rock beside the falling water is at a distance before the lip. */
+    private double shoulder(int c, double past) {
+        int at = site.lip();
+        if (past >= 0) for (int i = 0; i < stairs.length; i++) if (past >= stairs[i]) at = heights[i];
+        return 2.4 + Math.min(5, 0.5 * (at - sea)) + 1.6 * noise(LIP_SALT + 23, c, 4.3);
+    }
+
     /** Lays the lip and the ledges below it, with rocks that stand in the way of the water. */
     private void ledge() {
         for (int c = 0; c < level.length; c++) {
@@ -438,8 +447,11 @@ final class CoralLagoon {
             // Right before the fall there is always water.
             double before = Math.max(0, Math.abs(u) - lipHalf - 2);
             m += 0.05 * land * Math.min(1, before / 7);
+            // It keeps to the shallow part of the sea.
+            m += Math.min(0.55, 0.045 * Math.max(0, sea - 8 - natural[c]));
             boolean basin = past >= run && past < run + 5 + 0.5 * lipHalf && Math.abs(u) < broad(c, past) + 1.2;
-            if (past < run && Math.abs(u) < broad(c, past) + 2.5) m = Math.max(m, 1.01);
+            // Rock flanks the fall, broader the higher it stands over the lagoon.
+            if (!basin && past < run + 1.5 && Math.abs(u) < broad(c, past) + shoulder(c, past)) m = Math.max(m, 1.01);
             out[c] = (float) (basin ? Math.min(m, 0.6) : m);
             fall[c] = (float) Math.hypot(x0 + c / deep + 0.5 - footX, z0 + c % deep + 0.5 - footZ);
             if (level[c] == NONE && out[c] < 1) level[c] = sea;
@@ -590,8 +602,9 @@ final class CoralLagoon {
                 off[n] = Math.min(off[n], away);
                 if (wet(n) || bar[n]) return;
                 double past = Math.max(0, away - 1.5);
-                low[n] = Math.max(low[n], at - (int) Math.floor(past == 0 ? 0 : 0.5 + 0.9 * past + 0.13 * past * past));
                 double uneven = 1 + 0.35 * noise(SHORE_SALT, n, 6);
+                double falls = (0.9 * past + 0.13 * past * past) * (1 + 0.5 * noise(SHORE_SALT + 3, n, 3.1));
+                low[n] = Math.max(low[n], at - (int) Math.floor(past == 0 ? 0 : 0.5 + falls));
                 high[n] = Math.min(high[n], at + (int) Math.round(0.4 + (0.55 * past + 0.09 * past * past) * uneven));
             });
         }
