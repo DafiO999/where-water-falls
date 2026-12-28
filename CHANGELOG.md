@@ -1,3 +1,19 @@
+# 0.13.0 — Coral and cherry grove falls
+
+## New falls
+
+- **Coral falls:** on coasts beside warm seas, brooks drop into shallow, turquoise lagoons with living coral, sea pickles and tropical fish.
+- **Cherry grove falls:** brooks in cherry groves now step down through still, clear pools, under leaning cherry trees and among fallen petals.
+- Both have their own card in the settings, with a switch and how common they are.
+
+## Fixes
+
+- On Minecraft 26.4, the thin wet edges of waterfalls are laid as on the other versions again. Some were missing or lay in the wrong place.
+
+## Before you update
+
+- Existing worlds keep their terrain, and rivers and falls from 0.12.0 stay where they are. The new falls appear only in newly generated land, and only brooks inside cherry groves are shaped differently there.
+
 # 0.12.0 — Rivers, caves, new fall shapes and settings
 
 The mod has been rebuilt from the ground up. Waterfalls are no longer single places: they belong to whole rivers and brooks that start at a spring or lake, follow the land and end in other water. Each one is shaped anew by the land it runs through.
