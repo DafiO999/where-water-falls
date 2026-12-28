@@ -96,6 +96,11 @@ final class DryRemains {
         return code >= DRIP && code < TRUNK;
     }
 
+    /** Whether it belongs to a shrub. */
+    static boolean grows(byte code) {
+        return code >= TRUNK;
+    }
+
     byte at(int c, int y) {
         return blocks.get(CoralLagoon.key(c, y));
     }
@@ -184,15 +189,15 @@ final class DryRemains {
                 }
             }
             double chest = 0.38 + 0.1 * random.nextDouble();
-            double big = Math.min(4.2, 1.6 + length / 7.0 + random.nextDouble());
+            double big = Math.min(3.3, 1.2 + length / 9.0 + 0.8 * random.nextDouble());
             for (int i = 3; i < length - 2; i += 2) {
                 double size = big * Math.sqrt(Math.max(0, 1 - Math.pow((i / (double) length - chest) / 0.42, 2)));
                 int tall = (int) Math.round(size);
                 if (tall < 1) continue;
-                int far = Math.max(2, (int) Math.round(0.75 * size));
+                int far = size > 2.2 ? 3 : 2;
                 for (int s = -1; s <= 1; s += 2) {
                     // Some of them broke.
-                    int left = random.nextDouble() < 0.25 ? 1 + random.nextInt(tall) : tall;
+                    int left = random.nextDouble() < 0.4 ? random.nextInt(tall + 1) : tall;
                     rib(columns[i], s, far, left, left == tall && tall >= 2, spine, east);
                 }
             }
@@ -211,6 +216,11 @@ final class DryRemains {
     private void rib(int spine, int s, int far, int tall, boolean bent, int base, boolean east) {
         int c = east ? river.beside(spine, 0, s * far) : river.beside(spine, s * far, 0);
         if (c < 0 || !free(c) || river.ground[c] > base + tall + 1) return;
+        // From the spine it runs through the ground first, then curves up out of it.
+        for (int j = 1; j < far; j++) {
+            int n = east ? river.beside(spine, 0, s * j) : river.beside(spine, s * j, 0);
+            if (n >= 0 && free(n) && Math.abs(river.ground[n] - base) <= 1) put(n, river.ground[n], BONE + (east ? 2 : 0));
+        }
         for (int y = Math.min(river.ground[c], base) + 1; y <= base + tall; y++) if (y > river.ground[c]) put(c, y, BONE + 1);
         if (!bent) return;
         int tip = east ? river.beside(spine, 0, s * (far - 1)) : river.beside(spine, s * (far - 1), 0);

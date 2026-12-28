@@ -32,9 +32,14 @@ final class DryRock {
     final Block[] stones = new Block[2];
     final Block[] slabs = new Block[2];
 
-    DryRock(Holder<Biome> land, SplittableRandom random) {
+    /** The land a biome is, or null for one that a dry river only runs on into. */
+    static Kind kind(Holder<Biome> land) {
+        return WaterfallBiomes.canyon(land) ? Kind.CANYON : WaterfallBiomes.savanna(land) ? Kind.SAVANNA : WaterfallBiomes.desert(land) ? Kind.DESERT : null;
+    }
+
+    DryRock(Kind land, SplittableRandom random) {
         seed = random.nextLong();
-        kind = WaterfallBiomes.canyon(land) ? Kind.CANYON : WaterfallBiomes.savanna(land) ? Kind.SAVANNA : Kind.DESERT;
+        kind = land;
         double roll = random.nextDouble();
         switch (kind) {
             case DESERT -> {

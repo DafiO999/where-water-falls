@@ -43,6 +43,9 @@ final class DryRiver {
     private static final long POOL_SALT = 20;
     private static final long STREAK_SALT = 25;
     private static final long HOLLOW_SALT = 30;
+    private static final long LAND_SALT = 35;
+    /** From how far apart the kind of land is read. */
+    private static final int CELL = 8;
 
     /** What the ground of a column is made of. */
     static final byte LAND = 0;
@@ -122,6 +125,9 @@ final class DryRiver {
     int[] puddle;
     /** The rock around it, and what kind of land it lies in. */
     final DryRock look;
+    /** The same for each kind of land it comes through, and which of them a column lies in. */
+    private final DryRock[] looks = new DryRock[DryRock.Kind.values().length];
+    private byte[] lands;
     /** What lies and stands in it. */
     final DryRemains remains;
     /** Why it can't be here, or null. */
@@ -163,7 +169,10 @@ final class DryRiver {
         half = new double[count];
         bend = new double[count];
         Holder<Biome> biome = land.terrain.biome(spot.x(), land.terrain.floor(spot.x(), spot.z()), spot.z());
-        look = new DryRock(biome, random.split());
+        DryRock.Kind kind = DryRock.kind(biome);
+        var rocks = random.split();
+        for (int i = 0; i < looks.length; i++) looks[i] = new DryRock(DryRock.Kind.values()[i], rocks.split());
+        look = looks[(kind == null ? DryRock.Kind.SAVANNA : kind).ordinal()];
         remains = new DryRemains(this);
         fault = make(land, random);
     }
@@ -195,7 +204,7 @@ final class DryRiver {
     /** Follows the land up or down from a place, winding as rivers do. */
     private List<double[]> trace(Land land, double x, double z, double way, int wanted, boolean down, SplittableRandom random) {
         long bends = random.nextLong();
-        double winding = 2.6 + 2.0 * random.nextDouble();
+        double winding = 3.4 + 2.4 * random.nextDouble();
         double length = 13 + 9 * random.nextDouble();
         List<double[]> points = new ArrayList<>();
         double heading = way;
@@ -355,6 +364,8 @@ final class DryRiver {
                 double there = land.at(xs[at] + (most + 2) * Math.cos(k * Math.PI / 6), zs[at] + (most + 2) * Math.sin(k * Math.PI / 6));
                 fits = there >= rim - 0.4 && there <= rim + 8.5;
             }
+            // Nor may the river come by a second time.
+            for (int k = 0; k < at - 1.6 * most - 8 && fits; k += 3) fits = Math.hypot(xs[k] - xs[at], zs[k] - zs[at]) > most + half[k] + 5;
             if (fits) return most;
         }
         return 0;
@@ -466,6 +477,11 @@ final class DryRiver {
         return a < 0 || b < 0 || a >= wide || b >= deep ? -1 : a * deep + b;
     }
 
+    /** What the ground and the rock of a column are made of. */
+    DryRock look(int c) {
+        return looks[lands[c]];
+    }
+
     int beside(int c, int dx, int dz) {
         return index(x0 + c / deep + dx, z0 + c % deep + dz);
     }
@@ -524,6 +540,22 @@ final class DryRiver {
             }
         }
         for (int c = 0; c < out.length; c++) natural[c] = (int) Math.round(land.at(x0 + c / deep, z0 + c % deep));
+        // It takes the colours of the land it comes through, with an uneven edge between them.
+        int cells = deep / CELL + 3;
+        byte[] kinds = new byte[(wide / CELL + 3) * cells];
+        lands = new byte[out.length];
+        for (int c = 0; c < out.length; c++) {
+            lands[c] = (byte) look.kind.ordinal();
+            if (out[c] > AROUND) continue;
+            int a = Math.clamp((int) Math.round((c / deep + 4 * noise(LAND_SALT, c, 6)) / CELL), 0, wide / CELL + 1);
+            int b = Math.clamp((int) Math.round((c % deep + 4 * noise(LAND_SALT + 1, c, 6)) / CELL), 0, deep / CELL + 1);
+            int at = a * cells + b;
+            if (kinds[at] == 0) {
+                DryRock.Kind kind = DryRock.kind(land.terrain.biome(x0 + a * CELL, natural[c], z0 + b * CELL));
+                kinds[at] = (byte) (1 + (kind == null ? look.kind : kind).ordinal());
+            }
+            lands[c] = (byte) (kinds[at] - 1);
+        }
     }
 
     /** How far a column lies before the uneven line of a lip. */
@@ -545,6 +577,8 @@ final class DryRiver {
             ground[c] = natural[c];
             if (flow[c] < 0) continue;
             int k = (int) flow[c];
+            Lip front = null;
+            double before = 0;
             // Which side of each lip it lies on is told by the line of the lip alone.
             for (Lip lip : lips) {
                 if (Math.abs(k - lip.at) > 22) continue;
@@ -552,7 +586,12 @@ final class DryRiver {
                 k = past < 0 ? Math.min(k, lip.at) : Math.max(k, Math.min(count - 1, lip.at + 1));
                 double dx = x0 + c / deep + 0.5 - lip.x - 2 * lip.hx;
                 double dz = z0 + c % deep + 0.5 - lip.z - 2 * lip.hz;
-                if (past >= 0) foot[c] = Math.min(foot[c], (float) Math.hypot(dx, dz));
+                if (past < 0) continue;
+                if (front == null || past < before) {
+                    front = lip;
+                    before = past;
+                }
+                foot[c] = Math.min(foot[c], (float) Math.hypot(dx, dz));
             }
             double base = bed[k];
             double off = out[c] + 0.8 * noise(EDGE_SALT + 1, c, 6) + 0.35 * noise(EDGE_SALT + 2, c, 2.6);
@@ -577,7 +616,7 @@ final class DryRiver {
             out[c] = (float) off;
             if (off > AROUND) continue;
             if (off < 0) ground[c] = Math.min(natural[c], (int) Math.round(floor + across(c, k, floor < base - 0.5)));
-            else ground[c] = Math.min(natural[c], (int) Math.round(base + bank(c, k, off)));
+            else ground[c] = Math.min(natural[c], (int) Math.round(Math.max(base + bank(c, k, off), front == null ? base : front.below + shoulder(front, c, before, off))));
             if (off < 6 && natural[c] < sea) return "low";
         }
         return null;
@@ -592,6 +631,18 @@ final class DryRiver {
         double channel = -1.25 * WatercourseBanks.fade(Math.clamp(1 - away, 0, 1));
         double bar = 1.5 * Math.max(0, WatercourseBanks.noise(seed + BED_SALT + 2, k / 7.5, side[c] / 3.2) - 0.22) * Math.clamp(away, 0, 1);
         return channel + bar + small;
+    }
+
+    /** How high the rock beside a fall stands before the line of its lip: it broke away in ledges, less and less of it to the front. */
+    private double shoulder(Lip lip, int c, double past, double off) {
+        // Where a hill stands beside the lip, the wall is as high as that.
+        double tall = Math.max(lip.drop(), natural[c] - lip.below);
+        double reach = Math.min(13, 2.2 + 0.46 * tall) * (1 + 0.6 * noise(BANK_SALT + 4, c, 7.5));
+        double left = 1 - past / reach;
+        if (left <= 0) return 0;
+        double high = tall * left * Math.clamp(off / (2.6 + 0.12 * tall), 0, 1) + 1.3 * noise(BANK_SALT + 5, c, 4.4);
+        double step = 2.6 + 0.9 * noise(BANK_SALT + 6, c, 13);
+        return Math.min(tall - 0.5, step * Math.floor(high / step) + 0.6 * noise(BANK_SALT + 7, c, 3));
     }
 
     /** How high the bank stands over the bed so far away from it. */
@@ -798,7 +849,7 @@ final class DryRiver {
 
     static boolean same(DryRiver a, DryRiver b) {
         return a == b || a != null && b != null && a.x0 == b.x0 && a.z0 == b.z0 && a.deep == b.deep && Arrays.equals(a.ground, b.ground)
-                && Arrays.equals(a.made, b.made) && Arrays.equals(a.hollowFrom, b.hollowFrom) && Arrays.equals(a.hollowTo, b.hollowTo)
+                && Arrays.equals(a.made, b.made) && Arrays.equals(a.lands, b.lands) && Arrays.equals(a.hollowFrom, b.hollowFrom) && Arrays.equals(a.hollowTo, b.hollowTo)
                 && Arrays.equals(a.puddle, b.puddle) && a.remains.same(b.remains);
     }
 }

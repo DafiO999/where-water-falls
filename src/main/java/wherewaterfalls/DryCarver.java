@@ -2,6 +2,7 @@ package wherewaterfalls;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -10,6 +11,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -49,6 +52,13 @@ final class DryCarver {
     private static final WaterfallPlatform.Attachment<Boolean> REPAIR =
             WaterfallPlatform.attachment("dry_repair", Codec.BOOL);
 
+    /** Marks a chunk of the land around, whose springs could run down into a dry bed. */
+    private static final WaterfallPlatform.Attachment<Boolean> SLOPE =
+            WaterfallPlatform.attachment("dry_slope", Codec.BOOL);
+    /** How far from a bed springs are closed, and how deep under the top of a column they are looked for. */
+    private static final int SLOPES = 64;
+    private static final int OVERHANG = 48;
+
     private DryCarver() {}
 
     /** Whether any part of a dry river was made in a chunk. */
@@ -58,17 +68,18 @@ final class DryCarver {
 
     /** Works out what the repair of a chunk will ask for. */
     static void plan(ServerLevel level, ChunkPos chunk) {
-        near(level, chunk);
+        near(level, chunk, SLOPES);
     }
 
-    private static List<DryRiver> near(ServerLevel level, ChunkPos chunk) {
+    private static List<DryRiver> near(ServerLevel level, ChunkPos chunk, int around) {
         int x = chunk.getMinBlockX();
         int z = chunk.getMinBlockZ();
-        return DryRivers.of(level).touching(x - 16, z - 16, x + 31, z + 31);
+        return DryRivers.of(level).touching(x - around, z - around, x + 15 + around, z + 15 + around);
     }
 
     static void register() {
         LoadedChunks.whenSurrounded(REPAIR, DryCarver::restore);
+        LoadedChunks.whenSurrounded(SLOPE, DryCarver::drain);
     }
 
     /**
@@ -76,8 +87,10 @@ final class DryCarver {
      * chunks around it, so that everything grows on finished land.
      */
     static boolean place(WorldGenLevel level, ChunkPos chunk) {
-        List<DryRiver> found = near(level.getLevel(), chunk);
+        List<DryRiver> found = near(level.getLevel(), chunk, SLOPES);
         if (found.isEmpty()) return false;
+        SLOPE.set(level.getChunk(chunk.x(), chunk.z()), true);
+        found = near(level.getLevel(), chunk, 16);
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) if (dx != 0 || dz != 0) make(level, found, chunk.x() + dx, chunk.z() + dz, dx, dz);
         }
@@ -150,6 +163,7 @@ final class DryCarver {
             if (river.made[c] != DryRiver.LAND || bed) level.setBlock(pos.setY(to), ground(river, c, x, to, z, surface), Block.UPDATE_CLIENTS);
             else if (to < top) level.setBlock(pos.setY(to), cover(river, c, surface, x, to, z, foot), Block.UPDATE_CLIENTS);
         }
+        else if (river.touched(c)) hold(level, river, c, pos, to);
         if (shaped || to - foot > 1) face(level, river, c, pos, to, foot);
         lines(level, river, c, pos, to, foot);
         hollow(level, river, c, pos);
@@ -161,12 +175,20 @@ final class DryCarver {
     private static void firm(WorldGenLevel level, DryRiver river, int c, BlockPos pos, boolean top) {
         BlockState now = level.getBlockState(pos);
         if (WatercourseFeature.holds(now) && (top || !(now.getBlock() instanceof FallingBlock))) return;
-        level.setBlock(pos, river.look.under(), Block.UPDATE_CLIENTS);
+        level.setBlock(pos, river.look(c).under(), Block.UPDATE_CLIENTS);
+    }
+
+    /** Puts rock under loose ground that has nothing below it, in a column that is left as it is otherwise. */
+    private static void hold(LevelAccessor level, DryRiver river, int c, BlockPos.MutableBlockPos pos, int top) {
+        for (int y = top; y > top - FIRM; y--) {
+            if (!(level.getBlockState(pos.setY(y)).getBlock() instanceof FallingBlock) || !level.getBlockState(pos.setY(y - 1)).canBeReplaced()) continue;
+            level.setBlock(pos, river.look(c).under(), Block.UPDATE_CLIENTS);
+        }
     }
 
     /** What the bed is made of at its surface. */
     private static BlockState ground(DryRiver river, int c, int x, int y, int z, BlockState surface) {
-        DryRock look = river.look;
+        DryRock look = river.look(c);
         return switch (river.made[c]) {
             case DryRiver.GRAVEL -> Blocks.GRAVEL.defaultBlockState();
             case DryRiver.SILT -> look.silt();
@@ -179,7 +201,7 @@ final class DryCarver {
 
     /** The top of a bank: what grew there before, or bare rock where it is steep. */
     private static BlockState cover(DryRiver river, int c, BlockState surface, int x, int y, int z, int foot) {
-        if (y - foot > 2 || !soft(surface)) return river.look.rock(x, y, z, surface);
+        if (y - foot > 2 || !soft(surface)) return river.look(c).rock(x, y, z, surface);
         return surface.is(Blocks.DIRT) ? Blocks.GRASS_BLOCK.defaultBlockState() : surface;
     }
 
@@ -191,13 +213,13 @@ final class DryCarver {
         for (DryRiver.Lip lip : river.lips) {
             if (river.flow[c] >= lip.at() - 8 && river.flow[c] <= lip.at() + 14 && river.foot[c] < 100 | river.made[c] == DryRiver.ROCK) curtain |= river.out[c] < 1;
         }
-        boolean stained = curtain && to - foot >= 4 && river.look.stained(river.side[c]);
+        boolean stained = curtain && to - foot >= 4 && river.look(c).stained(river.side[c]);
         // A low step in soil or sand stays one.
         int from = to - foot >= 3 ? to - 1 : to - 2;
         for (int y = from; y >= foot - 1; y--) {
             BlockState now = level.getBlockState(pos.setY(y));
             if (!plain(now) && WatercourseFeature.holds(now)) continue;
-            BlockState rock = stained && y > foot + 1 ? river.look.crust() : river.look.rock(x, y, z, now);
+            BlockState rock = stained && y > foot + 1 ? river.look(c).crust() : river.look(c).rock(x, y, z, now);
             if (to - foot >= 3 || Waterscape.isBandable(now) || !WatercourseFeature.holds(now)) level.setBlock(pos, rock, Block.UPDATE_CLIENTS);
         }
     }
@@ -207,7 +229,7 @@ final class DryCarver {
         if (foot == to || river.pool[c] == 0 || river.puddle[c] != DryRiver.NONE) return;
         for (int mark : river.pools.get(river.pool[c] - 1).marks()) {
             if (mark > to || mark <= foot) continue;
-            BlockState line = river.look.line(pos.getX(), pos.getZ());
+            BlockState line = river.look(c).line(pos.getX(), pos.getZ());
             if (line != null && WatercourseFeature.holds(level.getBlockState(pos.setY(mark)))) level.setBlock(pos, line, Block.UPDATE_CLIENTS);
         }
     }
@@ -221,22 +243,22 @@ final class DryCarver {
             if (n < 0 || river.hollowFrom[n] == DryRiver.NONE) continue;
             for (int y = river.hollowFrom[n]; y <= Math.min(river.hollowTo[n], river.ground[c]); y++) {
                 if (river.hollowFrom[c] != DryRiver.NONE && y >= river.hollowFrom[c] && y <= river.hollowTo[c]) continue;
-                rock(level, river, pos.setY(y), x, y, z);
+                rock(level, river, c, pos.setY(y), x, y, z);
             }
         }
         if (river.hollowFrom[c] == DryRiver.NONE) return;
-        for (int y = river.hollowTo[c] + 1; y < river.ground[c]; y++) rock(level, river, pos.setY(y), x, y, z);
-        for (int y = river.hollowFrom[c] - 1; y > river.hollowFrom[c] - FIRM; y--) rock(level, river, pos.setY(y), x, y, z);
+        for (int y = river.hollowTo[c] + 1; y < river.ground[c]; y++) rock(level, river, c, pos.setY(y), x, y, z);
+        for (int y = river.hollowFrom[c] - 1; y > river.hollowFrom[c] - FIRM; y--) rock(level, river, c, pos.setY(y), x, y, z);
         for (int y = river.hollowFrom[c]; y <= river.hollowTo[c]; y++) {
             for (int[] side : CoralFalls.SIDES) stop(level, river, x + side[0], y, z + side[1]);
             level.setBlock(pos.setY(y), AIR, Block.UPDATE_CLIENTS);
         }
     }
 
-    private static void rock(WorldGenLevel level, DryRiver river, BlockPos pos, int x, int y, int z) {
+    private static void rock(WorldGenLevel level, DryRiver river, int c, BlockPos pos, int x, int y, int z) {
         BlockState now = level.getBlockState(pos);
         if (!plain(now) && WatercourseFeature.holds(now)) return;
-        level.setBlock(pos, river.look.rock(x, y, z, now), Block.UPDATE_CLIENTS);
+        level.setBlock(pos, river.look(c).rock(x, y, z, now), Block.UPDATE_CLIENTS);
     }
 
     private static void remains(WorldGenLevel level, DryRiver river, int c, BlockPos.MutableBlockPos pos, int to) {
@@ -244,7 +266,12 @@ final class DryCarver {
         int from = river.hollowFrom[c] != DryRiver.NONE ? river.hollowFrom[c] : to - 6;
         for (int y = from; y <= to + 9; y++) {
             byte code = river.remains.at(c, y);
-            if (code != 0) level.setBlock(pos.setY(y), river.remains.state(code), Block.UPDATE_CLIENTS);
+            if (code == 0) continue;
+            // On a bank the land may be a little lower than it was taken for.
+            for (int under = to + 1; under < y && !DryRemains.hangs(code) && !DryRemains.grows(code); under++) {
+                if (level.getBlockState(pos.setY(under)).canBeReplaced()) level.setBlock(pos, river.look(c).under(), Block.UPDATE_CLIENTS);
+            }
+            level.setBlock(pos.setY(y), river.remains.state(code), Block.UPDATE_CLIENTS);
         }
     }
 
@@ -254,7 +281,7 @@ final class DryCarver {
         if (level.getFluidState(pos).isEmpty()) return;
         int c = river.index(x, z);
         if (c >= 0 && river.puddle[c] == y) return;
-        level.setBlock(pos, river.look.rock(x, y, z), Block.UPDATE_CLIENTS);
+        level.setBlock(pos, (c < 0 ? river.look : river.look(c)).rock(x, y, z), Block.UPDATE_CLIENTS);
     }
 
     /** Ground that rock may take the place of: never ore, and nothing built. */
@@ -279,7 +306,7 @@ final class DryCarver {
             long seed = WatercoursePlanner.mix(level.getSeed() ^ LOOT_SALT, x, z);
             if ((seed >>> 11) * 0x1.0p-53 >= settings.common(Setting.OPEN_TREASURE, Setting.OPEN_TREASURE_COMMON)) continue;
             BlockPos at = new BlockPos(x, dig.y(), z);
-            boolean sand = river.made[dig.c()] == DryRiver.LOOSE && river.look.sand == Blocks.SAND;
+            boolean sand = river.made[dig.c()] == DryRiver.LOOSE && river.look(dig.c()).sand == Blocks.SAND;
             level.setBlock(at, (sand ? Blocks.SUSPICIOUS_SAND : Blocks.SUSPICIOUS_GRAVEL).defaultBlockState(), Block.UPDATE_CLIENTS);
             if (level.getBlockEntity(at) instanceof BrushableBlockEntity hidden) hidden.setLootTable(table("archaeology/fall_dig"), seed);
             if (dig.pot() < 0) continue;
@@ -323,7 +350,7 @@ final class DryCarver {
                 if (!river.inBed(c)) ground = Math.min(ground, river.ground[c]);
                 pos.set(x, ground + 1, z);
                 if (!level.getBlockState(pos).isAir()) continue;
-                boolean green = river.look.kind == DryRock.Kind.SAVANNA && Waterscape.isSoil(level.getBlockState(pos.below()));
+                boolean green = river.look(c).kind == DryRock.Kind.SAVANNA && Waterscape.isSoil(level.getBlockState(pos.below()));
                 BlockState plant = green && roll % 3 != 0 ? Blocks.SHORT_GRASS.defaultBlockState()
                         : thick > 0.35 && roll % 4 == 0 ? TALL_DRY : roll % 5 < 2 ? Blocks.DEAD_BUSH.defaultBlockState() : SHORT_DRY;
                 if (plant.canSurvive(level, pos)) level.setBlock(pos, plant, Block.UPDATE_CLIENTS);
@@ -332,6 +359,54 @@ final class DryCarver {
     }
 
     // --- once the land is complete ---
+
+    /**
+     * Closes the game's own springs on the slopes over a dry bed, which would run down into it: single sources that lie open
+     * to the sky. Water of the mod, and any that is more than one block, stays.
+     */
+    private static void drain(ServerLevel level, LevelChunk chunk) {
+        int x0 = chunk.getPos().getMinBlockX();
+        int z0 = chunk.getPos().getMinBlockZ();
+        Era era = Era.of(level);
+        List<WatercourseShape> shapes = null;
+        WatercourseTerrain terrain = null;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (DryRiver river : near(level, chunk.getPos(), SLOPES)) {
+            int lowest = (int) river.bed[river.count - 1];
+            for (int i = 0; i < 256; i++) {
+                int x = x0 + (i >> 4);
+                int z = z0 + (i & 15);
+                // A spring may lie under an overhang, but not far below the open land.
+                int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                for (int y = top; y >= Math.max(lowest, top - OVERHANG); y--) {
+                    var fluid = chunk.getFluidState(pos.set(x, y, z));
+                    if (fluid.isEmpty() || !fluid.isSource() || !chunk.getBlockState(pos).liquid() || !spring(level, pos)) continue;
+                    int c = river.index(x, z);
+                    if (c >= 0 && river.puddle[c] == y) continue;
+                    if (shapes == null) {
+                        if (era.walls().covers(x0, z0, x0 + 15, z0 + 15) || !era.lagoons().touching(x0, z0, x0 + 15, z0 + 15).isEmpty()) return;
+                        shapes = era.rivers().shapesTouching(x0 - 1, z0 - 1, x0 + 16, z0 + 16);
+                        terrain = new WatercourseTerrain(WatercourseTerrain.World.of(level, era.settings));
+                    }
+                    if (WatercourseFeature.classify(shapes, terrain, x, z).kind() != WatercourseFeature.Kind.NONE) continue;
+                    BlockState below = chunk.getBlockState(pos.setY(y - 1));
+                    chunk.setBlockState(pos.setY(y), Waterscape.isBandable(below) || below.is(BlockTags.TERRACOTTA) ? below : river.look.under(), Block.UPDATE_SKIP_ON_PLACE);
+                }
+            }
+        }
+    }
+
+    /** Whether a source stands alone and can run out into the open. */
+    private static boolean spring(ServerLevel level, BlockPos pos) {
+        boolean open = false;
+        for (Direction side : Direction.values()) {
+            BlockPos beside = pos.relative(side);
+            BlockState state = level.getBlockState(beside);
+            if (state.getFluidState().isSource()) return false;
+            open |= side != Direction.UP && (state.isAir() || state.liquid() || state.canBeReplaced()) && level.getBrightness(LightLayer.SKY, beside) > 0;
+        }
+        return open;
+    }
 
     /** Closes what features of the chunks around opened, takes water out that came from outside, and returns how many blocks that took. */
     static int restore(ServerLevel level, LevelChunk chunk) {
@@ -358,7 +433,7 @@ final class DryCarver {
                     boolean wet = !now.getFluidState().isEmpty();
                     if (!wet && (!shaped || WatercourseFeature.holds(now) || river.remains.at(c, y) != 0)) continue;
                     if (!wet && !river.inBed(c) && y == to) continue;
-                    chunk.setBlockState(pos, y == to && river.inBed(c) ? ground(river, c, x, y, z, river.look.sand.defaultBlockState()) : river.look.rock(x, y, z),
+                    chunk.setBlockState(pos, y == to && river.inBed(c) ? ground(river, c, x, y, z, river.look(c).sand.defaultBlockState()) : river.look(c).rock(x, y, z),
                             Block.UPDATE_SKIP_ON_PLACE);
                     restored++;
                 }
@@ -376,6 +451,12 @@ final class DryCarver {
                             Block.UPDATE_SKIP_ON_PLACE);
                     restored++;
                 }
+            }
+            for (int i = 0; i < 256; i++) {
+                int x = x0 + (i >> 4);
+                int z = z0 + (i & 15);
+                int c = river.index(x, z);
+                if (c >= 0 && river.touched(c)) hold(level, river, c, pos.set(x, 0, z), chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z));
             }
             restored += WatercourseTrees.tidy(level, chunk, from);
         }
