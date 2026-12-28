@@ -249,7 +249,9 @@ final class WatercourseDecoration {
                             if (!level.getBlockState(surface).is(Blocks.WATER)) continue;
                             WatercourseTheme theme = column.theme();
                             if (theme == WatercourseTheme.CLOUD_FOREST && JungleFalls.shallows(level, column, surface, seed)) continue;
-                            if (column.wide() && theme != WatercourseTheme.CHERRY && lush(level, theme, surface)) lushPools.add(surface);
+                            // The pools in cherry groves stay clear.
+                            if (theme == WatercourseTheme.CHERRY) continue;
+                            if (column.wide() && lush(level, theme, surface)) lushPools.add(surface);
                             else calmWater.add(surface);
                         }
                     }

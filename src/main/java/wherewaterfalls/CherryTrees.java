@@ -28,9 +28,9 @@ import java.util.SplittableRandom;
 final class CherryTrees {
     private static final long SALT = 0x4368657272795472L;
     /** How likely one stands by a pool, and how far apart two of them are at least. */
-    private static final double SHARE = 0.72;
+    private static final double SHARE = 0.9;
     private static final double APART = 11;
-    private static final int TRIES = 14;
+    private static final int TRIES = 30;
     /** How many blocks from the wood a leaf may be. */
     private static final int LIVES = 6;
     /** Air between the lowest blossom and the water. */
@@ -46,7 +46,7 @@ final class CherryTrees {
         for (CherryFalls.Lay lay : shape.cherry.lays) {
             for (CherryFalls.Pool pool : lay.pools()) {
                 var own = random.split();
-                if (pool.length() < 7 || own.nextDouble() >= SHARE * Math.min(1, 0.5 + pool.length() / 24.0)) continue;
+                if (pool.length() < 6 || own.nextDouble() >= SHARE * Math.min(1, 0.5 + pool.length() / 24.0)) continue;
                 for (int i = 0; i < TRIES; i++) {
                     FallenTrees.Piece tree = grow(land, shape, pool, own.split());
                     if (tree == null || planner.terrain().nearVillage(tree.x(), tree.z())) continue;
@@ -68,7 +68,7 @@ final class CherryTrees {
         int z = (int) Math.floor(at[1]);
         if (!land.built(x, z) || land.column(x, z).kind() != Kind.BANK || !land.own(x, z) || land.water(x, z) != WoodLand.DRY) return null;
         int ground = land.ground(x, z);
-        if (ground < pool.level() || ground > pool.level() + 4) return null;
+        if (ground < pool.level() || ground > pool.level() + 6) return null;
         for (Direction beside : Direction.Plane.HORIZONTAL) {
             int other = land.ground(x + beside.getStepX(), z + beside.getStepZ());
             if (land.water(x + beside.getStepX(), z + beside.getStepZ()) == WoodLand.DRY && Math.abs(other - ground) > 2) return null;

@@ -58,15 +58,15 @@ final class CherryGround {
         // Stones lie in groups, right at the water and by the lips.
         double heap = WatercourseBanks.noise(seed ^ STONE_SALT, x / 5.2, z / 5.2) + 0.45 * WatercourseBanks.noise(seed ^ STONE_SALT + 1, x / 2.1, z / 2.1);
         double moss = WatercourseBanks.noise(seed ^ MOSS_SALT, x / 5.6, z / 5.6) + 0.4 * WatercourseBanks.noise(seed ^ MOSS_SALT + 1, x / 2.2, z / 2.2);
-        if (excess <= STONES && over <= 3 && heap > 0.4 + 0.16 * excess - 0.24 * (1 - still)) {
+        if (excess <= STONES && over <= 3 && heap > 0.3 + 0.16 * excess - 0.24 * (1 - still)) {
             BlockState stone = stone(WatercourseBeds.patch(seed ^ STONE_SALT, 3.4, x, y, z));
             set(level, ground, stone);
-            if (heap > 0.66 + 0.1 * excess && over <= 1 && excess > 0.3) {
+            if (heap > 0.6 + 0.1 * excess && over <= 1 && excess > 0.3) {
                 set(level, above, stone);
             }
             return;
         }
-        if (soil && over <= 5 && moss > (ledge ? -0.35 : 0.02 + 0.13 * excess) || !soil && excess < 2.5) {
+        if (soil && over <= 5 && moss > (ledge ? -0.35 : -0.14 + 0.13 * excess) || !soil && excess < 2.5) {
             set(level, ground, Blocks.MOSS_BLOCK.defaultBlockState());
             soil = true;
         }
@@ -74,7 +74,8 @@ final class CherryGround {
         long hash = WatercoursePlanner.mix(seed ^ PETAL_SALT, x, z);
         double drift = WatercourseBanks.noise(seed ^ PETAL_SALT, x / 4.4, z / 4.4) + 0.35 * WatercourseBanks.noise(seed ^ PETAL_SALT + 1, x / 1.8, z / 1.8);
         double low = Math.max(0, 1 - over / 5.0);
-        double share = ledge ? 0.82 : (0.3 + 0.75 * drift) * (1 - excess / (REACH + 1)) * low * (0.35 + 0.65 * still);
+        double share = ledge ? 0.9 : (excess < 2 ? 0.55 : 0.3) + 0.75 * drift;
+        if (!ledge) share *= (1 - excess / (REACH + 1)) * low * (0.35 + 0.65 * still);
         if (part(hash, 0) >= share) return;
         BlockState petals = RiverFlora.state(Blocks.PINK_PETALS, hash);
         if (petals.canSurvive(level, above)) set(level, above, petals);

@@ -132,7 +132,7 @@ final class CherryFalls {
          */
         boolean shelf(int index, int x, int z, double inside) {
             Lay lay = at(index);
-            if (lay == null || inside < -3.4 || Math.min(index - lay.from, lay.to - 1 - index) < 3) return false;
+            if (lay == null || inside < -4 || Math.min(index - lay.from, lay.to - 1 - index) < 3) return false;
             if (Math.hypot(now.xs[index] - x - 0.5, now.zs[index] - z - 0.5) < 2.1) return false;
             for (Step step : lay.steps) {
                 int way = index - step.index();
@@ -141,7 +141,7 @@ final class CherryFalls {
             }
             long seed = now.course.cell().key() ^ SHELF_SALT;
             double flat = WatercourseBanks.noise(seed, x / 4.6, z / 4.6) + 0.35 * WatercourseBanks.noise(seed + 1, x / 1.9, z / 1.9);
-            return flat > 0.2 - 0.2 * inside;
+            return flat > -0.02 - 0.17 * inside;
         }
 
         static boolean same(Brook a, Brook b) {
