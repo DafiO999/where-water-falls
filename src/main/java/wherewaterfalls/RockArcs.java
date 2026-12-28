@@ -109,7 +109,8 @@ final class RockArcs {
         if (found != null) return found;
         // Planned without a lock, as this may ask for other courses. Two threads come to the same rings.
         long start = System.nanoTime();
-        found = new Group(plan(planner, shape));
+        found = new Group(plan(planner, shape.cherry == null ? shape : shape.cherry.old));
+        if (shape.cherry != null) found = new Group(found.arcs.stream().filter(arc -> !shape.cherry.near(arc.x, arc.z, 24)).toList());
         WatercoursePlanner.Stats.ARCS.add(System.nanoTime() - start);
         shape.rockArcs = found;
         return found;

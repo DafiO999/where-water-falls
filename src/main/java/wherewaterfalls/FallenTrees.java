@@ -79,12 +79,13 @@ final class FallenTrees {
 
     private FallenTrees() {}
 
-    private enum Form {
+    enum Form {
         BRIDGE("Fallen tree as a bridge"),
         CAUGHT("Trunk caught in a fall"),
         JAM("Log jam"),
         FOOT("Wood at the foot of a fall"),
-        BANK("Wood on the bank");
+        BANK("Wood on the bank"),
+        STANDING("Cherry tree over a pool");
 
         final String name;
 
@@ -102,7 +103,7 @@ final class FallenTrees {
      * @param water  the water that runs differently because of it, by its strength, or 0 where none does any more
      * @param side   the direction it is best seen from, as an angle
      */
-    private record Piece(WatercourseShape shape, Form form, String look, int x, int y, int z, double side, Long2ObjectLinkedOpenHashMap<BlockState> blocks,
+    record Piece(WatercourseShape shape, Form form, String look, int x, int y, int z, double side, Long2ObjectLinkedOpenHashMap<BlockState> blocks,
                          Long2ByteOpenHashMap water) {
         boolean meets(int minX, int minZ, int maxX, int maxZ) {
             return x - REACH <= maxX && x + REACH >= minX && z - REACH <= maxZ && z + REACH >= minZ;
@@ -136,7 +137,13 @@ final class FallenTrees {
         if (found != null) return found;
         // Planned without a lock, as this asks for other courses. Two threads come to the same wood.
         long start = System.nanoTime();
-        List<Piece> pieces = plan(planner, shape);
+        List<Piece> pieces = plan(planner, shape.cherry == null ? shape : shape.cherry.old);
+        if (shape.cherry != null) {
+            // What lay by the falls that aren't there any more is gone, and trees stand by the pools instead.
+            pieces = new ArrayList<>(pieces);
+            pieces.removeIf(piece -> shape.cherry.near(piece.x, piece.z, 20));
+            pieces.addAll(CherryTrees.plan(planner, shape));
+        }
         found = pieces.isEmpty() ? Group.NONE : new Group(pieces);
         PLANNED.add(System.nanoTime() - start);
         shape.wood = found;
@@ -226,7 +233,7 @@ final class FallenTrees {
                 case BRIDGE -> 14;
                 case CAUGHT -> 12;
                 case JAM -> 6;
-                case FOOT, BANK -> 7;
+                case FOOT, BANK, STANDING -> 7;
             };
             for (int i = 0; i < tries; i++) {
                 TRIED.increment();
@@ -234,7 +241,7 @@ final class FallenTrees {
                     case BRIDGE -> bridge(index, step, random.split());
                     case CAUGHT -> caught(step, random.split());
                     case JAM -> jam(step, random.split());
-                    case FOOT, BANK -> ashore(form, index, step, random.split());
+                    case FOOT, BANK, STANDING -> ashore(form, index, step, random.split());
                 };
                 land.clear();
                 if (piece == null || !clear(piece)) continue;
@@ -594,6 +601,16 @@ final class FallenTrees {
                 BlockState now = level.getBlockState(pos);
                 if (wood ? !gives(now) : !now.isAir()) continue;
                 level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+            }
+        }
+        // A tree that stands grows out of soil, also where stones were laid at the water.
+        for (WatercourseShape shape : shapes) {
+            if (shape.cherry == null) continue;
+            for (Piece piece : of(WatercoursePlanner.of(level.getLevel()), shape).pieces) {
+                if (piece.form != Form.STANDING || !inside(pos.set(piece.x, piece.y, piece.z), x0, z0)) continue;
+                if (WatercourseTheme.bandable(level.getBlockState(pos)) || level.getBlockState(pos).is(Blocks.CALCITE)) {
+                    level.setBlock(pos, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
             }
         }
     }

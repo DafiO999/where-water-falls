@@ -967,7 +967,8 @@ record WatercourseFeature() implements Feature {
             return Column.bank(bank.level(), off, 1, bank.foot(), bank.foot(), spot.sheer(), theme, course)
                     .between(bank.foot(), Math.max(bank.foot(), bank.high()));
         }
-        if (inside <= 0 && !best.sinkAt(x, z) && WatercourseRims.shore(best, index, x, z, terrain.seed())) {
+        if (inside <= 0 && !best.sinkAt(x, z) && (WatercourseRims.shore(best, index, x, z, terrain.seed())
+                || best.cherry != null && best.cherry.shelf(index, x, z, inside))) {
             return Column.rim(water, 0, theme, course);
         }
         if (inside <= 0) {

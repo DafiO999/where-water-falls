@@ -144,6 +144,9 @@ def adapt(source, game, loader):
                                 "return (amount >= 8 ? Fluids.WATER.getSource() : Fluids.WATER.getFlowing(amount))"
                                 ".createLegacyBlock();")
         source = re.sub(r"Fluids\.FLOWING_WATER\.getFlowing\(([0-7]), false\)", r"Fluids.WATER.getFlowing(\1)", source)
+        # Asked whether water runs, 26.4 has to be asked for a source too, or still water counts as running.
+        source = source.replace("return fluid(level, pos).is(Fluids.FLOWING_WATER);",
+                                "return fluid(level, pos).is(Fluids.WATER) && !fluid(level, pos).isSource();")
         source = source.replace("Fluids.FLOWING_WATER", "Fluids.WATER")
         # The same for lava.
         source = re.sub(r"Fluids\.FLOWING_LAVA\.getFlowing\(\w+, true\)", "Fluids.LAVA.getFlowing(8)", source)

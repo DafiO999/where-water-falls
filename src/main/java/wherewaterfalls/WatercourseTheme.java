@@ -36,7 +36,9 @@ enum WatercourseTheme {
     /** Karst country: lakes behind grown dams, domes and pale ledged cliffs. See {@link TravertineFalls}. */
     TRAVERTINE,
     /** Warm pools between snow and bare stone, which a few courses have beside them. See {@link HotSprings}. */
-    HOT_SPRING;
+    HOT_SPRING,
+    /** Still pools between pale stones and moss, under blossoming trees. See {@link CherryFalls}. */
+    CHERRY;
 
     private static final long BAND_SALT = 0x42616E6473546865L;
 
@@ -96,6 +98,7 @@ enum WatercourseTheme {
             case SAVANNA -> new double[]{1.5, 0.7, 1, 0.5, 0.5};
             case TRAVERTINE -> new double[]{2, 0.4, 0.7, 1, 0.4};
             case HOT_SPRING -> new double[]{1, 0.5, 1, 0.5, 0.8};
+            case CHERRY -> new double[]{1, 1, 1, 1, 1};
         };
     }
 
@@ -148,7 +151,7 @@ enum WatercourseTheme {
     /** Whether the banks are lush: lily pads, reeds and ferns by calm pools, moss where the spray reaches. */
     boolean lush() {
         return this == TEMPERATE || this == CLOUD_FOREST || this == COASTAL || this == BASALT
-                || this == TRAVERTINE;
+                || this == TRAVERTINE || this == CHERRY;
     }
 
     /** How a recess behind a fall is dressed, or null to leave it bare. */
@@ -156,7 +159,7 @@ enum WatercourseTheme {
         return switch (this) {
             case CLOUD_FOREST -> Waterscape.CaveStyle.LUSH;
             case TEMPERATE -> (hash & 7) == 0 ? Waterscape.CaveStyle.LUSH : (hash & 7) < 3 ? Waterscape.CaveStyle.DRIPSTONE : null;
-            case GLACIER, SANDSTONE, HOT_SPRING -> null;
+            case GLACIER, SANDSTONE, HOT_SPRING, CHERRY -> null;
             case BASALT, COASTAL, OASIS -> (hash & 1) == 0 ? Waterscape.CaveStyle.LUSH : null;
             default -> Waterscape.CaveStyle.DRIPSTONE;
         };
@@ -205,6 +208,7 @@ enum WatercourseTheme {
             // DesertFalls lays the layers of its own courses.
             case OASIS -> Blocks.SANDSTONE.defaultBlockState();
             case TRAVERTINE -> Blocks.CALCITE.defaultBlockState();
+            case CHERRY -> CherryGround.band(pick);
             case ALPINE, GLACIER, HOT_SPRING -> null;
         };
     }
@@ -244,6 +248,7 @@ enum WatercourseTheme {
             case BASALT -> roll < 60 ? Blocks.SMOOTH_BASALT.defaultBlockState() : Blocks.TUFF.defaultBlockState();
             case CAVERN -> roll < 50 ? Blocks.CALCITE.defaultBlockState() : Blocks.STONE.defaultBlockState();
             case TRAVERTINE -> TravertineFalls.boulder(roll);
+            case CHERRY -> CherryGround.stone(roll);
             case HOT_SPRING -> roll < 60 ? Blocks.TUFF.defaultBlockState() : Blocks.STONE.defaultBlockState();
         };
     }
