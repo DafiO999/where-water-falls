@@ -39,10 +39,6 @@ final class FrozenIce {
         return ICICLE != null && state.is(ICICLE);
     }
 
-    static boolean isCrystal(BlockState state) {
-        return CRYSTAL != null && state.is(CRYSTAL);
-    }
-
     static boolean isBrittle(BlockState state) {
         return BRITTLE != null && state.is(BRITTLE);
     }
