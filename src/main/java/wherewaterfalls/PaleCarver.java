@@ -280,22 +280,32 @@ final class PaleCarver {
                 double fade = 1 - (hollow.wet(c) ? 0 : hollow.off[c]) / DRESSED;
                 int ground = hollow.stone[c] != PaleHollow.NONE ? hollow.stoneTop[c]
                         : Math.max(hollow.low[c], Math.min(level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1, hollow.high[c]));
-                int least = ground;
-                for (int[] side : PaleFalls.SIDES) {
-                    int n = hollow.index(x + side[0], z + side[1]);
-                    if (n >= 0) least = Math.min(least, hollow.wet(n) ? hollow.level[n] : hollow.ground(n));
-                }
-                // No earth in the steps of the ground, whose brown would be the only colour here.
-                for (int y = ground; y > least; y--) {
+                int shows = shows(hollow, c, ground);
+                for (int y = ground; y > shows; y--) {
                     BlockState now = level.getBlockState(pos.set(x, y, z));
-                    if (plain(now) && !now.canBeReplaced() && !PaleRock.isMoss(now)) {
-                        level.setBlock(pos, y < ground ? rock(hollow, c, y) : PaleRock.rock(hollow.seed, x, y, z, 0.8), Block.UPDATE_CLIENTS);
-                    }
+                    if (plain(now) && !now.canBeReplaced() && !PaleRock.isMoss(now)) level.setBlock(pos, step(hollow, c, y, ground), Block.UPDATE_CLIENTS);
                 }
                 floor(level, hollow, pos.set(x, ground, z), fade);
                 if (hollow.under[c] != PaleHollow.NONE) floor(level, hollow, pos.set(x, hollow.under[c] - 1, z), 0.35 * fade);
             }
         }
+    }
+
+    /** The highest block of a column whose sides don't show, because the ground beside it is as high. */
+    private static int shows(PaleHollow hollow, int c, int ground) {
+        int least = ground;
+        for (int[] side : PaleFalls.SIDES) {
+            int n = hollow.beside(c, side);
+            if (n < 0) continue;
+            least = Math.min(least, hollow.wet(n) ? hollow.level[n] : hollow.ground(n));
+            if (hollow.under[n] != PaleHollow.NONE) least = Math.min(least, hollow.under[n] - 1);
+        }
+        return least;
+    }
+
+    /** What a step in the ground is made of: no earth, whose brown would be the only colour here. */
+    private static BlockState step(PaleHollow hollow, int c, int y, int ground) {
+        return y < ground ? rock(hollow, c, y) : PaleRock.rock(hollow.seed, hollow.x(c), y, hollow.z(c), 0.8);
     }
 
     private static void floor(WorldGenLevel level, PaleHollow hollow, BlockPos.MutableBlockPos at, double fade) {
@@ -341,8 +351,18 @@ final class PaleCarver {
                 int c = hollow.index(x0 + (i >> 4), z0 + (i & 15));
                 if (c < 0) continue;
                 if (hollow.off[c] <= DRESSED) from[i] = hollow.under[c] != PaleHollow.NONE ? hollow.under[c] : foot(hollow, c, hollow.ground(c));
-                if (!touched(hollow, c)) continue;
                 pos.set(x0 + (i >> 4), 0, z0 + (i & 15));
+                if (!hollow.wet(c) && hollow.off[c] <= DRESSED) {
+                    // The chunks around lay veins of earth into the rock.
+                    int ground = hollow.ground(c);
+                    int shows = shows(hollow, c, ground);
+                    for (int y = ground; y > shows; y--) {
+                        if (!brown(chunk.getBlockState(pos.setY(y)))) continue;
+                        chunk.setBlockState(pos, step(hollow, c, y, ground), Block.UPDATE_SKIP_ON_PLACE);
+                        restored++;
+                    }
+                }
+                if (!touched(hollow, c)) continue;
                 if (!hollow.wet(c)) {
                     if (hollow.off[c] < 1.5F) restored += hold(chunk, hollow, c, pos);
                     continue;
@@ -395,6 +415,10 @@ final class PaleCarver {
             }
         }
         return any ? WatercourseTrees.uproot(level, chunk, field, FallenTrees.Share.of(hollow.grove().blocks)) : 0;
+    }
+
+    private static boolean brown(BlockState state) {
+        return Waterscape.isSoil(state) && !PaleRock.isMoss(state) || state.is(Blocks.GRAVEL) || state.is(Blocks.GRANITE);
     }
 
     private static int firm(LevelChunk chunk, BlockPos.MutableBlockPos pos, PaleHollow hollow) {
