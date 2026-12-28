@@ -12,6 +12,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
@@ -373,9 +374,13 @@ final class SulfurSpringCarver {
         return closed;
     }
 
-    /** Gives the pools the green water of the game's sulfur caves, and the land around them nothing of it. */
+    /**
+     * Gives the pools the green water of the game's sulfur caves, and the land around them nothing of it. Before Minecraft 26.2
+     * they get the pale blue water of cherry groves instead.
+     */
     private static void tint(ServerLevel level, LevelChunk chunk, SulfurSpring spring) {
-        Holder<Biome> caves = level.registryAccess().lookupOrThrow(Registries.BIOME).get(CAVES).orElse(null);
+        var biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
+        Holder<Biome> caves = biomes.get(CAVES).or(() -> biomes.get(Biomes.CHERRY_GROVE)).orElse(null);
         if (caves == null) return;
         int x0 = chunk.getPos().getMinBlockX();
         int z0 = chunk.getPos().getMinBlockZ();
