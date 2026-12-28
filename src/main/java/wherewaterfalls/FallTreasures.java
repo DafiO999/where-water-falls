@@ -181,7 +181,10 @@ final class FallTreasures {
         if (found != null) return found;
         // Planned without a lock, as this asks for other courses. Two threads come to the same finds.
         long start = System.nanoTime();
-        found = plan(planner, shape);
+        found = plan(planner, shape.cherry == null ? shape : shape.cherry.old);
+        if (shape.cherry != null) {
+            found = new Group(found.falls, found.treasures.stream().filter(treasure -> !shape.cherry.near(treasure.x, treasure.z, 18)).toList());
+        }
         PLANNED.add(System.nanoTime() - start);
         shape.treasures = found;
         return found;

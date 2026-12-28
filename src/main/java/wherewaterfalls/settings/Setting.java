@@ -31,6 +31,8 @@ public enum Setting {
     KEYHOLE_COMMON(Subject.KEYHOLE, 100),
     WEEPING(Subject.WEEPING),
     WEEPING_COMMON(Subject.WEEPING, 100),
+    CHERRY(Subject.CHERRY),
+    CHERRY_COMMON(Subject.CHERRY, 100),
 
     RIVERS(Subject.RIVERS),
     RIVERS_COMMON(Subject.RIVERS, 160),

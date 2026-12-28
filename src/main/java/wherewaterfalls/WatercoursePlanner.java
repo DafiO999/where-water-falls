@@ -587,7 +587,7 @@ final class WatercoursePlanner {
         found.addAll(keyholesTouching(minX, minZ, maxX, maxZ));
         // The ponds along a course that parts or gets lost are those of the course as it was.
         RiverPonds.add(this, found, minX, minZ, maxX, maxZ);
-        return forks.among(lost.among(found, minX, minZ, maxX, maxZ), minX, minZ, maxX, maxZ);
+        return cherries.among(forks.among(lost.among(found, minX, minZ, maxX, maxZ), minX, minZ, maxX, maxZ));
     }
 
     /** The same without the keyhole falls, which come after everything else and give way to it. */
@@ -636,6 +636,7 @@ final class WatercoursePlanner {
 
     /** The rivers that part around an island: the very last layer, which only {@link #shapesTouching} asks. */
     final RiverForks forks = new RiverForks(this);
+    final CherryFalls cherries = new CherryFalls(this);
 
     /** The cheapest way down from a river to where it is met again, with bends in it where it has room for them, or null. */
     List<Node> armWay(WatercourseTerrain terrain, Cell cell, List<Node> starts, CourseLinks.Meeting met, java.util.function.LongPredicate allowed) {

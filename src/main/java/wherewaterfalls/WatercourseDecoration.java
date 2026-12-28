@@ -231,6 +231,10 @@ final class WatercourseDecoration {
                 }
                 // Dressed by HotSprings.
                 if (column.theme() == WatercourseTheme.HOT_SPRING) continue;
+                if (column.theme() == WatercourseTheme.CHERRY && column.kind() == Kind.BANK) {
+                    CherryGround.grow(level, shapes, field, dx + 1, dz + 1, x, z);
+                    continue;
+                }
                 switch (column.kind()) {
                     case WATER -> {
                         if (column.recessed()) {
@@ -245,7 +249,7 @@ final class WatercourseDecoration {
                             if (!level.getBlockState(surface).is(Blocks.WATER)) continue;
                             WatercourseTheme theme = column.theme();
                             if (theme == WatercourseTheme.CLOUD_FOREST && JungleFalls.shallows(level, column, surface, seed)) continue;
-                            if (column.wide() && lush(level, theme, surface)) lushPools.add(surface);
+                            if (column.wide() && theme != WatercourseTheme.CHERRY && lush(level, theme, surface)) lushPools.add(surface);
                             else calmWater.add(surface);
                         }
                     }
@@ -467,6 +471,9 @@ final class WatercourseDecoration {
             }
             case TRAVERTINE -> {
                 // Dressed by TravertineFalls.
+            }
+            case CHERRY -> {
+                // Dressed by CherryGround.
             }
             case CAVERN -> {
                 // A pale limestone rim right at the water's edge, in bare rock; meadows keep their grass.

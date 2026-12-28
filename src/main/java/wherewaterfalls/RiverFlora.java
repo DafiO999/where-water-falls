@@ -349,9 +349,10 @@ final class RiverFlora {
             double second = part(hash, 1);
             double third = part(hash, 2);
             BlockPos above = new BlockPos(x, y + 1, z);
-            if (excess >= 1 && country.woody > 0 && shrub(column, country, above, first)) return;
+            boolean grove = column.theme() == WatercourseTheme.CHERRY;
+            if (!grove && excess >= 1 && country.woody > 0 && shrub(column, country, above, first)) return;
             Block plant = null;
-            if (over == 0 && excess <= 1 && first < 0.5 && country.green > 0
+            if (!grove && over == 0 && excess <= 1 && first < 0.5 && country.green > 0
                     && noise(1, x, z, 9) + 0.3 * noise(2, x, z, 3) > (country.has(Habit.REEDS) ? 0.05 : 0.45)) {
                 plant = Blocks.SUGAR_CANE;
             } else if (excess > 1.5 && country.has(Habit.BAMBOO) && first < 0.3 && noise(3, x, z, 7) > 0.52) {

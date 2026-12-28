@@ -41,6 +41,7 @@ final class WatercourseBeds {
             case BASALT -> new Ground(Blocks.GRAVEL, Blocks.SMOOTH_BASALT, null);
             case SAVANNA -> new Ground(Blocks.SAND, Blocks.DIRT, Blocks.CLAY);
             case CLOUD_FOREST -> new Ground(Blocks.DIRT, Blocks.SAND, Blocks.CLAY);
+            case CHERRY -> new Ground(Blocks.SAND, Blocks.CALCITE, null);
             case HOT_SPRING -> new Ground(Blocks.CALCITE, Blocks.TUFF, null);
             case COASTAL -> !biome.value().hasPrecipitation() ? new Ground(Blocks.SAND, Blocks.SAND, null)
                     : new Ground(Blocks.GRAVEL, biome.value().getBaseTemperature() < 0.4F ? Blocks.STONE : Blocks.SAND, null);

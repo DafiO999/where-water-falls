@@ -78,7 +78,7 @@ final class WatercourseRims {
             boolean straight = step.style() != WatercourseShape.Style.HORSESHOE && step.style() != WatercourseShape.Style.FAN
                     && step.style() != WatercourseShape.Style.CHASM;
             float bow = 0;
-            boolean basin = theme[step.index()] == WatercourseTheme.TRAVERTINE;
+            boolean basin = theme[step.index()] == WatercourseTheme.TRAVERTINE || theme[step.index()] == WatercourseTheme.CHERRY;
             if (straight && (step.drop() > DROP || basin) && room > 0) {
                 long hash = WatercoursePlanner.mix(RIM_SALT, step.line(), (int) step.center());
                 double much = 0.65 + 0.35 * ((hash >>> 40) / (double) (1 << 24));
