@@ -4,9 +4,12 @@ import net.minecraft.server.level.ServerLevel;
 import wherewaterfalls.settings.Setting;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
@@ -23,7 +26,7 @@ final class VolcanoFalls {
     static final int SQUARE = 2048;
     private static final int EDGE = 256;
     /** The share of squares whose highest land is looked at. */
-    static final double CHANCE = 0.42;
+    static final double CHANCE = 0.35;
     /** Spacing of the first look at the land, and how close the top is found then. */
     private static final int COARSE = 64;
     private static final int FINE = 16;
@@ -32,14 +35,15 @@ final class VolcanoFalls {
     private static final int RELIEF = 48;
     private static final int STEEPEST = 72;
     private static final int AROUND = 112;
-    /** How far any other water of the mod has to lie from the lava, and what is built from the crater and the pools. */
-    private static final int CLEAR = 14;
-    private static final int BUILT = 3;
+    /** Chunks kept between the lava and whatever the game may build there. */
+    private static final int BUILT = 2;
 
     static final LongAdder SEARCHED = new LongAdder();
     static final LongAdder FOUND = new LongAdder();
     static final LongAdder NANOS = new LongAdder();
     static final LongAdder MADE = new LongAdder();
+    /** How often there was a mountain but no volcano, and why. */
+    static final Map<String, LongAdder> FAULTS = new ConcurrentHashMap<>();
     static final LongAdder MADE_NANOS = new LongAdder();
 
     private final WatercourseTerrain.World world;
@@ -50,10 +54,16 @@ final class VolcanoFalls {
     /** The top of a mountain that may be a volcano. */
     record Peak(int x, int z, int high) {}
 
-    /** Tells whether a volcano has its place for itself, and takes it off what lies near other water. */
+    /** Tells what else has the place of a volcano, or null, and takes its rock off what lies near other water. */
     interface Others {
-        boolean clear(WatercourseTerrain terrain, Volcano volcano);
+        String taker(WatercourseTerrain terrain, Volcano volcano);
+
+        /** The same for single columns, before it is known how the lava runs. */
+        Volcano.Taken taken(WatercourseTerrain terrain);
     }
+
+    /** How often a mountain is tried anew. */
+    private static final int TRIES = 5;
 
     VolcanoFalls(WatercourseTerrain.World world, Others others) {
         this.world = world;
@@ -76,7 +86,17 @@ final class VolcanoFalls {
     }
 
     private static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons) {
-        return (terrain, volcano) -> clear(planner, underground, walls, lagoons, terrain, volcano);
+        return new Others() {
+            @Override
+            public String taker(WatercourseTerrain terrain, Volcano volcano) {
+                return VolcanoFalls.taker(planner, underground, walls, lagoons, terrain, volcano);
+            }
+
+            @Override
+            public Volcano.Taken taken(WatercourseTerrain terrain) {
+                return new Tiles(planner, underground, terrain);
+            }
+        };
     }
 
     /** The volcanoes that reach into a block area. Each lies wholly inside its square. */
@@ -124,34 +144,32 @@ final class VolcanoFalls {
             MADE.increment();
             Volcano volcano = make(peak);
             MADE_NANOS.add(System.nanoTime() - start);
-            return volcano.fault == null ? Optional.of(volcano) : Optional.empty();
+            if (volcano.fault == null) return Optional.of(volcano);
+            FAULTS.computeIfAbsent(volcano.fault, key -> new LongAdder()).increment();
+            return Optional.empty();
         }).orElse(null);
     }
 
     /** Works out the volcano of a mountain, which tells itself why there is none. */
     Volcano make(Peak peak) {
         var terrain = new WatercourseTerrain(world);
-        long seed = WatercoursePlanner.mix(world.seed() ^ SALT + 1, peak.x, peak.z);
-        var volcano = new Volcano(terrain, peak.x, peak.z, seed);
-        if (volcano.fault == null && (built(terrain, volcano) || !others.clear(terrain, volcano))) volcano.give();
+        Volcano.Taken taken = others.taken(terrain);
+        Volcano volcano = null;
+        // Another crater and other streams may suit the mountain where the first ones didn't.
+        for (int turn = 0; turn < TRIES; turn++) {
+            volcano = new Volcano(terrain, peak.x, peak.z, WatercoursePlanner.mix(world.seed() ^ SALT + 1 + turn, peak.x, peak.z), taken);
+            if (volcano.fault != null) continue;
+            String taker = others.taker(terrain, volcano);
+            if (taker == null) break;
+            volcano.give(taker);
+        }
         return volcano;
     }
 
-    /** Whether a village or anything else that is built could stand there. */
-    private static boolean built(WatercourseTerrain terrain, Volcano volcano) {
-        List<double[]> places = new ArrayList<>();
-        places.add(new double[]{volcano.x, volcano.z});
-        for (Volcano.Stream stream : volcano.streams) {
-            places.add(new double[]{stream.poolX, stream.poolZ});
-            places.add(new double[]{stream.x[stream.count / 2], stream.z[stream.count / 2]});
-        }
-        for (double[] place : places) {
-            int x = (int) Math.floor(place[0]);
-            int z = (int) Math.floor(place[1]);
-            if (!Lands.has(terrain, x, z) || terrain.nearVillage(x, z) || terrain.nearBuilding(x, z, BUILT)
-                    || WaterfallBiomes.floating(terrain.biome(x, terrain.floor(x, z), z))) return true;
-        }
-        return false;
+    /** Whether a village or anything else could be built close to a place, or it has none of the lands that were chosen. */
+    private static boolean built(WatercourseTerrain terrain, int x, int z) {
+        return !Lands.has(terrain, x, z) || terrain.nearVillage(x, z) || terrain.nearBuilding(x, z, BUILT)
+                || WaterfallBiomes.floating(terrain.biome(x, terrain.floor(x & ~7, z & ~7), z));
     }
 
     /** Looks for the mountain of a square that stands out most. */
@@ -216,37 +234,83 @@ final class VolcanoFalls {
 
     // --- other water ---
 
-    /** Whether no other water of the mod, above ground or below it, comes near the lava. Rock further out gives way to it. */
-    private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons,
-                                 WatercourseTerrain terrain, Volcano volcano) {
+    /** Asks what lies in a column for a tile of the map at a time, so that no more is planned than is looked at. */
+    private static final class Tiles implements Volcano.Taken {
+        private static final int TILE = 48;
+        /** How far under the ground a cave may begin that a stream could cut into. */
+        private static final int UNDER = 30;
+        private final WatercoursePlanner planner;
+        private final UndergroundPlanner underground;
+        private final WatercourseTerrain terrain;
+        private final Map<Long, List<WatercourseShape>> shapes = new HashMap<>();
+        private final Map<Long, Optional<int[][]>> tops = new HashMap<>();
+        private final Map<Long, Boolean> known = new HashMap<>();
+
+        Tiles(WatercoursePlanner planner, UndergroundPlanner underground, WatercourseTerrain terrain) {
+            this.planner = planner;
+            this.underground = underground;
+            this.terrain = terrain;
+        }
+
+        /** Every second column is near enough to each of them. */
+        @Override
+        public boolean at(int x, int z) {
+            return known.computeIfAbsent(WatercourseTerrain.key(x >> 1, z >> 1), key -> look(x & ~1, z & ~1));
+        }
+
+        @Override
+        public boolean built(int x, int z) {
+            return VolcanoFalls.built(terrain, x, z);
+        }
+
+        private boolean look(int x, int z) {
+            int a = Math.floorDiv(x, TILE);
+            int b = Math.floorDiv(z, TILE);
+            long tile = WatercourseTerrain.key(a, b);
+            List<WatercourseShape> near = shapes.get(tile);
+            if (near == null) shapes.put(tile, near = planner.shapesTouching(a * TILE, b * TILE, a * TILE + TILE - 1, b * TILE + TILE - 1));
+            if (!near.isEmpty() && WatercourseFeature.classify(near, terrain, x, z).kind() != WatercourseFeature.Kind.NONE) return true;
+            long chunk = WatercourseTerrain.key(x >> 4, z >> 4);
+            Optional<int[][]> caves = tops.get(chunk);
+            if (caves == null) {
+                caves = underground.at(x >> 4 << 4, z >> 4 << 4).map(river -> UndergroundFeature.tops(river, x >> 4 << 4, z >> 4 << 4));
+                tops.put(chunk, caves);
+            }
+            return caves.isPresent() && caves.get()[x & 15][z & 15] > terrain.floor(x & ~7, z & ~7) - UNDER;
+        }
+    }
+
+    /** What other water of the mod, above ground or below it, comes near the lava, or null. Rock further out gives way to it. */
+    private static String taker(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons,
+                                WatercourseTerrain terrain, Volcano volcano) {
         int x1 = volcano.x0 + volcano.wide - 1;
         int z1 = volcano.z0 + volcano.deep - 1;
-        if (!lagoons.touching(volcano.x0, volcano.z0, x1, z1).isEmpty()) return false;
+        if (!lagoons.touching(volcano.x0, volcano.z0, x1, z1).isEmpty()) return "a lagoon";
         for (int cx = volcano.x0 >> 4; cx <= x1 >> 4; cx++) {
             for (int cz = volcano.z0 >> 4; cz <= z1 >> 4; cz++) {
                 if (!near(volcano, cx, cz)) continue;
-                if (walls.covers(cx << 4, cz << 4, (cx << 4) + 15, (cz << 4) + 15)) return false;
+                if (walls.covers(cx << 4, cz << 4, (cx << 4) + 15, (cz << 4) + 15)) return "a wall";
                 UndergroundRiver river = underground.at(cx << 4, cz << 4).orElse(null);
                 int[][] tops = river == null ? null : UndergroundFeature.tops(river, cx << 4, cz << 4);
                 if (tops == null) continue;
                 for (int i = 0; i < 256; i++) {
                     int c = volcano.index((cx << 4) + (i >> 4), (cz << 4) + (i & 15));
-                    if (c >= 0 && volcano.off[c] < CLEAR && tops[i >> 4][i & 15] > volcano.ground(c) - 9) return false;
+                    if (c >= 0 && volcano.off[c] < Volcano.CLEAR && tops[i >> 4][i & 15] > volcano.ground(c) - 9) return "a cave";
                 }
             }
         }
         List<WatercourseShape> shapes = planner.shapesTouching(volcano.x0, volcano.z0, x1, z1);
-        if (shapes.isEmpty()) return true;
+        if (shapes.isEmpty()) return null;
         boolean[] taken = new boolean[volcano.level.length];
         boolean any = false;
         for (int c = 0; c < taken.length; c++) {
             if (!volcano.touched(c)) continue;
             if (WatercourseFeature.classify(shapes, terrain, volcano.x0 + c / volcano.deep, volcano.z0 + c % volcano.deep).kind() == WatercourseFeature.Kind.NONE) continue;
-            if (volcano.off[c] < CLEAR || volcano.shaped(c)) return false;
+            if (volcano.off[c] < Volcano.CLEAR || volcano.shaped(c)) return "a river";
             taken[c] = any = true;
         }
         if (any) volcano.leave(taken);
-        return true;
+        return null;
     }
 
     /** Whether lava lies in or close to a chunk. */
@@ -254,7 +318,7 @@ final class VolcanoFalls {
         for (int dx = 0; dx < 16; dx += 5) {
             for (int dz = 0; dz < 16; dz += 5) {
                 int c = volcano.index((cx << 4) + dx, (cz << 4) + dz);
-                if (c >= 0 && volcano.off[c] < CLEAR + 4) return true;
+                if (c >= 0 && volcano.off[c] < Volcano.CLEAR + 4) return true;
             }
         }
         return false;

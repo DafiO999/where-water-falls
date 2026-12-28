@@ -39,7 +39,7 @@ final class VolcanoCarver {
     /** How far from lava nothing that burns may be: fire catches three blocks from it at most. */
     static final int FIREPROOF = 7;
     /** How far from lava snow and loose springs are taken away. */
-    private static final int SNOWLESS = 11;
+    private static final int SNOWLESS = 13;
     private static final int SPRINGLESS = 34;
 
     /** Which columns of a chunk waiting for its features were made ahead of time, one bit for each. */
@@ -245,7 +245,7 @@ final class VolcanoCarver {
                     from[i] = volcano.level[c] + 1;
                     restored += lava(level, chunk, volcano, c, pos);
                 } else if (volcano.off[c] < 1.5F) restored += hold(chunk, volcano, c, pos);
-                if (volcano.off[c] < SNOWLESS + 3 * WatercourseBanks.noise(volcano.seed + 40, x / 5.0, z / 5.0)) restored += thaw(chunk, volcano, c, pos);
+                if (volcano.off[c] < snowless(volcano, x, z)) restored += thaw(chunk, volcano, c, pos);
             }
             restored += WatercourseTrees.tidy(level, chunk, from);
             restored += fireproof(chunk, volcano, x0, z0);
@@ -286,6 +286,12 @@ final class VolcanoCarver {
         return closed;
     }
 
+    /** How far from lava snow is gone at a place: it thins out in patches instead of ending at a line. */
+    private static double snowless(Volcano volcano, int x, int z) {
+        double patch = 7 * WatercourseBanks.noise(volcano.seed + 40, x / 9.0, z / 9.0) + 5 * WatercourseBanks.noise(volcano.seed + 41, x / 2.7, z / 2.7);
+        return Math.max(5, SNOWLESS + patch);
+    }
+
     /** Takes snow and ice off warm ground: it would melt there, and ice would leave water. */
     private static int thaw(LevelChunk chunk, Volcano volcano, int c, BlockPos.MutableBlockPos pos) {
         int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX() & 15, pos.getZ() & 15);
@@ -293,7 +299,7 @@ final class VolcanoCarver {
         for (int y = top; y >= top - 3; y--) {
             BlockState now = chunk.getBlockState(pos.setY(y));
             if (now.is(Blocks.SNOW) || now.is(Blocks.POWDER_SNOW)) chunk.setBlockState(pos, AIR, Block.UPDATE_SKIP_ON_PLACE);
-            else if (now.is(Blocks.ICE)) chunk.setBlockState(pos, volcano.rock.at(pos.getX(), y, pos.getZ(), 1, 9), Block.UPDATE_SKIP_ON_PLACE);
+            else if (now.is(Blocks.ICE) || now.is(Blocks.SNOW_BLOCK)) chunk.setBlockState(pos, volcano.rock.at(pos.getX(), y, pos.getZ(), 1, 9), Block.UPDATE_SKIP_ON_PLACE);
             else continue;
             gone++;
         }

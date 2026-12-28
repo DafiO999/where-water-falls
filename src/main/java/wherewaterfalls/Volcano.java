@@ -27,6 +27,8 @@ final class Volcano {
     /** How far around lava nothing grows, and how far the ground is shaped. */
     static final int BARE = 13;
     private static final int SHAPED = 20;
+    /** How far any other water has to lie from the lava. */
+    static final int CLEAR = 14;
     private static final int HELD = 8;
     /** How far from the top the crater may lie, and how far from the crater a stream may get. */
     private static final int NEAR_TOP = 40;
@@ -37,6 +39,8 @@ final class Volcano {
     private static final int LEAST_DROP = 22;
     private static final int MAIN_DROP = 30;
     private static final int HIGHEST_FALL = 24;
+    /** How much ground may be heaped up beside a stream, in blocks, so that no dam stands out from the slope. */
+    private static final int HEAP = 170;
 
     private static final long EDGE_SALT = 1;
     private static final long WALL_SALT = 3;
@@ -98,6 +102,29 @@ final class Volcano {
     private final double cos;
     private final double sin;
 
+    /** Tells whether something else, water above all, has a column or lies close under it. */
+    interface Taken {
+        boolean at(int x, int z);
+
+        /** Whether something could be built close by. */
+        boolean built(int x, int z);
+    }
+
+    private final Taken taken;
+
+    /** Whether anything else lies within a distance of a place. */
+    private boolean taken(double px, double pz, double reach) {
+        if (taken.at((int) Math.floor(px), (int) Math.floor(pz))) return true;
+        for (double out = reach; out > 3; out -= 7) {
+            int around = (int) Math.max(8, out);
+            for (int k = 0; k < around; k++) {
+                double angle = 2 * Math.PI * k / around;
+                if (taken.at((int) Math.floor(px + out * Math.cos(angle)), (int) Math.floor(pz + out * Math.sin(angle)))) return true;
+            }
+        }
+        return false;
+    }
+
     /** Heights between the columns every search shares, for looking over wide land. */
     private record Rough(WatercourseTerrain terrain) {
         private static final int STEP = 8;
@@ -136,8 +163,9 @@ final class Volcano {
         int highest;
     }
 
-    Volcano(WatercourseTerrain terrain, int topX, int topZ, long seed) {
+    Volcano(WatercourseTerrain terrain, int topX, int topZ, long seed, Taken taken) {
         this.seed = seed;
+        this.taken = taken;
         sea = terrain.seaLevel() - 1;
         var random = new SplittableRandom(seed);
         var rough = new Rough(terrain);
@@ -199,8 +227,7 @@ final class Volcano {
 
     /** The best place for a crater of a size near a top: its middle, radius, turn and the lowest of its rim. Null where none fits. */
     private double[] crater(Rough land, int topX, int topZ, double radius) {
-        double[] best = null;
-        double most = Double.NEGATIVE_INFINITY;
+        List<double[]> found = new ArrayList<>();
         int turns = aspect < 1.1 ? 1 : 4;
         for (int dx = -NEAR_TOP; dx <= NEAR_TOP; dx += 8) {
             for (int dz = -NEAR_TOP; dz <= NEAR_TOP; dz += 8) {
@@ -222,13 +249,17 @@ final class Volcano {
                     double cut = Math.max(0, inside - low);
                     if (mean - low > 13 || cut > 17) continue;
                     double worth = low - 0.8 * (mean - low) - 0.7 * cut;
-                    if (worth <= most) continue;
-                    most = worth;
-                    best = new double[]{topX + dx, topZ + dz, radius, turn, low};
+                    found.add(new double[]{topX + dx, topZ + dz, radius, turn, low, worth});
                 }
             }
         }
-        return best;
+        // The first that nothing else is close to, but none far from the best.
+        found.sort((a, b) -> Double.compare(b[5], a[5]));
+        for (double[] place : found) {
+            if (place[5] < found.getFirst()[5] - 25) break;
+            if (!taken(place[0], place[1], radius * aspect + CLEAR) && !taken.built((int) place[0], (int) place[1])) return place;
+        }
+        return null;
     }
 
     /** How far out a place lies in the crater's lake, whose edge is at 1. */
@@ -256,9 +287,12 @@ final class Volcano {
             if (streams.size() == wanted) break;
             boolean apart = true;
             for (Stream other : streams) apart &= apart(way, other);
-            if (apart && settle(way, land, random.split())) streams.add(way);
+            for (int k = 10; k < way.count + 6 && apart; k += 6) apart = !taken(way.x[Math.min(k, way.count - 1)], way.z[Math.min(k, way.count - 1)], CLEAR + 4);
+            var steps = random.split();
+            if (apart && settle(way, land, steps) && !taken.built((int) way.poolX, (int) way.poolZ)
+                    && !taken.built((int) way.x[way.count / 2], (int) way.z[way.count / 2]) && !taken(way.poolX, way.poolZ, way.pool + CLEAR)) streams.add(way);
         }
-        if (streams.isEmpty()) return ways.isEmpty() ? "no way down" : "no steps";
+        if (streams.isEmpty()) return ways.isEmpty() ? "no way down" : "no free way down";
         return lake - streams.getFirst().end < MAIN_DROP ? "low" : null;
     }
 
@@ -313,6 +347,7 @@ final class Volcano {
                 double angle = heading + 0.13 * t;
                 double ahead = 0.4 * land.at(px + 4 * Math.cos(angle), pz + 4 * Math.sin(angle)) + 0.6 * land.at(px + 10 * Math.cos(angle), pz + 10 * Math.sin(angle));
                 double away = Math.IEEEremainder(angle - outward, 2 * Math.PI);
+                if (taken.at((int) Math.floor(px + 16 * Math.cos(angle)), (int) Math.floor(pz + 16 * Math.sin(angle)))) ahead += 25;
                 double cost = (k < 12 ? 0.3 : 1) * ahead + 0.35 * Math.abs(t - lean) + 0.9 * away * away;
                 if (cost >= least) continue;
                 least = cost;
@@ -392,8 +427,27 @@ final class Volcano {
             if (at - to > 14) continue;
             stream.pool = pool;
             stream.end = to;
-            return true;
+            double dam = 0;
+            for (int k = 0; k < 24; k++) {
+                double far = pool + (k % 2 == 0 ? 3.5 : 6.5);
+                dam += 0.25 * pool * Math.max(0, to - dip(far - pool - 1.5) - 1 - land.at(stream.poolX + far * Math.cos(k * Math.PI / 12), stream.poolZ + far * Math.sin(k * Math.PI / 12)));
+            }
+            for (int k = 6; k < count - 3; k += 2) {
+                double angle = Math.atan2(stream.z[k + 2] - stream.z[k - 2], stream.x[k + 2] - stream.x[k - 2]);
+                for (int side = -1; side <= 1; side += 2) {
+                    for (double out = 3.5; out < 8; out += 3) {
+                        double aside = side * (stream.half[k] + out);
+                        dam += 6 * Math.max(0, stream.level[k] - dip(out - 1.5) - 1 - land.at(stream.x[k] - aside * Math.sin(angle), stream.z[k] + aside * Math.cos(angle)));
+                    }
+                }
+            }
+            return dam < HEAP;
         }
+    }
+
+    /** How far ground that holds lava falls away at a distance from it. */
+    private static double dip(double past) {
+        return 0.85 * past + 0.17 * past * past;
     }
 
     // --- columns ---
@@ -615,7 +669,7 @@ final class Volcano {
                     if (away > SHAPED || wet(n)) continue;
                     double past = Math.max(0, away - 1.5);
                     if (away <= HELD) {
-                        double falls = (0.85 * past + 0.17 * past * past) * (1 + 0.45 * uneven[n]);
+                        double falls = dip(past) * (1 + 0.45 * uneven[n]);
                         low[n] = Math.max(low[n], at - (int) Math.floor(past == 0 ? 0 : 0.5 + falls));
                     }
                     double up;
@@ -661,7 +715,7 @@ final class Volcano {
                 } else if (ground(n) < level[c]) return "not held";
             }
         }
-        if (dam > 90 + 160 * streams.size()) return "heaped";
+        if (dam > 110 + 220 * streams.size()) return "heaped";
         return falling < 8 ? "still" : null;
     }
 
@@ -692,8 +746,8 @@ final class Volcano {
     }
 
     /** Gives its place up to something else. */
-    void give() {
-        fault = "taken";
+    void give(String to) {
+        fault = "taken by " + to;
     }
 
     /** Takes its rock off land that something else needs, but for what holds the lava. */

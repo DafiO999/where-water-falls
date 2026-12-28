@@ -71,8 +71,8 @@ final class VolcanoCommand {
             for (int which = 0; which < 3 + volcano.streams.size(); which++) reply(source, "  /tp @s " + volcano.view(which));
         }
         reply(source, found.size() + " volcanoes within " + radius + " blocks (" + millis + " ms)");
-        reply(source, String.format(Locale.ROOT, "Squares searched for volcanoes: %d, %d with a mountain, in %.0f ms; %d worked out in %.0f ms",
-                VolcanoFalls.SEARCHED.sum(), VolcanoFalls.FOUND.sum(), VolcanoFalls.NANOS.sum() / 1e6, VolcanoFalls.MADE.sum(), VolcanoFalls.MADE_NANOS.sum() / 1e6));
+        reply(source, String.format(Locale.ROOT, "Squares searched for volcanoes: %d, %d with a mountain, in %.0f ms; %d worked out in %.0f ms; none because %s",
+                VolcanoFalls.SEARCHED.sum(), VolcanoFalls.FOUND.sum(), VolcanoFalls.NANOS.sum() / 1e6, VolcanoFalls.MADE.sum(), VolcanoFalls.MADE_NANOS.sum() / 1e6, VolcanoFalls.FAULTS));
         return found.size();
     }
 
