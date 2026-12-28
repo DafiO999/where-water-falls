@@ -31,7 +31,7 @@ final class Lands {
             case SANDSTONE -> Setting.BADLANDS;
             case OASIS -> Setting.DESERT;
             case BASALT -> Setting.ROCKY;
-            case TEMPERATE, COASTAL, CAVERN, TRAVERTINE, HOT_SPRING -> Setting.MEADOWS;
+            case TEMPERATE, COASTAL, CAVERN, TRAVERTINE, HOT_SPRING, CHERRY -> Setting.MEADOWS;
         });
     }
 }

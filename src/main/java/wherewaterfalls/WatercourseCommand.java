@@ -128,6 +128,7 @@ final class WatercourseCommand {
                 .then(LostRivers.command())
                 .then(RiverForks.command())
                 .then(WeepingCommand.command())
+                .then(CoralCommand.command())
                 .then(SourceReport.command())
                 .then(FallenTrees.command())
                 .then(TreasureCommand.command())
@@ -175,6 +176,7 @@ final class WatercourseCommand {
                                 .executes(context -> themes(context.getSource(), integer(context, "radius")))))
                 .then(theme())
                 .then(HotSpringCommand.command())
+                .then(CherryCommand.command())
                 .then(Commands.literal("styles")
                         .executes(context -> styles(context.getSource(), 512))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(16, 2048))
@@ -1083,7 +1085,20 @@ final class WatercourseCommand {
             }
             return one != null;
         }).count();
+        long cherries = cells.parallelStream().filter(cell -> {
+            var one = ordered.cherries.of(cell);
+            for (var other : List.of(parallel, shared)) {
+                var two = other.cherries.of(cell);
+                boolean same = one.size() == two.size();
+                for (int i = 0; same && i < one.size(); i++) {
+                    same = CherryFalls.Brook.same(one.get(i), two.get(i)) && WatercourseRelief.same(ordered, one.get(i).now, other, two.get(i).now);
+                }
+                if (!same) differing.add("Cherry falls of cell " + cell.x() + ", " + cell.z() + " differ");
+            }
+            return !one.isEmpty();
+        }).count();
         for (String line : differing) source.sendFailure(Component.literal(line));
+        if (cherries > 0) reply(source, "Cherry falls compared: " + cherries);
         if (forks > 0) reply(source, "Forks compared: " + forks);
         if (lost > 0) reply(source, "Lost rivers compared: " + lost);
         int differences = differing.size();

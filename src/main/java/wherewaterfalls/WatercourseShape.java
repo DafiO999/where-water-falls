@@ -171,6 +171,10 @@ final class WatercourseShape {
     List<LongRivers.Lake> lakes = List.of();
     /** The keyhole falls whose pool this course runs out of, or null. */
     KeyholeFalls.Fall keyhole;
+    /** The stretches in cherry groves this brook was laid anew with, or null; see {@link #laid}. */
+    CherryFalls.Brook cherry;
+    /** How much less far its banks reach beside pools wider than any it had, so they end where they did; or null. */
+    private float[] tight;
 
     /**
      * A shaft in the middle of a course's last pool, down which its water falls into a cave.
@@ -975,7 +979,7 @@ final class WatercourseShape {
      *
      * @param from the first point that may be lowered
      */
-    private static int[] settle(float[] xs, float[] zs, WatercourseTerrain terrain, int from, double reach) {
+    static int[] settle(float[] xs, float[] zs, WatercourseTerrain terrain, int from, double reach) {
         int count = xs.length;
         int[] floor = new int[count];
         for (int i = 0; i < count; i++) floor[i] = terrain.floor((int) Math.floor(xs[i]), (int) Math.floor(zs[i]));
@@ -2044,7 +2048,7 @@ final class WatercourseShape {
         int left = outletSurface == Integer.MIN_VALUE ? count : count - 1 - index;
         if (course.source().type() == SourceType.OVERFLOW) left = Math.min(left, index);
         return NEAR_BANK + (bank - NEAR_BANK) * Math.clamp((left - END_WINDOW) / (double) END_WINDOW, 0.0, 1.0)
-                + BEYOND * Math.clamp((left - 2 * END_WINDOW) / (double) END_WINDOW, 0.0, 1.0);
+                + BEYOND * Math.clamp((left - 2 * END_WINDOW) / (double) END_WINDOW, 0.0, 1.0) - (tight == null ? 0 : tight[index]);
     }
 
     /** How far beyond the usual width the water reaches at a column nearest path point {@code index}. */
@@ -2181,6 +2185,71 @@ final class WatercourseShape {
             }
         }
         return null;
+    }
+
+    /** Whether a course would cross the lip of a step at one of its points more than once. */
+    static boolean crosses(Step step, float[] xs, float[] zs) {
+        return crossed(List.of(step), xs, zs) != null;
+    }
+
+    /** This brook with other pools and steps in some stretches, which begin and end at the levels it has there. */
+    WatercourseShape laid(List<CherryFalls.Lay> lays) {
+        int[] level = this.level.clone();
+        float[] half = this.half.clone();
+        int[] depth = this.depth.clone();
+        boolean[] slot = this.slot.clone();
+        WatercourseTheme[] theme = this.theme.clone();
+        float[][] shore = {this.shore[0].clone(), this.shore[1].clone()};
+        float[] lean = floor.lean();
+        List<Step> steps = new ArrayList<>(this.steps);
+        List<WatercourseReaches.Island> islands = new ArrayList<>(this.islands);
+        for (CherryFalls.Lay lay : lays) {
+            steps.removeIf(step -> step.index() > lay.from() && step.index() <= lay.to());
+            steps.addAll(lay.steps());
+            islands.removeIf(island -> {
+                int at = closest((int) Math.floor(island.x()), (int) Math.floor(island.z()));
+                return at >= lay.from() - 6 && at < lay.to() + 6;
+            });
+            for (int i = lay.from(); i < lay.to(); i++) {
+                int k = i - lay.from();
+                // Its ends are as wide as the brook they go over into.
+                float much = Math.min(1, (Math.min(k, lay.to() - 1 - i) + 0.5F) / 5);
+                level[i] = lay.level()[k];
+                half[i] += (lay.half()[k] - half[i]) * much;
+                for (int side = 0; side < 2; side++) shore[side][i] += (lay.shore()[side][k] - shore[side][i]) * much;
+                depth[i] = lay.depth()[k];
+                for (Step step : this.steps) {
+                    // The basin of a fall above and the lip of one below keep their room.
+                    int way = i - step.index();
+                    if (step.index() <= lay.from() && way < 4 + step.drop() / 2
+                            || step.index() > lay.to() && -way < 5 + step.recess() + step.radius()) {
+                        half[i] = Math.max(half[i], this.half[i]);
+                        depth[i] = Math.max(depth[i], this.depth[i]);
+                    }
+                }
+                slot[i] = false;
+                lean[i] = 0;
+                theme[i] = WatercourseTheme.CHERRY;
+            }
+        }
+        steps.sort(java.util.Comparator.comparingInt(Step::index));
+        var shape = new WatercourseShape(course, xs, zs, level, half, depth, steps, slot, theme, outletSurface, sink, shore, seed, source);
+        shape.floor = floor.with(level, depth, lean);
+        shape.islands = List.copyOf(islands);
+        // A slide in one of the stretches is gone with them.
+        if (slide != null && lays.stream().noneMatch(lay -> lay.from() < slide.to && slide.from < lay.to())) shape.slide = slide;
+        shape.ponds = ponds;
+        shape.hot = hot;
+        // Every chunk the new banks reach has to know of the brook from the old ones.
+        float[] tight = new float[count];
+        int reach = window - 3 + BEYOND;
+        for (CherryFalls.Lay lay : lays) {
+            for (int i = lay.from(); i < lay.to(); i++) {
+                tight[i] = (float) Math.max(0, half[i] + Math.max(shore[0][i], shore[1][i]) + RAGGED_SHORE + bankAt(i) - reach);
+            }
+        }
+        shape.tight = tight;
+        return shape;
     }
 
     /** The same path without bends around one of its points. */

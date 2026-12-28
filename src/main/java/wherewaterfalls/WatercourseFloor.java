@@ -23,6 +23,15 @@ final class WatercourseFloor {
     /** How sharply it bends there; see {@link WatercourseReaches#lean}. */
     private final float[] lean;
 
+    /** The same floor for a course some of whose stretches were laid anew. */
+    WatercourseFloor with(int[] level, int[] depth, float[] lean) {
+        return new WatercourseFloor(seed ^ SALT, 0, river, level, depth, lean);
+    }
+
+    float[] lean() {
+        return lean.clone();
+    }
+
     /** @param course a number of the course's own, so the channels of two courses wander differently */
     WatercourseFloor(long seed, long course, boolean river, int[] level, int[] depth, float[] lean) {
         this.seed = seed ^ SALT ^ course * 0x9E3779B97F4A7C15L;

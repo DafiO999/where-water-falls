@@ -34,6 +34,7 @@ The mod adds no new blocks. Everything is built from water and the rock, sand, s
 ## Features
 
 - **Many kinds of falls:** horseshoes, tiered falls, full circles, rings, spirals, twin falls, slides, punchbowls, keyhole falls, weeping walls and rare colossal falls.
+- **Falls of one place:** coral falls that drop into living lagoons on warm coasts, and still pools that step down through cherry groves.
 - **Rivers and lakes:** brooks, long rivers with lakes along the way, rivers that fork or vanish into the ground, highland seas, ponds and marshes.
 - **Underground:** rivers through halls and galleries, falls in caves, hot springs, geysers and lava falls.
 - **Shaped by the biome:** rock, banks, flowers and trees match the land, from jungle and desert to glacier and savanna.
@@ -58,6 +59,10 @@ The mod adds no new blocks. Everything is built from water and the rock, sand, s
   <tr>
     <td width="50%"><img src="images/screenshots/punchbowl.jpg" alt="A narrow waterfall dropping into a round pool between rocks"><br><sub>Punchbowl</sub></td>
     <td width="50%"><img src="images/screenshots/weeping-wall.jpg" alt="Many thin threads of water running down a pale, mossy wall"><br><sub>Weeping wall</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/screenshots/coral-falls.jpg" alt="A waterfall between pale rocks, dropping into a turquoise lagoon full of coral"><br><sub>Coral falls on a warm coast</sub></td>
+    <td width="50%"><img src="images/screenshots/cherry-grove-falls.jpg" alt="A still, clear pool between cherry trees, with petals on the grass"><br><sub>Pools in a cherry grove</sub></td>
   </tr>
 </table>
 

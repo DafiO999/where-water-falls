@@ -249,6 +249,7 @@ record WatercourseFeature() implements Feature {
         try (Era.Work ignored = Era.make(level.getLevel(), level.getChunk(origin))) {
             boolean carved = carve(level, origin);
             carved |= WeepingWallCarver.place(level, ChunkPos.containing(origin));
+            carved |= CoralCarver.place(level, ChunkPos.containing(origin));
             (carved ? WatercoursePlanner.Stats.CARVED : WatercoursePlanner.Stats.CHUNKS).add(System.nanoTime() - start);
             return carved;
         }
@@ -966,7 +967,8 @@ record WatercourseFeature() implements Feature {
             return Column.bank(bank.level(), off, 1, bank.foot(), bank.foot(), spot.sheer(), theme, course)
                     .between(bank.foot(), Math.max(bank.foot(), bank.high()));
         }
-        if (inside <= 0 && !best.sinkAt(x, z) && WatercourseRims.shore(best, index, x, z, terrain.seed())) {
+        if (inside <= 0 && !best.sinkAt(x, z) && (WatercourseRims.shore(best, index, x, z, terrain.seed())
+                || best.cherry != null && best.cherry.shelf(index, x, z, inside))) {
             return Column.rim(water, 0, theme, course);
         }
         if (inside <= 0) {

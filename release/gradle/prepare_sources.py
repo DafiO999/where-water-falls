@@ -144,6 +144,9 @@ def adapt(source, game, loader):
                                 "return (amount >= 8 ? Fluids.WATER.getSource() : Fluids.WATER.getFlowing(amount))"
                                 ".createLegacyBlock();")
         source = re.sub(r"Fluids\.FLOWING_WATER\.getFlowing\(([0-7]), false\)", r"Fluids.WATER.getFlowing(\1)", source)
+        # Asked whether water runs, 26.4 has to be asked for a source too, or still water counts as running.
+        source = source.replace("return fluid(level, pos).is(Fluids.FLOWING_WATER);",
+                                "return fluid(level, pos).is(Fluids.WATER) && !fluid(level, pos).isSource();")
         source = source.replace("Fluids.FLOWING_WATER", "Fluids.WATER")
         # The same for lava.
         source = re.sub(r"Fluids\.FLOWING_LAVA\.getFlowing\(\w+, true\)", "Fluids.LAVA.getFlowing(8)", source)
@@ -155,6 +158,10 @@ def adapt(source, game, loader):
         source = source.replace("context.chunkGenerator().getBaseHeight(", "context.chunkGenerator().getFirstFreeHeight(")
         source = source.replace("context.biomeResolver()", "context.noiseBiomeResolver()")
         source = source.replace("context.getLevel()", "context.level()")
+        # Every block has a biome of its own now, and is asked for by its own position.
+        source = source.replace("chunk.fillBiomesFromNoise((x, y, z) ->", "chunk.fillBiomes((x, y, z) ->")
+        source = source.replace("paint.at(x << 2, y << 2, z << 2)", "paint.at(x, y, z)")
+        source = source.replace("chunk.getNoiseBiome(x, y, z)", "chunk.getBiome(x, y, z)")
         # 26.4 scales noise up in more ways; only the even one never goes beyond the points it lies between.
         source = source.replace("densityfunction.op.InterpolatedFunction;", "densityfunction.op.upscale.UpscaleFunction;")
         source = source.replace("case InterpolatedFunction ignored ->",
@@ -196,6 +203,9 @@ def adapt(source, game, loader):
         source = re.sub(r"context\.biomeResolver\(\)\.getNoiseBiome\(QuartPos\.fromBlock\((\w+)\.getX\(\)\),"
                         r"\s*QuartPos\.fromBlock\(\1\.getY\(\)\),\s*QuartPos\.fromBlock\(\1\.getZ\(\)\)\)",
                         r"LegacyBiome.at(context, \1)", source)
+        source = re.sub(r"chunk\.fillBiomesFromNoise\(\(x, y, z\) -> (\{.*?\n        \})\);",
+                        r"chunk.fillBiomesFromNoise((x, y, z, sampler) -> \1, level.getChunkSource().randomState().sampler());",
+                        source, flags=re.S)
         source = source.replace("context.isValidBiome(stub)", "context.validBiome().test(LegacyBiome.at(context, head))")
         source = source.replace("BlockTags.SAPLINGS", "net.minecraft.tags.TagKey.create("
                                 "net.minecraft.core.registries.Registries.BLOCK, "
