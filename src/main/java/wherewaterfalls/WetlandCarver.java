@@ -146,10 +146,16 @@ final class WetlandCarver {
         return (int) ((WatercoursePlanner.mix(seed, x, z) >>> 1) % most);
     }
 
+    /** Whether a column lies so near a step that no tree may take root in it. */
+    private static boolean firm(WetlandSteps steps, int c) {
+        double reach = steps.kind == Kind.MANGROVE ? 7.5 : steps.level[c] > steps.sea ? 4.5 : 3;
+        return steps.lip[c] < reach + 1.5 * steps.patches(GROUND_SALT + 6, c, 4);
+    }
+
     /** The floor of a pool: mud, with firmer ground by the edges, where no tree takes root and shuts them. */
     private static BlockState floor(WetlandSteps steps, int c) {
         double patch = steps.patches(GROUND_SALT, c, 7);
-        if (steps.lip[c] < 4.5 && steps.level[c] > steps.sea || steps.lip[c] < 3) return Blocks.PACKED_MUD.defaultBlockState();
+        if (firm(steps, c)) return Blocks.PACKED_MUD.defaultBlockState();
         if (steps.kind == Kind.MANGROVE) return (patch > 0.5 ? Blocks.CLAY : Blocks.MUD).defaultBlockState();
         return (patch > 0.5 ? Blocks.CLAY : patch > -0.25 ? Blocks.MUD : Blocks.DIRT).defaultBlockState();
     }
@@ -177,6 +183,9 @@ final class WetlandCarver {
         double moss = steps.patches(GROUND_SALT + 4, c, 5);
         double off = steps.off[c];
         boolean mangrove = steps.kind == Kind.MANGROVE;
+        if (mangrove && (steps.bank[c] || off < 4) && firm(steps, c) && moss < 0.36) {
+            return patch > 0.3 && y - foot >= 1 ? WET_ROOTS.setValue(BlockStateProperties.WATERLOGGED, false) : Blocks.PACKED_MUD.defaultBlockState();
+        }
         if (steps.bank[c]) {
             if (moss > 0.36) return Blocks.MOSS_BLOCK.defaultBlockState();
             if (steps.lip[c] < 2.5 && patch > 0.05) return Blocks.MUDDY_MANGROVE_ROOTS.defaultBlockState();
@@ -407,8 +416,30 @@ final class WetlandCarver {
                 }
             }
             restored += WatercourseTrees.tidy(level, chunk, from);
+            clearing(chunk, steps, x0, z0);
         }
         return restored;
+    }
+
+    /** Takes away the leaves and vines that hang down right over a step, so that it is seen from some way off. */
+    private static void clearing(LevelChunk chunk, WetlandSteps steps, int x0, int z0) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 256; i++) {
+            int c = steps.index(x0 + (i >> 4), z0 + (i & 15));
+            if (c < 0 || !(steps.lip[c] < 5.5) || !steps.wet(c) && steps.off[c] > 2) continue;
+            int from = steps.wet(c) ? steps.level[c] : steps.ground(c);
+            // Higher over the step than some way from it, like the inside of an arch.
+            int to = from + (int) Math.round(7.5 - 0.6 * steps.lip[c] + steps.patches(PLANT_SALT + 9, c, 5));
+            pos.set(x0 + (i >> 4), 0, z0 + (i & 15));
+            for (int y = from + 1; y <= to; y++) {
+                BlockState now = chunk.getBlockState(pos.setY(y));
+                boolean over = steps.wet(c) && steps.beyond(c, y);
+                if (!(now.is(BlockTags.LEAVES) || now.is(Blocks.MANGROVE_PROPAGULE) && now.getValue(BlockStateProperties.HANGING)
+                        || now.is(Blocks.VINE) && over)) continue;
+                boolean soaked = !now.getFluidState().isEmpty();
+                chunk.setBlockState(pos, soaked && y <= steps.level[c] ? WATER : AIR, Block.UPDATE_SKIP_ON_PLACE);
+            }
+        }
     }
 
     private static int firm(LevelChunk chunk, WetlandSteps steps, int c, BlockPos.MutableBlockPos pos) {

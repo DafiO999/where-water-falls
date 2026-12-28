@@ -131,6 +131,7 @@ final class WetlandSteps {
         for (int c = 0; c < level.length; c++) {
             if (natural[c] < sea && (changed(c) || off[c] < 3) && !water(land, c)) return "hollow";
         }
+        if (strays(land)) return "elsewhere";
         bounds();
         landing();
         WetlandGrowth.grow(this, random.split());
@@ -181,6 +182,18 @@ final class WetlandSteps {
         return land.sea(x0 + c / WIDE, z0 + c % WIDE) || natural[c] == sea - 1;
     }
 
+    /** Whether more than a little of its water lies outside the swamp, where water has another color. */
+    private boolean strays(Land land) {
+        int seen = 0;
+        int out = 0;
+        for (int c = 0; c < level.length; c++) {
+            if (!wet(c) || (x(c) & 3) != 0 || (z(c) & 3) != 0) continue;
+            seen++;
+            if (WetlandFalls.kind(land.terrain.biome(x(c), sea, z(c))) != kind) out++;
+        }
+        return out > 0.05 * seen;
+    }
+
     // --- the way up ---
 
     /** The way from the standing water up to where the water comes from. */
@@ -201,13 +214,12 @@ final class WetlandSteps {
         int wanted = 34 + random.nextInt(LONGEST - 34);
         long bend = random.nextLong();
         double top = 0;
-        int away = 0;
         for (int k = 0; k < wanted; k++) {
             double here = smooth(x, z);
             if (k > 10 && here < top - 0.8 || here > sea + 10) break;
             top = Math.max(top, here);
-            away = WetlandFalls.kind(land.terrain.biome((int) Math.floor(x), sea, (int) Math.floor(z))) == null ? away + 1 : 0;
-            if (away > 5) break;
+            // It ends some way before the edge of the swamp, where the water takes another color.
+            if (WetlandFalls.kind(land.terrain.biome((int) Math.floor(x + 5 * Math.cos(heading)), sea, (int) Math.floor(z + 5 * Math.sin(heading)))) == null) break;
             way.x[k] = x;
             way.z[k] = z;
             way.ground[k] = here;
@@ -572,6 +584,15 @@ final class WetlandSteps {
     }
 
     // --- the edges between them ---
+
+    /** Whether a height over a pool is above all ground beside it, where vines hang from trees and not from a bank. */
+    boolean beyond(int c, int y) {
+        for (int[] side : CoralFalls.SIDES) {
+            int n = beside(c, side);
+            if (n >= 0 && y <= Math.max(ground(n), level[n])) return false;
+        }
+        return true;
+    }
 
     /** Whether the water of a column is what runs over an edge beside it. */
     boolean feeds(int c) {
