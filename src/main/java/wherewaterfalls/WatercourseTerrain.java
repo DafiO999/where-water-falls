@@ -59,10 +59,10 @@ final class WatercourseTerrain {
         private static final Map<ServerLevel, Heights> READ = Collections.synchronizedMap(new WeakHashMap<>());
 
         static World of(ServerLevel level) {
-            return of(level, Era.of(level).settings);
+            return of(level, Era.of(level));
         }
 
-        static World of(ServerLevel level, Settings settings) {
+        static World of(ServerLevel level, Era era) {
             var source = level.getChunkSource();
             java.util.List<Holder<StructureSet>> settlements = new java.util.ArrayList<>();
             if (level.structureManager().shouldGenerateStructures()) {
@@ -73,8 +73,8 @@ final class WatercourseTerrain {
             return new World(source.getGenerator(), source.randomState(),
                     LevelHeightAccessor.create(level.getMinY(), level.getHeight()), source.getGeneratorState(),
                     java.util.List.copyOf(settlements), level.getSeed(), source.getGenerator().getSeaLevel(),
-                    StreamsCompat.shared(level), READ.computeIfAbsent(level, key -> new Heights(source.getGenerator(), source.randomState())),
-                    settings);
+                    era.shared, READ.computeIfAbsent(level, key -> new Heights(source.getGenerator(), source.randomState())),
+                    era.settings);
         }
     }
 

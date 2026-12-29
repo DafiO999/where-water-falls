@@ -9,6 +9,7 @@ import wherewaterfalls.settings.SettingsFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -22,7 +23,7 @@ import java.util.function.Predicate;
  *
  * <p>Land that is there stays as it is when the settings change, but some of the work on it is still to come: a chunk is
  * finished only once those around it are there. So all the settings any land was made with are kept, by number, and
- * each chunk is finished with its own. See {@link Era}.
+ * each chunk is finished with its own. See {@link Era}. The same goes for whether another mod draws the rivers of a land.
  */
 final class WorldSettings {
     /** What a world and the default file hold: everything but what each player chooses for themself. */
@@ -49,37 +50,52 @@ final class WorldSettings {
     /** What was chosen for the world that is about to be created, or null. */
     private static volatile Settings chosen;
 
+    /** The settings a land was made with, and whether its rivers are those of another mod. See {@link StreamsCompat}. */
+    private record Land(Settings settings, boolean shared) {
+        boolean same(Settings other, boolean shared) {
+            return this.shared == shared && settings.sameLand(other);
+        }
+    }
+
+    private final Path data;
     private final Path folder;
     private final boolean dedicated;
-    private final List<Settings> lands = new ArrayList<>();
+    private final List<Land> lands = new ArrayList<>();
     private volatile Settings now;
     private volatile int land;
     /** Whether any land was made with the present ones. */
     private volatile boolean used;
 
     private WorldSettings(MinecraftServer server) {
-        Path data = server.getWorldPath(LevelResource.ROOT).resolve("data");
+        data = server.getWorldPath(LevelResource.ROOT).resolve("data");
         folder = data.resolve(WhereWaterFalls.MOD_ID);
         dedicated = server.isDedicatedServer();
         // Asked first of all, as the mod leaves this file in every world it has planned.
         boolean known = Files.isRegularFile(data.resolve(StreamsCompat.FILE));
+        int count = 0;
+        while (Files.exists(file(count))) count++;
+        boolean[] shared = StreamsCompat.read(data, Math.max(1, count));
+        // One that can't be told is taken to be as the game is now.
+        if (shared == null) Arrays.fill(shared = new boolean[Math.max(1, count)], StreamsCompat.here());
         Path own = own();
         Settings before = SettingsFile.read(own, WORLD_ABOUT, WORLD);
-        for (int i = 0; Files.exists(file(i)); i++) {
+        for (int i = 0; i < count; i++) {
             Settings one = SettingsFile.read(file(i), LAND_ABOUT, LAND);
             // The numbers of the others must stay as they are.
             if (one == null) SettingsFile.write(file(i), LAND_ABOUT, one = Settings.STANDARD, LAND);
-            lands.add(one);
+            lands.add(new Land(one, shared[i]));
         }
         // Land from before there were settings is as the mod makes it by itself.
-        if (known && lands.isEmpty()) keep(Settings.STANDARD);
+        if (known && lands.isEmpty()) keep(new Land(Settings.STANDARD, shared[0]));
         // Where a file got lost, the world goes on with what it had last.
-        Settings last = before != null ? before : known ? lands.getLast() : null;
+        Settings last = before != null ? before : known ? lands.getLast().settings : null;
         Settings wanted = dedicated ? standardOr(last) : last != null ? last : chosen != null ? chosen : standard();
         chosen = null;
         now = wanted;
         used = true;
         settle(wanted);
+        // The file may have got lost.
+        if (!known) remember();
         SettingsFile.write(own, WORLD_ABOUT, wanted, WORLD);
     }
 
@@ -134,13 +150,18 @@ final class WorldSettings {
 
     /** The settings land with a number was made with. */
     synchronized Settings land(int number) {
-        return number >= 0 && number < lands.size() ? lands.get(number) : now;
+        return number >= 0 && number < lands.size() ? lands.get(number).settings : now;
+    }
+
+    /** Whether another mod draws the rivers of the land with a number. */
+    synchronized boolean shared(int number) {
+        return number >= 0 && number < lands.size() ? lands.get(number).shared : StreamsCompat.here();
     }
 
     /** Notes that land is made with some settings, so they have to be kept. False where they have been replaced already. */
     synchronized boolean use(int number, Settings settings) {
-        if (number != land) return number < lands.size() && lands.get(number).sameLand(settings);
-        if (!lands.get(number).sameLand(settings)) return false;
+        if (number != land) return number < lands.size() && lands.get(number).settings.sameLand(settings);
+        if (!lands.get(number).settings.sameLand(settings)) return false;
         used = true;
         return true;
     }
@@ -171,8 +192,9 @@ final class WorldSettings {
 
     /** Finds the number of the settings land is made with from now on, or gives them one. */
     private void settle(Settings settings) {
+        boolean shared = StreamsCompat.here();
         for (int i = 0; i < lands.size(); i++) {
-            if (!lands.get(i).sameLand(settings)) continue;
+            if (!lands.get(i).same(settings, shared)) continue;
             // Going back to earlier settings goes on with the land made with those.
             land = i;
             used = true;
@@ -181,12 +203,20 @@ final class WorldSettings {
         if (!used && land == lands.size() - 1) lands.remove(land);
         land = lands.size();
         used = false;
-        keep(settings);
+        keep(new Land(settings, shared));
     }
 
-    private void keep(Settings settings) {
-        lands.add(settings);
-        SettingsFile.write(file(lands.size() - 1), LAND_ABOUT, settings, LAND);
+    private void keep(Land land) {
+        lands.add(land);
+        SettingsFile.write(file(lands.size() - 1), LAND_ABOUT, land.settings, LAND);
+        remember();
+    }
+
+    /** Notes which lands have rivers of another mod. */
+    private void remember() {
+        boolean[] shared = new boolean[lands.size()];
+        for (int i = 0; i < shared.length; i++) shared[i] = lands.get(i).shared;
+        StreamsCompat.write(data, shared);
     }
 
     private Path file(int number) {

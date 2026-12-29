@@ -73,12 +73,12 @@ final class WetlandFalls {
 
     /** Makes the shared ones of an era. */
     static WetlandFalls shared(ServerLevel level, Era era) {
-        return new WetlandFalls(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons(), era));
+        return new WetlandFalls(WatercourseTerrain.World.of(level, era), others(era.rivers(), era.caves(), era.walls(), era.lagoons(), era));
     }
 
     /** The same with nothing planned yet, for checking that places don't depend on what was planned first. */
     static WetlandFalls detached(ServerLevel level) {
-        return new WetlandFalls(WatercourseTerrain.World.of(level, Era.of(level).settings), others(WatercoursePlanner.detached(level),
+        return new WetlandFalls(WatercourseTerrain.World.of(level, Era.of(level)), others(WatercoursePlanner.detached(level),
                 UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level), Era.of(level)));
     }
 

@@ -195,7 +195,7 @@ final class SharedLand {
             }
             active++;
             if (!complete(level, square)) continue;
-            Era era = Era.of(level, chunk(level, square.seen.iterator().next()));
+            Era era = era(level, square);
             WatercoursePlanner planner = era.rivers();
             UndergroundPlanner caverns = era.caves();
             WeepingWalls walls = era.walls();
@@ -224,6 +224,17 @@ final class SharedLand {
             all.remove();
             return;
         }
+    }
+
+    /** The era a square is read in: where lands with and without rivers of another mod meet, that of the former. */
+    private static Era era(ServerLevel level, Square square) {
+        Era first = null;
+        for (long key : square.seen) {
+            Era era = Era.of(level, chunk(level, key));
+            if (era.shared) return era;
+            if (first == null) first = era;
+        }
+        return first;
     }
 
     /**

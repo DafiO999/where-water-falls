@@ -67,12 +67,12 @@ final class SulfurSprings {
 
     /** Makes the shared ones of an era. */
     static SulfurSprings shared(ServerLevel level, Era era) {
-        return new SulfurSprings(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons(), era));
+        return new SulfurSprings(WatercourseTerrain.World.of(level, era), others(era.rivers(), era.caves(), era.walls(), era.lagoons(), era));
     }
 
     /** The same with nothing planned yet, for checking that springs don't depend on what was planned first. */
     static SulfurSprings detached(ServerLevel level) {
-        return new SulfurSprings(WatercourseTerrain.World.of(level, Era.of(level).settings), others(WatercoursePlanner.detached(level),
+        return new SulfurSprings(WatercourseTerrain.World.of(level, Era.of(level)), others(WatercoursePlanner.detached(level),
                 UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level), Era.of(level)));
     }
 

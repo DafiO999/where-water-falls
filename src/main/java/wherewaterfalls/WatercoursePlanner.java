@@ -459,7 +459,7 @@ final class WatercoursePlanner {
 
     private WatercoursePlanner(ServerLevel level, Era era) {
         this.era = era;
-        world = WatercourseTerrain.World.of(level, era.settings);
+        world = WatercourseTerrain.World.of(level, era);
         caves = UndergroundPlanner.dry(level, era);
         place = new java.lang.ref.WeakReference<>(level);
     }

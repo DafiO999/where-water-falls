@@ -109,7 +109,7 @@ final class UndergroundPlanner {
 
     private UndergroundPlanner(ServerLevel level, Era era, WatercoursePlanner courses) {
         this.era = era;
-        world = WatercourseTerrain.World.of(level, era.settings);
+        world = WatercourseTerrain.World.of(level, era);
         surface = new Surface(courses);
         if (level.structureManager().shouldGenerateStructures()) {
             var sets = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);

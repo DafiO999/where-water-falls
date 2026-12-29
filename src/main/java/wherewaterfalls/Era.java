@@ -35,6 +35,8 @@ final class Era {
 
     final int number;
     final Settings settings;
+    /** Whether another mod draws the rivers of its land. */
+    final boolean shared;
     private final WeakReference<ServerLevel> level;
     /** Whether any land was made in it since the game started. */
     private volatile boolean used;
@@ -49,10 +51,11 @@ final class Era {
     private volatile DryRivers dry;
     private volatile MushroomFalls mushrooms;
 
-    private Era(ServerLevel level, int number, Settings settings) {
+    private Era(ServerLevel level, int number, Settings settings, boolean shared) {
         this.level = new WeakReference<>(level);
         this.number = number;
         this.settings = settings;
+        this.shared = shared;
     }
 
     static void register() {}
@@ -179,7 +182,7 @@ final class Era {
             if (now != null && now.number == number && now.settings.sameLand(settings)) return now;
             if (now != null) eras.past.put(now.number, new SoftReference<>(now));
             Era back = eras.past.containsKey(number) ? eras.past.get(number).get() : null;
-            return eras.now = back != null && back.settings.sameLand(settings) ? back : new Era(level, number, settings);
+            return eras.now = back != null && back.settings.sameLand(settings) ? back : new Era(level, number, settings, world.shared(number));
         }
     }
 
@@ -195,7 +198,8 @@ final class Era {
         synchronized (eras) {
             Era known = eras.past.containsKey(number) ? eras.past.get(number).get() : null;
             if (known == null) {
-                known = new Era(level, number, WorldSettings.of(level.getServer()).land(number));
+                WorldSettings world = WorldSettings.of(level.getServer());
+                known = new Era(level, number, world.land(number), world.shared(number));
                 eras.past.put(number, new SoftReference<>(known));
             }
             return known;

@@ -84,7 +84,7 @@ final class WeepingWalls {
     private final WatercoursePlanner.Lru<Optional<Wall>> squares = new WatercoursePlanner.Lru<>(1024);
 
     private WeepingWalls(ServerLevel level, Era era, WatercoursePlanner planner, UndergroundPlanner underground) {
-        world = WatercourseTerrain.World.of(level, era.settings);
+        world = WatercourseTerrain.World.of(level, era);
         this.planner = planner;
         this.underground = underground;
     }
