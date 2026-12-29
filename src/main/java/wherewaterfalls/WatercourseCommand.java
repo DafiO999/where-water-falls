@@ -135,6 +135,7 @@ final class WatercourseCommand {
                 .then(WetlandCommand.command())
                 .then(PaleCommand.command())
                 .then(DryCommand.command())
+                .then(MushroomCommand.command())
                 .then(SourceReport.command())
                 .then(FallenTrees.command())
                 .then(TreasureCommand.command())

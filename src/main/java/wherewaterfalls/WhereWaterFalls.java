@@ -29,6 +29,7 @@ final class WhereWaterFalls {
         WetlandCarver.register();
         PaleCarver.register();
         DryCarver.register();
+        MushroomCarver.register();
         SharedLand.register();
         WaterfallEffects.register();
         UndergroundLife.register();

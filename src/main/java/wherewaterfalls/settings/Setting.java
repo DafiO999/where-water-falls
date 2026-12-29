@@ -43,6 +43,8 @@ public enum Setting {
     PALE_COMMON(Subject.PALE, 100),
     DRY(Subject.DRY),
     DRY_COMMON(Subject.DRY, 100),
+    MUSHROOM(Subject.MUSHROOM),
+    MUSHROOM_COMMON(Subject.MUSHROOM, 100),
 
     RIVERS(Subject.RIVERS),
     RIVERS_COMMON(Subject.RIVERS, 160),

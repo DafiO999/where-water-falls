@@ -31,6 +31,7 @@ public enum Preset {
             Subject.CHERRY, Subject.WETLAND);
             Subject.CHERRY, Subject.PALE);
             Subject.CHERRY, Subject.DRY);
+            Subject.CHERRY, Subject.MUSHROOM);
 
     public Settings settings() {
         Settings settings = Settings.STANDARD;
