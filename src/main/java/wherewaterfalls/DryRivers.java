@@ -71,20 +71,20 @@ final class DryRivers {
 
     /** Makes the shared ones of an era. */
     static DryRivers shared(ServerLevel level, Era era) {
-        return new DryRivers(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons()));
+        return new DryRivers(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons(), era));
     }
 
     /** The same with nothing planned yet, for checking that they don't depend on what was planned first. */
     static DryRivers detached(ServerLevel level) {
         return new DryRivers(WatercourseTerrain.World.of(level, Era.of(level).settings), others(WatercoursePlanner.detached(level),
-                UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level)));
+                UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level), Era.of(level)));
     }
 
-    private static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons) {
+    private static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era) {
         return new Others() {
             @Override
             public boolean clear(WatercourseTerrain terrain, DryRiver river) {
-                return DryRivers.clear(planner, underground, walls, lagoons, terrain, river);
+                return DryRivers.clear(planner, underground, walls, lagoons, era, terrain, river);
             }
 
             @Override
@@ -251,10 +251,11 @@ final class DryRivers {
     // --- other water ---
 
     /** Whether no water of the mod, above ground or below it, comes near a dry river. */
-    private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons,
+    private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era,
                                  WatercourseTerrain terrain, DryRiver river) {
         int x1 = river.x0 + river.wide - 1;
         int z1 = river.z0 + river.deep - 1;
+        if (era.taken(Era.Rank.DRY, river.x0 - CLEAR, river.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR)) return false;
         if (walls.covers(river.x0, river.z0, x1, z1) || !lagoons.touching(river.x0, river.z0, x1, z1).isEmpty()) return false;
         List<WatercourseShape> shapes = planner.shapesTouching(river.x0 - CLEAR, river.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR);
         if (!shapes.isEmpty()) {

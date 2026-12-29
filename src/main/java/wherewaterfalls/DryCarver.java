@@ -386,7 +386,8 @@ final class DryCarver {
                     int c = river.index(x, z);
                     if (c >= 0 && river.puddle[c] == y) continue;
                     if (shapes == null) {
-                        if (era.walls().covers(x0, z0, x0 + 15, z0 + 15) || !era.lagoons().touching(x0, z0, x0 + 15, z0 + 15).isEmpty()) return;
+                        if (era.walls().covers(x0, z0, x0 + 15, z0 + 15) || !era.lagoons().touching(x0, z0, x0 + 15, z0 + 15).isEmpty()
+                                || era.owned(Era.Rank.DRY, x0, z0, x0 + 15, z0 + 15)) return;
                         shapes = era.rivers().shapesTouching(x0 - 1, z0 - 1, x0 + 16, z0 + 16);
                         terrain = new WatercourseTerrain(WatercourseTerrain.World.of(level, era.settings));
                     }

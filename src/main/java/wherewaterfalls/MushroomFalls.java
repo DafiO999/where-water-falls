@@ -70,20 +70,20 @@ final class MushroomFalls {
 
     /** Makes the shared ones of an era. */
     static MushroomFalls shared(ServerLevel level, Era era) {
-        return new MushroomFalls(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons()));
+        return new MushroomFalls(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons(), era));
     }
 
     /** The same with nothing planned yet, for checking that places don't depend on what was planned first. */
     static MushroomFalls detached(ServerLevel level) {
         return new MushroomFalls(WatercourseTerrain.World.of(level, Era.of(level).settings), others(WatercoursePlanner.detached(level),
-                UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level)));
+                UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level), Era.of(level)));
     }
 
-    private static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons) {
+    private static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era) {
         return new Others() {
             @Override
             public boolean clear(WatercourseTerrain terrain, MushroomBrook brook) {
-                return MushroomFalls.clear(planner, underground, walls, lagoons, terrain, brook);
+                return MushroomFalls.clear(planner, underground, walls, lagoons, era, terrain, brook);
             }
 
             @Override
@@ -249,10 +249,11 @@ final class MushroomFalls {
     }
 
     /** Whether no other water of the mod, above ground or below it, comes near a place. */
-    private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons,
+    private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era,
                                  WatercourseTerrain terrain, MushroomBrook brook) {
         int x1 = brook.x0 + brook.wide - 1;
         int z1 = brook.z0 + brook.deep - 1;
+        if (era.taken(Era.Rank.MUSHROOM, brook.x0 - CLEAR, brook.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR)) return false;
         if (walls.covers(brook.x0, brook.z0, x1, z1) || !lagoons.touching(brook.x0, brook.z0, x1, z1).isEmpty()) return false;
         List<WatercourseShape> shapes = planner.shapesTouching(brook.x0 - CLEAR, brook.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR);
         if (!shapes.isEmpty()) {

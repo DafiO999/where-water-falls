@@ -432,7 +432,7 @@ final class WeepingWallCarver {
             if (next.getFluidState().isSource()) return false;
             if (WatercourseFeature.holds(next)) closed++;
         }
-        if (closed != 3) return false;
+        if (closed != 3 || Era.of(level).owned(null, pos.getX(), pos.getZ(), pos.getX(), pos.getZ())) return false;
         var planner = WatercoursePlanner.of(level);
         var shapes = planner.shapesTouching(pos.getX(), pos.getZ(), pos.getX(), pos.getZ());
         if (shapes.isEmpty()) return true;

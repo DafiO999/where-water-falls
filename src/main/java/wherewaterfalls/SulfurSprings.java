@@ -67,17 +67,17 @@ final class SulfurSprings {
 
     /** Makes the shared ones of an era. */
     static SulfurSprings shared(ServerLevel level, Era era) {
-        return new SulfurSprings(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons()));
+        return new SulfurSprings(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons(), era));
     }
 
     /** The same with nothing planned yet, for checking that springs don't depend on what was planned first. */
     static SulfurSprings detached(ServerLevel level) {
         return new SulfurSprings(WatercourseTerrain.World.of(level, Era.of(level).settings), others(WatercoursePlanner.detached(level),
-                UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level)));
+                UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level), Era.of(level)));
     }
 
-    private static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons) {
-        return (terrain, spring) -> clear(planner, underground, walls, lagoons, terrain, spring);
+    private static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era) {
+        return (terrain, spring) -> clear(planner, underground, walls, lagoons, era, terrain, spring);
     }
 
     /** The springs that reach into a block area. Each lies wholly inside its square. */
@@ -220,10 +220,11 @@ final class SulfurSprings {
     // --- other water ---
 
     /** Whether no other water of the mod, above ground or below it, comes near a spring. */
-    private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, WatercourseTerrain terrain,
+    private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era, WatercourseTerrain terrain,
                                  SulfurSpring spring) {
         int x1 = spring.x0 + spring.wide - 1;
         int z1 = spring.z0 + spring.deep - 1;
+        if (era.taken(Era.Rank.SULFUR, spring.x0 - CLEAR, spring.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR)) return false;
         if (walls.covers(spring.x0, spring.z0, x1, z1) || !lagoons.touching(spring.x0, spring.z0, x1, z1).isEmpty()) return false;
         List<WatercourseShape> shapes = planner.shapesTouching(spring.x0 - CLEAR, spring.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR);
         if (!shapes.isEmpty()) {

@@ -73,17 +73,17 @@ final class WetlandFalls {
 
     /** Makes the shared ones of an era. */
     static WetlandFalls shared(ServerLevel level, Era era) {
-        return new WetlandFalls(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons()));
+        return new WetlandFalls(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons(), era));
     }
 
     /** The same with nothing planned yet, for checking that places don't depend on what was planned first. */
     static WetlandFalls detached(ServerLevel level) {
         return new WetlandFalls(WatercourseTerrain.World.of(level, Era.of(level).settings), others(WatercoursePlanner.detached(level),
-                UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level)));
+                UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level), Era.of(level)));
     }
 
-    private static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons) {
-        return (terrain, steps) -> clear(planner, underground, walls, lagoons, terrain, steps);
+    private static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era) {
+        return (terrain, steps) -> clear(planner, underground, walls, lagoons, era, terrain, steps);
     }
 
     /** The places that reach into a block area. Each lies wholly inside its square. */
@@ -220,12 +220,13 @@ final class WetlandFalls {
     // --- other water ---
 
     /** Whether no other water of the mod, above ground or below it, comes near a place. */
-    private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons,
+    private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era,
                                  WatercourseTerrain terrain, WetlandSteps steps) {
         int x0 = steps.minX;
         int z0 = steps.minZ;
         int x1 = steps.maxX;
         int z1 = steps.maxZ;
+        if (era.taken(Era.Rank.WETLAND, x0 - CLEAR, z0 - CLEAR, x1 + CLEAR, z1 + CLEAR)) return false;
         if (walls.covers(x0, z0, x1, z1) || !lagoons.touching(x0 - CLEAR, z0 - CLEAR, x1 + CLEAR, z1 + CLEAR).isEmpty()) return false;
         List<WatercourseShape> shapes = planner.shapesTouching(x0 - CLEAR, z0 - CLEAR, x1 + CLEAR, z1 + CLEAR);
         if (!shapes.isEmpty()) {

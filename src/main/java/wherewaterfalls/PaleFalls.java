@@ -79,17 +79,17 @@ final class PaleFalls {
 
     /** Makes the shared ones of an era. */
     static PaleFalls shared(ServerLevel level, Era era) {
-        return new PaleFalls(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons()));
+        return new PaleFalls(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons(), era));
     }
 
     /** The same with nothing planned yet, for checking that places don't depend on what was planned first. */
     static PaleFalls detached(ServerLevel level) {
         return new PaleFalls(WatercourseTerrain.World.of(level, Era.of(level).settings), others(WatercoursePlanner.detached(level),
-                UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level)));
+                UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level), Era.of(level)));
     }
 
-    static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons) {
-        return (terrain, hollow) -> clear(planner, underground, walls, lagoons, terrain, hollow);
+    static Others others(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era) {
+        return (terrain, hollow) -> clear(planner, underground, walls, lagoons, era, terrain, hollow);
     }
 
     /** The places that reach into a block area. */
@@ -313,10 +313,11 @@ final class PaleFalls {
     // --- other water ---
 
     /** Whether no other water of the mod, above ground or below it, comes near a place. */
-    private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, WatercourseTerrain terrain,
+    private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era, WatercourseTerrain terrain,
                                  PaleHollow hollow) {
         int x1 = hollow.x0 + hollow.wide - 1;
         int z1 = hollow.z0 + hollow.deep - 1;
+        if (era.taken(Era.Rank.PALE, hollow.x0 - CLEAR, hollow.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR)) return false;
         if (walls.covers(hollow.x0, hollow.z0, x1, z1) || !lagoons.touching(hollow.x0, hollow.z0, x1, z1).isEmpty()) return false;
         List<WatercourseShape> shapes = planner.shapesTouching(hollow.x0 - CLEAR, hollow.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR);
         if (!shapes.isEmpty()) {
