@@ -1,3 +1,23 @@
+# 0.13.3 — Foam and other mods
+
+## Foam, mist and steam
+
+- **Foam:** white foam bursts up along the whole edge where falling water lands, at every fall around you, in old land too. Higher falls foam more, throw up more drops and have a faint mist.
+- **Steam:** hot springs, sulfur springs, geysers and volcanoes have new steam.
+- The foam, mist and steam settings you already have still decide how much you see.
+
+## Other mods
+
+- **Streams Reflowing:** you can now add it to a world you already have, or take it out again. New land follows whichever mods you play with, and the two no longer draw rivers through each other there.
+- **Towns and Towers:** rivers no longer run through its towns, nor through the villages and outposts other mods add in the same way.
+- **Terralith and Tectonic:** rivers are planned a little faster on Minecraft 26.3 and 26.4.
+
+## Before you update
+
+- Existing worlds keep their terrain, and rivers and falls stay where they are.
+- If you play with a mod that adds towns, a river that was only half made beside one of them may end where new land begins.
+- Install the new version on the server and on every player's game to see the new foam everywhere.
+
 # 0.13.0 — Themes and biomes
 
 ## New falls

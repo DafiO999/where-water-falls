@@ -18,7 +18,7 @@
 
 Follow a brook up to its spring, or a long river down into the cave that swallows it. Water starts at a spring or lake, follows the land and ends in other water, and every waterfall on the way takes its shape and its rock from the ground it finds. No two are alike: nothing is a ready-made structure.
 
-The mod adds no new blocks. Everything is built from water and the rock, sand, soil and plants around it, and the larger falls throw up spray and can be heard near their base.
+The mod adds no new blocks. Everything is built from water and the rock, sand, soil and plants around it, falls foam where they land, and the larger ones can be heard near their base.
 
 <table>
   <tr>
@@ -160,10 +160,23 @@ You may include this mod in any modpack, public or private, without asking. Cred
 
 ## Compatibility
 
-- **World generation mods:** the rebuilt mod hasn't been tested much with Terralith, Tectonic, Biomes O' Plenty or Oh The Biomes We've Gone yet. Try it in a new world first, and please report what looks wrong.
+Each of these was tested on one Minecraft version, mostly Fabric 26.3.
+
+- **World generation mods:** Terralith, Tectonic, Biomes O' Plenty, Oh The Biomes We've Gone and Climate Rivers work. With Terralith and Tectonic, new land takes longer to make.
+- **Villages:** rivers keep clear of the towns of Towns and Towers and ChoiceTheorem's Overhauled Village.
+- **Graphics and speed:** Sodium, Iris with Complementary shaders, Distant Horizons, Lithium, C2ME and Chunky work.
+- **Also tested:** Create's water wheels turn beside our falls, and with Serene Seasons the pools freeze in winter and thaw again.
+- **Particular Reforged** makes foam of its own, so some falls get both.
 - **Biomes of other mods** are recognized when they mark their biomes with the shared `c:` tags for mountains, jungles, badlands, savannas or plains.
-- **Streams Reflowing** doesn't work well together with this mod yet.
+- **Streams Reflowing:** falls appear on its rivers, and new land gets no rivers of ours. It can be added to a world later or taken out. Tested with 2.17.5 on Minecraft 26.3. If something looks wrong, please report it.
 - Floating islands and barren wastelands get no falls.
+
+<table>
+  <tr>
+    <td width="50%"><img src="images/screenshots/fall-foam.jpg" alt="A waterfall between stone columns with white foam where it lands in a wide pool"><br><sub>Foam at a fall, with Complementary Reimagined</sub></td>
+    <td width="50%"><img src="images/screenshots/distant-horizons.jpg" alt="Snowy and green hills with falls and a river, and a lake and islands far away in the haze"><br><sub>Far land with Distant Horizons</sub></td>
+  </tr>
+</table>
 
 ## Building from source
 
