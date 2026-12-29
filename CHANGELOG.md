@@ -1,3 +1,19 @@
+# 0.13.0 — Themes and biomes
+
+## New falls
+
+- **Volcanoes:** very rarely, a mountain has a lake of lava in its top, and lava falls run down its slopes through black rock. Where they reach the water, they cool to obsidian.
+- **Sulfur springs:** yellow terraces of hot, bubbling pools on dry hills and in badlands, now and then with a geyser.
+- **Swamp falls:** low, wide steps in swamps and mangrove swamps, where slow water slips over roots and mud.
+- **Pale garden falls:** a thin, quiet curtain of water behind hanging moss, over a dark pool. Needs Minecraft 1.21.4 or newer.
+- **Dry falls:** old rivers that ran dry, with winding beds, empty pools of cracked mud and a bare lip, in deserts, badlands and savannas. Rare.
+- **Mushroom falls:** brooks on mushroom islands come down soft steps between giant mushrooms that lean over the water.
+- Each has its own card in the settings, with a switch and how common it is.
+
+## Before you update
+
+- Existing worlds keep their terrain, and rivers and falls stay where they are. The new falls appear only in newly generated land.
+
 # 0.12.5 — Frozen rivers and falls
 
 ## New falls
