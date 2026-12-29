@@ -456,7 +456,18 @@ final class DryCarver {
                 int x = x0 + (i >> 4);
                 int z = z0 + (i & 15);
                 int c = river.index(x, z);
-                if (c >= 0 && river.touched(c)) hold(level, river, c, pos.set(x, 0, z), chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z));
+                if (c < 0) continue;
+                // Veins of dirt and gravel take the stones and bones for rock.
+                for (int y = river.ground[c] - 6; y <= river.ground[c] + 9; y++) {
+                    byte code = river.remains.at(c, y);
+                    if (code == 0 || DryRemains.hangs(code) || DryRemains.grows(code)) continue;
+                    BlockState wanted = river.remains.state(code);
+                    BlockState now = chunk.getBlockState(pos.set(x, y, z));
+                    if (now.is(wanted.getBlock()) || !WatercourseFeature.holds(now)) continue;
+                    chunk.setBlockState(pos, wanted, Block.UPDATE_SKIP_ON_PLACE);
+                    restored++;
+                }
+                if (river.touched(c)) hold(level, river, c, pos.set(x, 0, z), chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z));
             }
             restored += WatercourseTrees.tidy(level, chunk, from);
         }

@@ -374,7 +374,7 @@ final class DryRemains {
             int k = 6 + random.nextInt(river.count - 12);
             double aside = (random.nextDouble() < 0.5 ? -1 : 1) * (river.half[k] * 0.6 + 3 * random.nextDouble());
             int c = column(river.xs[k] - aside * river.hzs[k], river.zs[k] + aside * river.hxs[k]);
-            if (!free(c) || river.foot[c] < 9 || river.made[c] == DryRiver.ROCK || river.made[c] == DryRiver.MUD) continue;
+            if (!free(c) || river.foot[c] < 9 || river.made[c] == DryRiver.ROCK || river.made[c] == DryRiver.MUD || river.look(c).kind == DryRock.Kind.DESERT) continue;
             int y = river.ground[c] + 1;
             boolean fits = true;
             for (int[] s : CoralFalls.SIDES) {

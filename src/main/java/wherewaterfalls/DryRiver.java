@@ -128,6 +128,8 @@ final class DryRiver {
     /** The same for each kind of land it comes through, and which of them a column lies in. */
     private final DryRock[] looks = new DryRock[DryRock.Kind.values().length];
     private byte[] lands;
+    /** How many blocks broke away beside its lips. */
+    private int ledges;
     /** What lies and stands in it. */
     final DryRemains remains;
     /** Why it can't be here, or null. */
@@ -625,7 +627,11 @@ final class DryRiver {
             if (off > AROUND) continue;
             if (off < 0) ground[c] = Math.min(natural[c], (int) Math.round(floor + across(c, k, floor < base - 0.5)));
             else ground[c] = Math.min(natural[c], (int) Math.round(Math.max(base + bank(c, k, off), front == null ? base : front.below + shoulder(front, c, before, off))));
-            if (front == null && over != null) ground[c] = Math.min(ground[c], broken(over, c, -behind));
+            if (front == null && over != null) {
+                int left = broken(over, c, -behind);
+                ledges += ground[c] - left;
+                ground[c] = left;
+            }
             if (off < 6 && natural[c] < sea) return "low";
         }
         return null;
@@ -813,7 +819,8 @@ final class DryRiver {
         }
         if (open > 0.07 * bedded) return "open side";
         if (x0 < bounds[0] || z0 < bounds[1] || x0 + wide > bounds[0] + bounds[2] || z0 + deep > bounds[1] + bounds[2]) return "over the square";
-        return cutAway > 7.5 * bedded + 4500 ? "much cut" : null;
+        // What broke off the walls beside a lip doesn't make it a worse place.
+        return cutAway - ledges > 7.5 * bedded + 4500 ? "much cut" : null;
     }
 
     // --- telling about it ---
