@@ -81,6 +81,14 @@ final class VolcanoCarver {
     static boolean place(WorldGenLevel level, ChunkPos chunk) {
         List<Volcano> found = near(level.getLevel(), chunk);
         if (found.isEmpty()) return false;
+        // Pools of the game's own reach into the chunks around the one they belong to.
+        Era era = Era.of(level.getLevel());
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                ChunkAccess access = level.getChunk(chunk.x() + dx, chunk.z() + dz);
+                if (!era.strange(access)) for (Volcano volcano : found) pools(access, volcano);
+            }
+        }
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) if (dx != 0 || dz != 0) make(level, found, chunk.x() + dx, chunk.z() + dz, dx, dz);
         }
@@ -244,7 +252,6 @@ final class VolcanoCarver {
                 if (c < 0) continue;
                 pos.set(x, 0, z);
                 if (volcano.off[c] < SPRINGLESS) restored += springs(level, chunk, volcano, c, pos);
-                restored += pools(chunk, volcano, c, pos);
                 if (volcano.wet(c)) {
                     from[i] = volcano.level[c] + 1;
                     restored += lava(level, chunk, volcano, c, pos);
@@ -254,7 +261,7 @@ final class VolcanoCarver {
                 if (volcano.off[c] < snowless(volcano, x, z)) restored += thaw(chunk, volcano, c, pos);
             }
             restored += WatercourseTrees.tidy(level, chunk, from);
-            restored += fireproof(chunk, volcano, x0, z0);
+            restored += pools(chunk, volcano) + fireproof(chunk, volcano, x0, z0);
         }
         return restored;
     }
@@ -360,17 +367,21 @@ final class VolcanoCarver {
     }
 
     /** Lets the game's own pools of lava near the ground cool to rock all around: trees stand close to them, and would burn. */
-    private static int pools(LevelChunk chunk, Volcano volcano, int c, BlockPos.MutableBlockPos pos) {
+    private static int pools(ChunkAccess chunk, Volcano volcano) {
         int cooled = 0;
-        int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX() & 15, pos.getZ() & 15);
-        for (int y = Math.max(chunk.getMinY(), Math.min(volcano.natural[c], volcano.ground(c)) - POOLS); y <= top; y++) {
-            if (!chunk.getSection(chunk.getSectionIndex(y)).maybeHas(state -> state.getFluidState().is(FluidTags.LAVA))) {
-                y |= 15;
-                continue;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        var sections = chunk.getSections();
+        for (int i = 0; i < sections.length; i++) {
+            if (!sections[i].maybeHas(state -> state.getFluidState().is(FluidTags.LAVA))) continue;
+            int bottom = chunk.getMinY() + (i << 4);
+            for (int k = 0; k < 4096; k++) {
+                if (!sections[i].getBlockState(k & 15, k >> 8, k >> 4 & 15).getFluidState().is(FluidTags.LAVA)) continue;
+                pos.set(chunk.getPos().getMinBlockX() + (k & 15), bottom + (k >> 8), chunk.getPos().getMinBlockZ() + (k >> 4 & 15));
+                int c = volcano.index(pos.getX(), pos.getZ());
+                if (c < 0 || planned(volcano, c, pos.getY()) || pos.getY() < Math.min(volcano.natural[c], volcano.ground(c)) - POOLS) continue;
+                chunk.setBlockState(pos, volcano.rock.cooled(pos.getX(), pos.getY(), pos.getZ(), 0), Block.UPDATE_SKIP_ON_PLACE);
+                cooled++;
             }
-            if (planned(volcano, c, y) || !chunk.getFluidState(pos.setY(y)).is(FluidTags.LAVA)) continue;
-            chunk.setBlockState(pos, volcano.rock.cooled(pos.getX(), y, pos.getZ(), 0), Block.UPDATE_SKIP_ON_PLACE);
-            cooled++;
         }
         return cooled;
     }
