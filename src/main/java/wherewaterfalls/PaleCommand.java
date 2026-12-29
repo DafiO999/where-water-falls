@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
@@ -85,6 +86,7 @@ final class PaleCommand {
             int floating = 0;
             int stray = 0;
             int loose = 0;
+            int lava = 0;
             int unloaded = 0;
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (int c = 0; c < hollow.level.length; c++) {
@@ -97,7 +99,11 @@ final class PaleCommand {
                 for (int y = hollow.bottom() - 6; y <= hollow.top() + 12; y++) {
                     BlockState state = level.getBlockState(pos.set(x, y, z));
                     var fluid = state.getFluidState();
-                    if (!fluid.isEmpty()) seen.put(pos.asLong(), state);
+                    if (fluid.is(FluidTags.WATER)) seen.put(pos.asLong(), state);
+                    if (fluid.is(FluidTags.LAVA) && (PaleCarver.touched(hollow, c) || hollow.off[c] < 4)) {
+                        lava++;
+                        notes.addFirst("lava at " + pos.toShortString() + ", " + hollow.off[c] + " from the water, whose ground is " + hollow.ground(c));
+                    }
                     if (PaleRock.isStrand(state) && !state.canSurvive(level, pos)) {
                         loose++;
                         notes.add("moss hangs from nothing at " + pos.toShortString());
@@ -151,8 +157,8 @@ final class PaleCommand {
                 }
             }
             reply(source, hollow.describe());
-            reply(source, String.format(Locale.ROOT, "  %d water, %d missing, %d open, %d floating, %d stray, %d loose moss, %s%s",
-                    seen.size(), missing, open, floating, stray, loose, before == null ? unloaded > 0 ? "not compared" : "first audit" : changed + " changed",
+            reply(source, String.format(Locale.ROOT, "  %d water, %d missing, %d open, %d floating, %d stray, %d loose moss, %d lava, %s%s",
+                    seen.size(), missing, open, floating, stray, loose, lava, before == null ? unloaded > 0 ? "not compared" : "first audit" : changed + " changed",
                     unloaded > 0 ? ", " + unloaded + " columns not loaded" : ""));
             reply(source, "  " + gone + " of " + hollow.grove().blocks.size() + " blocks of its trees and moss replaced by others");
             notes.stream().limit(14).forEach(note -> reply(source, "  " + note));
