@@ -1,3 +1,20 @@
+# 0.12.5 — Frozen rivers and falls
+
+## New falls
+
+- **Frozen rivers:** now and then a river or brook in the snow is frozen from its source to its end. At its falls only a roof of ice is left, hung with icicles.
+- **Frozen falls in caves:** some ice caves have a frozen fall and lake, with icicles from the roof and ice crystals on the shore.
+- Both have their own card in the settings, with a switch and how common they are.
+- Icicles, ice crystals and brittle ice need Minecraft 26.4. On older versions the falls are plain ice.
+
+## Fixes
+
+- Fixed a crash while a few long rivers far from the start were planned.
+
+## Before you update
+
+- Existing worlds keep their terrain, and rivers and falls stay where they are. The new falls appear only in newly generated land, where a few of the snowy rivers now turn out frozen.
+
 # 0.12.3 — Coral and cherry grove falls
 
 ## New falls

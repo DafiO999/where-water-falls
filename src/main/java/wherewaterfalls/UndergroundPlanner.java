@@ -475,8 +475,8 @@ final class UndergroundPlanner {
         WatercourseTerrain terrain = new WatercourseTerrain(world);
         UndergroundRiver river = opened(chain, terrain, new SplittableRandom(WatercoursePlanner.mix(chain.key ^ CHAIN_SALT, 0, 0)));
         river = HotSpringHalls.claim(SulfurFalls.claim(UndergroundTreasure.hide(river, terrain, this, world), terrain), terrain);
-        return CaveRings.place(UndergroundFinds.place(UndergroundRooms.dig(CaveFalls.shape(river, terrain, this), terrain, this, world,
-                chain.halls.size() - 1), terrain, this), terrain, this);
+        return FrozenHalls.freeze(CaveRings.place(UndergroundFinds.place(UndergroundRooms.dig(CaveFalls.shape(river, terrain, this), terrain, this, world,
+                chain.halls.size() - 1), terrain, this), terrain, this), terrain);
     }
 
     /** Whether the land leaves room for a drawing at a place, with nothing else built there. */
@@ -587,8 +587,8 @@ final class UndergroundPlanner {
                     }
                     UndergroundRiver whole = HotSpringHalls.claim(SulfurFalls.claim(
                             UndergroundTreasure.hide(open, terrain, this, world), terrain), terrain);
-                    return Optional.of(CaveRings.place(UndergroundFinds.place(UndergroundRooms.dig(CaveFalls.shape(whole, terrain, this),
-                            terrain, this, world, -1), terrain, this), terrain, this));
+                    return Optional.of(FrozenHalls.freeze(CaveRings.place(UndergroundFinds.place(UndergroundRooms.dig(CaveFalls.shape(whole, terrain, this),
+                            terrain, this, world, -1), terrain, this), terrain, this), terrain));
                 }
             }
             sites.clear();
@@ -1683,7 +1683,8 @@ final class UndergroundPlanner {
                 if (pit != null && hall == halls.getFirst() && Math.hypot(px - hall.x() + pit.ox * ColossalFalls.HALL * 0.85,
                         pz - hall.z() + pit.oz * ColossalFalls.HALL * 0.85) < pit.hole + radius + (pillar ? 14 : 5)) continue;
                 boolean blocks = false;
-                for (int k = Math.max(0, span[0]); k <= span[1]; k++) {
+                // A lake whose flooded way out was given up again still counts that way, beyond the river's last point.
+                for (int k = Math.max(0, span[0]); k <= Math.min(span[1], placed.x.length - 1); k++) {
                     blocks |= Math.hypot(placed.x[k] - px, placed.z[k] - pz) < radius + (pillar ? 2.5 : 1);
                 }
                 if (blocks) continue;

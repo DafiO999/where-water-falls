@@ -122,6 +122,13 @@ final class FallRelief {
             return new Face(from, cells, pool, DRY, true);
         }
 
+        /** A column of a fall that froze, with the gaps in it, over still water or ground. */
+        static Face ice(int from, boolean[] ice, int pool) {
+            byte[] cells = new byte[ice.length];
+            for (int k = 0; k < ice.length; k++) cells[k] = ice[k] ? ROCK : OPEN;
+            return new Face(from, cells, pool, DRY, false);
+        }
+
         /** A ledge of rock right under a fall whose water breaks on it, one block deep, and runs off in front. */
         static Face ledge(int from, int rock, int top, int pool) {
             byte[] cells = new byte[top + 1 - from];

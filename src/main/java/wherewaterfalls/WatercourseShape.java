@@ -140,6 +140,8 @@ final class WatercourseShape {
     final SourceWater source;
     /** The hot spring beside this course, if any; null until {@link HotSprings#of} is asked for it. */
     volatile java.util.Optional<HotSprings> hot;
+    /** Whether its water froze; null until {@link FrozenRivers} is asked for it. */
+    volatile Boolean frozen;
     /** The great horseshoe fall whose basin this course runs out of, or null. */
     HorseshoeLakes.Lake great;
     /** The river between cliffs this course is, or null. */

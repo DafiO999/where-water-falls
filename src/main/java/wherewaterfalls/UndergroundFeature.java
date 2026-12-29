@@ -54,7 +54,7 @@ record UndergroundFeature() implements Feature {
     /** Columns worked out around a chunk: one ring to carve against, and one more to work that ring out from. */
     private static final int RING = 2;
     /** Air a cavern needs above ground and above water. */
-    private static final int HEADROOM = 2;
+    static final int HEADROOM = 2;
     /** How far above and below a cavern lava is turned to rock. */
     private static final int LAVA_REACH = 4;
     /** Solid blocks under a bed or a floor. */
@@ -399,7 +399,7 @@ record UndergroundFeature() implements Feature {
         int above = points.level[i];
         UndergroundRiver.Drop drop = points.drop[i] < 0 ? null : river.drops.get(points.drop[i]);
         int below = i < strand.to() ? points.level[i + 1] : strand.open() && drop != null ? drop.pool() : above;
-        if (above - below < FallRelief.LEAST) return null;
+        if (above - below < FallRelief.LEAST || FrozenHalls.froze(river, i)) return null;
         return river.reliefs.computeIfAbsent(i, key -> java.util.Optional.ofNullable(
                 relief(planner, river, i, drop, above, below))).orElse(null);
     }
@@ -656,6 +656,7 @@ record UndergroundFeature() implements Feature {
     private static Column shape(UndergroundRiver river, int[][] near, int x, int z) {
         Column column = drawn(river, near, x, z);
         for (CaveFalls.Form form : river.forms) column = form.column(river, column, x, z);
+        for (FrozenHalls.Frozen frozen : river.frozen) column = frozen.column(river, column, x, z);
         ColossalFalls.Fall pit = river.inflow == null ? null : river.inflow.pit();
         if (pit == null) return column;
         if (pit.hole(x, z)) {
@@ -676,6 +677,11 @@ record UndergroundFeature() implements Feature {
 
     /** How far from the hole of a colossal fall the roof of its hall is raised. */
     private static final double BELL = 18;
+
+    /** The noise that frays the lips of the falls. */
+    static double fine(UndergroundRiver river, int x, int z) {
+        return UndergroundRiver.noise((river.key ^ SHAPE_SALT) + 1, x / 3.5, 0, z / 3.5);
+    }
 
     /** What the river's points and halls make of a column, without the falls that were made anew. */
     static Column drawn(UndergroundRiver river, int[][] near, int x, int z) {
@@ -1401,6 +1407,7 @@ record UndergroundFeature() implements Feature {
             UndergroundTreasure.furnish(river, field, x0, z0, level, writer, false);
             UndergroundRooms.furnish(river, field, x0, z0, level, writer, false);
             UndergroundFinds.furnish(river, field, x0, z0, level, writer, false);
+            FrozenHalls.paint(this, river, field, x0, z0);
             if (level instanceof WorldGenLevel land) CaveFlora.grow(Era.of(land.getLevel()).settings, river, field, this, this::onPath, x0, z0);
         }
 
@@ -1474,6 +1481,8 @@ record UndergroundFeature() implements Feature {
             UndergroundTreasure.furnish(river, field, x0, z0, level, writer, true);
             UndergroundRooms.furnish(river, field, x0, z0, level, writer, true);
             UndergroundFinds.furnish(river, field, x0, z0, level, writer, true);
+            FrozenHalls.paint(this, river, field, x0, z0);
+            FrozenHalls.deck(this, level, river, field, x0, z0);
             return written;
         }
 
@@ -1653,7 +1662,7 @@ record UndergroundFeature() implements Feature {
             for (int[] side : SIDES) {
                 Column neighbour = field[dx + 1 + side[0]][dz + 1 + side[1]];
                 // What falls from the surface may be there already, and is no ground water to be sealed off.
-                if (neighbour != null && (neighbour.open(y) || neighbour.sunk)) continue;
+                if (neighbour != null && (neighbour.open(y) || neighbour.sunk || FrozenHalls.iced(river, neighbour, y))) continue;
                 if (!level.getFluidState(other.set(x + side[0], y, z + side[1])).isEmpty()) {
                     if (neighbour != null && y == neighbour.spring) continue;
                     fill(x, y, z);
@@ -1814,12 +1823,13 @@ record UndergroundFeature() implements Feature {
                 double patch = UndergroundRiver.noise(river.key ^ GROWTH_SALT, x / 6.0, 0, z / 6.0);
                 // Thickest under a fall, which then glows from its foot up.
                 if ((spray ? random.nextFloat() < 0.35F : patch > 0.1 && random.nextFloat() < column.look.theme().pickles * column.look.glow())
-                        && solid(x, column.floor, z)) {
+                        && solid(x, column.floor, z) && FrozenHalls.of(river, column) == null) {
                     set(x, column.floor + 1, z, Blocks.SEA_PICKLE.defaultBlockState()
                             .setValue(BlockStateProperties.PICKLES, spray ? 4 : 1 + random.nextInt(4))
                             .setValue(BlockStateProperties.WATERLOGGED, true));
                 }
             }
+            boolean frozen = FrozenHalls.of(river, column) != null;
             for (int[] side : SIDES) {
                 Column neighbour = field[dx + 1 + side[0]][dz + 1 + side[1]];
                 Direction direction = Direction.getApproximateNearest(side[0], 0, side[1]);
@@ -1827,7 +1837,8 @@ record UndergroundFeature() implements Feature {
                 int from = column.behind == NONE ? bottom : column.ledge;
                 for (int y = from + 1; y <= column.roof; y++) {
                     if (neighbour != null && neighbour.open(y) || random.nextFloat() >= (y <= bottom ? 0.4F : lichen)
-                            || !get(x, y, z).isAir() || !solid(x + side[0], y, z + side[1])) {
+                            || !get(x, y, z).isAir() || !solid(x + side[0], y, z + side[1])
+                            || frozen && FrozenHalls.bare(neighbour, x, y, z)) {
                         continue;
                     }
                     set(x, y, z, Blocks.GLOW_LICHEN.defaultBlockState()
@@ -1902,7 +1913,8 @@ record UndergroundFeature() implements Feature {
                     }
                 }
                 case ICE -> {
-                    if (roll < 0.05 + Math.max(0, patch) * 0.35) {
+                    // A frozen hall has icicles, where there are any.
+                    if (roll < 0.05 + Math.max(0, patch) * 0.35 && (!FrozenIce.icicles() || FrozenHalls.of(river, column) == null)) {
                         spike(x, column.roof, z, -1, Math.min(longest, 1 + random.nextInt(5)),
                                 random.nextInt(4) == 0 ? Blocks.BLUE_ICE.defaultBlockState()
                                         : Blocks.PACKED_ICE.defaultBlockState());
