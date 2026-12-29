@@ -258,10 +258,16 @@ final class VolcanoCarver {
                 }
                 if (volcano.off[c] < 1.5F) restored += hold(chunk, volcano, c, pos);
                 if (volcano.touched(c) && !volcano.wet(c)) restored += shore(level, chunk, volcano, c, pos);
-                if (volcano.off[c] < snowless(volcano, x, z)) restored += thaw(chunk, volcano, c, pos);
             }
             restored += WatercourseTrees.tidy(level, chunk, from);
             restored += pools(chunk, volcano) + fireproof(chunk, volcano, x0, z0);
+            // Last, for snow may have lain under the trees that are gone now.
+            for (int i = 0; i < 256; i++) {
+                int x = x0 + (i >> 4);
+                int z = z0 + (i & 15);
+                int c = volcano.index(x, z);
+                if (c >= 0 && volcano.off[c] < snowless(volcano, x, z)) restored += thaw(chunk, volcano, c, pos.set(x, 0, z));
+            }
         }
         return restored;
     }
