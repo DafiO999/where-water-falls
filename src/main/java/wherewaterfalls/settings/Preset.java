@@ -26,9 +26,9 @@ public enum Preset {
 
     /** The kinds of falls that change the land around them the most. */
     private static final List<Subject> BIG = List.of(Subject.COLOSSAL, Subject.HORSESHOE, Subject.TIERED, Subject.CIRCLE, Subject.CENOTE,
-            Subject.RING, Subject.SPIRAL, Subject.TWIN);
+            Subject.RING, Subject.SPIRAL, Subject.TWIN, Subject.VOLCANO);
     private static final List<Subject> SMALL_FALLS = List.of(Subject.PUNCHBOWL, Subject.SLIDE, Subject.KEYHOLE, Subject.WEEPING, Subject.CORAL,
-            Subject.CHERRY);
+            Subject.CHERRY, Subject.WETLAND, Subject.PALE, Subject.DRY, Subject.MUSHROOM);
 
     public Settings settings() {
         Settings settings = Settings.STANDARD;

@@ -24,10 +24,17 @@ final class WhereWaterFalls {
         WatercourseFeature.register();
         WeepingWallCarver.register();
         CoralCarver.register();
+        VolcanoCarver.register();
+        SulfurSpringCarver.register();
+        WetlandCarver.register();
+        PaleCarver.register();
+        DryCarver.register();
+        MushroomCarver.register();
         SharedLand.register();
         WaterfallEffects.register();
         UndergroundLife.register();
         HotSpringEffects.register();
+        SulfurSpringEffects.register();
         WatercourseCommand.register();
         WindingCommand.register();
         PondCommand.register();

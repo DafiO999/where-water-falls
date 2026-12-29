@@ -34,7 +34,8 @@ The mod adds no new blocks. Everything is built from water and the rock, sand, s
 ## Features
 
 - **Many kinds of falls:** horseshoes, tiered falls, full circles, rings, spirals, twin falls, slides, punchbowls, keyhole falls, weeping walls and rare colossal falls.
-- **Falls of one place:** coral falls that drop into living lagoons on warm coasts, still pools that step down through cherry groves, and frozen rivers with icicles at their falls.
+- **Falls of one place:** coral falls that drop into living lagoons on warm coasts, still pools that step down through cherry groves, frozen rivers with icicles at their falls, slow steps through swamps, quiet curtains in pale gardens and brooks between giant mushrooms.
+- **Rare sights:** volcanoes with a lava lake and lava falls, yellow sulfur springs, and old rivers that ran dry.
 - **Rivers and lakes:** brooks, long rivers with lakes along the way, rivers that fork or vanish into the ground, highland seas, ponds and marshes.
 - **Underground:** rivers through halls and galleries, falls in caves, hot springs, geysers and lava falls.
 - **Shaped by the biome:** rock, banks, flowers and trees match the land, from jungle and desert to glacier and savanna.
@@ -67,6 +68,18 @@ The mod adds no new blocks. Everything is built from water and the rock, sand, s
   <tr>
     <td width="50%"><img src="images/screenshots/frozen-river.jpg" alt="A frozen river between snowy banks, with a roof of ice and icicles where it falls"><br><sub>A frozen river, with the icicles of Minecraft 26.4</sub></td>
     <td width="50%"><img src="images/screenshots/frozen-cave.jpg" alt="A frozen fall and lake in a cave, with icicles hanging from the roof"><br><sub>A frozen fall in a cave</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/screenshots/volcano.jpg" alt="A lake of lava in the black, snowy top of a mountain, with a stream running down"><br><sub>A volcano</sub></td>
+    <td width="50%"><img src="images/screenshots/sulfur-springs.jpg" alt="Yellow terraces with green, bubbling pools on a red and orange hill"><br><sub>Sulfur springs in the badlands</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/screenshots/swamp-falls.jpg" alt="A low step of water between old wood and flowers in a swamp"><br><sub>Swamp falls</sub></td>
+    <td width="50%"><img src="images/screenshots/mushroom-falls.jpg" alt="A brook coming down between giant red mushrooms"><br><sub>Mushroom falls</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/screenshots/pale-garden-falls.jpg" alt="Thin curtains of water behind hanging grey moss, over a dark pool"><br><sub>A pale garden fall</sub></td>
+    <td width="50%"><img src="images/screenshots/dry-falls.jpg" alt="A bare lip of rock above an empty pool with stones"><br><sub>A fall that ran dry</sub></td>
   </tr>
 </table>
 

@@ -250,6 +250,12 @@ record WatercourseFeature() implements Feature {
             boolean carved = carve(level, origin);
             carved |= WeepingWallCarver.place(level, ChunkPos.containing(origin));
             carved |= CoralCarver.place(level, ChunkPos.containing(origin));
+            carved |= VolcanoCarver.place(level, ChunkPos.containing(origin));
+            carved |= SulfurSpringCarver.place(level, ChunkPos.containing(origin));
+            carved |= WetlandCarver.place(level, ChunkPos.containing(origin));
+            carved |= PaleCarver.place(level, ChunkPos.containing(origin));
+            carved |= DryCarver.place(level, ChunkPos.containing(origin));
+            carved |= MushroomCarver.place(level, ChunkPos.containing(origin));
             (carved ? WatercoursePlanner.Stats.CARVED : WatercoursePlanner.Stats.CHUNKS).add(System.nanoTime() - start);
             return carved;
         }

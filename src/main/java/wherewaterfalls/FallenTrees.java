@@ -520,6 +520,11 @@ final class FallenTrees {
             return share;
         }
 
+        /** Wood that was laid without a course. */
+        static Share of(it.unimi.dsi.fastutil.longs.Long2ObjectMap<BlockState> blocks) {
+            return new Share(new Long2ObjectOpenHashMap<>(blocks), new Long2ByteOpenHashMap());
+        }
+
         /** Whether this lays something in a place, or changed its water. */
         boolean at(BlockPos pos) {
             return blocks != null && (blocks.containsKey(pos.asLong()) || water.containsKey(pos.asLong()));

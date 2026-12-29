@@ -117,6 +117,12 @@ final class LoadedChunks {
                 UndergroundFeature.plan(level, pos);
                 WeepingWallCarver.plan(level, pos);
                 CoralCarver.plan(level, pos);
+                VolcanoCarver.plan(level, pos);
+                SulfurSpringCarver.plan(level, pos);
+                WetlandCarver.plan(level, pos);
+                PaleCarver.plan(level, pos);
+                DryCarver.plan(level, pos);
+                MushroomCarver.plan(level, pos);
             } finally {
                 plans.ready.add(key);
             }

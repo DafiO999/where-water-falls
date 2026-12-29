@@ -42,6 +42,12 @@ final class Era {
     private volatile UndergroundPlanner caves;
     private volatile WeepingWalls walls;
     private volatile CoralFalls lagoons;
+    private volatile VolcanoFalls volcanoes;
+    private volatile SulfurSprings sulfur;
+    private volatile WetlandFalls wetlands;
+    private volatile PaleFalls hollows;
+    private volatile DryRivers dry;
+    private volatile MushroomFalls mushrooms;
 
     private Era(ServerLevel level, int number, Settings settings) {
         this.level = new WeakReference<>(level);
@@ -86,6 +92,60 @@ final class Era {
         synchronized (this) {
             if (lagoons == null) lagoons = CoralFalls.shared(level.get(), this);
             return lagoons;
+        }
+    }
+
+    VolcanoFalls volcanoes() {
+        VolcanoFalls known = volcanoes;
+        if (known != null) return known;
+        synchronized (this) {
+            if (volcanoes == null) volcanoes = VolcanoFalls.shared(level.get(), this);
+            return volcanoes;
+        }
+    }
+
+    SulfurSprings sulfur() {
+        SulfurSprings known = sulfur;
+        if (known != null) return known;
+        synchronized (this) {
+            if (sulfur == null) sulfur = SulfurSprings.shared(level.get(), this);
+            return sulfur;
+        }
+    }
+
+    WetlandFalls wetlands() {
+        WetlandFalls known = wetlands;
+        if (known != null) return known;
+        synchronized (this) {
+            if (wetlands == null) wetlands = WetlandFalls.shared(level.get(), this);
+            return wetlands;
+        }
+    }
+
+    PaleFalls hollows() {
+        PaleFalls known = hollows;
+        if (known != null) return known;
+        synchronized (this) {
+            if (hollows == null) hollows = PaleFalls.shared(level.get(), this);
+            return hollows;
+        }
+    }
+
+    DryRivers dry() {
+        DryRivers known = dry;
+        if (known != null) return known;
+        synchronized (this) {
+            if (dry == null) dry = DryRivers.shared(level.get(), this);
+            return dry;
+        }
+    }
+
+    MushroomFalls mushrooms() {
+        MushroomFalls known = mushrooms;
+        if (known != null) return known;
+        synchronized (this) {
+            if (mushrooms == null) mushrooms = MushroomFalls.shared(level.get(), this);
+            return mushrooms;
         }
     }
 
@@ -146,7 +206,45 @@ final class Era {
     private static int number(ChunkAccess chunk) {
         Integer number = NUMBER.get(chunk);
         if (number != null) return number;
-        return WatercourseFeature.begun(chunk) || UndergroundFeature.carved(chunk) || WeepingWallCarver.begun(chunk) || CoralCarver.begun(chunk) ? 0 : -1;
+        return WatercourseFeature.begun(chunk) || UndergroundFeature.carved(chunk) || WeepingWallCarver.begun(chunk) || CoralCarver.begun(chunk)
+                || VolcanoCarver.begun(chunk) || SulfurSpringCarver.begun(chunk) || WetlandCarver.begun(chunk) || PaleCarver.begun(chunk)
+                || DryCarver.begun(chunk) || MushroomCarver.begun(chunk) ? 0 : -1;
+    }
+
+    // --- whose land it is
+
+    /**
+     * The kinds of falls that find places of their own beside the rivers, the first to choose first. Each keeps off the
+     * land of those before it and is never asked by them, so none of them ever waits for another.
+     */
+    enum Rank { VOLCANO, SULFUR, WETLAND, DRY, PALE, MUSHROOM }
+
+    private boolean has(Rank rank, int minX, int minZ, int maxX, int maxZ) {
+        return switch (rank) {
+            case VOLCANO -> volcanoes().covers(minX, minZ, maxX, maxZ);
+            case SULFUR -> sulfur().covers(minX, minZ, maxX, maxZ);
+            case WETLAND -> wetlands().covers(minX, minZ, maxX, maxZ);
+            case DRY -> dry().covers(minX, minZ, maxX, maxZ);
+            case PALE -> hollows().covers(minX, minZ, maxX, maxZ);
+            case MUSHROOM -> mushrooms().covers(minX, minZ, maxX, maxZ);
+        };
+    }
+
+    /** Whether a kind that chooses before this one has land in a block area. */
+    boolean taken(Rank rank, int minX, int minZ, int maxX, int maxZ) {
+        for (Rank other : Rank.values()) {
+            if (other == rank) return false;
+            if (has(other, minX, minZ, maxX, maxZ)) return true;
+        }
+        return false;
+    }
+
+    /** Whether any of them, but for the given one if there is one, has land in a block area. Never to be asked while planning. */
+    boolean owned(Rank but, int minX, int minZ, int maxX, int maxZ) {
+        for (Rank other : Rank.values()) {
+            if (other != but && has(other, minX, minZ, maxX, maxZ)) return true;
+        }
+        return false;
     }
 
     // --- working on chunks

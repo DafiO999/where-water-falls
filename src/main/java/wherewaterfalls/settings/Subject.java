@@ -1,5 +1,8 @@
 package wherewaterfalls.settings;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,6 +23,11 @@ public enum Subject {
     WEEPING(Page.FALLS, "weeping_wall"),
     CORAL(Page.FALLS, "coral"),
     CHERRY(Page.FALLS, "cherry"),
+    VOLCANO(Page.FALLS, "volcano"),
+    WETLAND(Page.FALLS, "wetland"),
+    PALE(Page.FALLS, "pale_garden"),
+    DRY(Page.FALLS, "dry"),
+    MUSHROOM(Page.FALLS, "mushroom"),
 
     RIVERS(Page.RIVERS, "rivers"),
     BROOKS(Page.RIVERS, "brooks"),
@@ -50,6 +58,7 @@ public enum Subject {
     ROCK_RINGS(Page.UNDERGROUND, "rock_rings"),
 
     HOT_SPRINGS(Page.WATERS, "hot_springs"),
+    SULFUR_SPRINGS(Page.WATERS, "sulfur_springs"),
     HOT_HALLS(Page.WATERS, "hot_halls"),
     LAVA(Page.WATERS, "lava"),
     SULFUR(Page.WATERS, "sulfur"),
@@ -134,7 +143,12 @@ public enum Subject {
 
     public static List<Subject> of(Page page) {
         List<Subject> found = new ArrayList<>();
-        for (Subject subject : values()) if (subject.page == page) found.add(subject);
+        for (Subject subject : values()) if (subject.page == page && subject.known()) found.add(subject);
         return found;
+    }
+
+    /** Whether this version of the game has what it is made of. */
+    private boolean known() {
+        return this != PALE || BuiltInRegistries.BLOCK.getOptional(Identifier.withDefaultNamespace("pale_moss_block")).isPresent();
     }
 }
