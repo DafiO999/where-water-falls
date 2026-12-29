@@ -107,6 +107,8 @@
   "where_water_falls.subject.underground.rock_rings.hint": "Great stone rings that lie in the halls and their lakes.",
   "where_water_falls.subject.special_waters.hot_springs": "Hot springs",
   "where_water_falls.subject.special_waters.hot_springs.hint": "Steaming pools in the open.",
+  "where_water_falls.subject.special_waters.sulfur_springs": "Sulfur springs",
+  "where_water_falls.subject.special_waters.sulfur_springs.hint": "Yellow terraces with hot pools, on dry hills and in badlands.",
   "where_water_falls.subject.special_waters.hot_halls": "Hot springs in caves",
   "where_water_falls.subject.special_waters.hot_halls.hint": "Halls with warm pools and steam.",
   "where_water_falls.subject.special_waters.lava": "Lava falls",

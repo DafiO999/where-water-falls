@@ -51,6 +51,7 @@ public enum Subject {
     ROCK_RINGS(Page.UNDERGROUND, "rock_rings"),
 
     HOT_SPRINGS(Page.WATERS, "hot_springs"),
+    SULFUR_SPRINGS(Page.WATERS, "sulfur_springs"),
     HOT_HALLS(Page.WATERS, "hot_halls"),
     LAVA(Page.WATERS, "lava"),
     SULFUR(Page.WATERS, "sulfur"),

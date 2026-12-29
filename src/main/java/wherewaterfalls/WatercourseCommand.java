@@ -131,6 +131,7 @@ final class WatercourseCommand {
                 .then(CoralCommand.command())
                 .then(FrozenCommand.command())
                 .then(VolcanoCommand.command())
+                .then(SulfurSpringCommand.command())
                 .then(SourceReport.command())
                 .then(FallenTrees.command())
                 .then(TreasureCommand.command())

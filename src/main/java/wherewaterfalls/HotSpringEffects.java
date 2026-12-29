@@ -106,6 +106,7 @@ final class HotSpringEffects {
         List<Long> water = WATER.get(chunk);
         if (water == null || water.isEmpty()) return;
         steam(level, water);
+        SulfurSpringEffects.tick(level, chunk);
         embers(level, ROCK.getOrElse(chunk, List.of()));
         for (HotSprings.Geyser geyser : GEYSERS.getOrElse(chunk, List.of())) erupt(level, geyser, time);
     }

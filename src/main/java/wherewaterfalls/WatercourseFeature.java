@@ -251,6 +251,7 @@ record WatercourseFeature() implements Feature {
             carved |= WeepingWallCarver.place(level, ChunkPos.containing(origin));
             carved |= CoralCarver.place(level, ChunkPos.containing(origin));
             carved |= VolcanoCarver.place(level, ChunkPos.containing(origin));
+            carved |= SulfurSpringCarver.place(level, ChunkPos.containing(origin));
             (carved ? WatercoursePlanner.Stats.CARVED : WatercoursePlanner.Stats.CHUNKS).add(System.nanoTime() - start);
             return carved;
         }
