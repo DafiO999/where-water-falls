@@ -21,6 +21,7 @@ public enum Subject {
     CORAL(Page.FALLS, "coral"),
     CHERRY(Page.FALLS, "cherry"),
     VOLCANO(Page.FALLS, "volcano"),
+    WETLAND(Page.FALLS, "wetland"),
 
     RIVERS(Page.RIVERS, "rivers"),
     BROOKS(Page.RIVERS, "brooks"),

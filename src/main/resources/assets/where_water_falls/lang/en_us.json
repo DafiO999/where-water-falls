@@ -55,6 +55,8 @@
   "where_water_falls.subject.falls.cherry.hint": "Brooks in cherry groves step down through still pools, under leaning trees and among fallen petals.",
   "where_water_falls.subject.falls.volcano": "Volcanoes",
   "where_water_falls.subject.falls.volcano.hint": "Very rare mountains with a lake of lava in the top, and lava falls down their slopes.",
+  "where_water_falls.subject.falls.wetland": "Swamp falls",
+  "where_water_falls.subject.falls.wetland.hint": "Low, wide steps in swamps and mangrove swamps, where slow water slips over roots and mud.",
   "where_water_falls.subject.rivers.rivers": "Rivers",
   "where_water_falls.subject.rivers.rivers.hint": "The wide streams that run down to the sea. Big falls bring their own water.",
   "where_water_falls.subject.rivers.brooks": "Brooks",

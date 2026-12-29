@@ -37,6 +37,8 @@ public enum Setting {
     CHERRY_COMMON(Subject.CHERRY, 100),
     VOLCANO(Subject.VOLCANO),
     VOLCANO_COMMON(Subject.VOLCANO, 200),
+    WETLAND(Subject.WETLAND),
+    WETLAND_COMMON(Subject.WETLAND, 110),
 
     RIVERS(Subject.RIVERS),
     RIVERS_COMMON(Subject.RIVERS, 160),
