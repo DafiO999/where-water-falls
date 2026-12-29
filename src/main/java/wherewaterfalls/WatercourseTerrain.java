@@ -6,8 +6,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.StructureTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.biome.Biome;
@@ -20,6 +23,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -38,6 +42,10 @@ import java.util.WeakHashMap;
 final class WatercourseTerrain {
     /** Chunks kept clear around each potential village or outpost, matching the old colossal exclusion zone. */
     private static final int VILLAGE_CLEARANCE = 4;
+    /** The same for those with a set of their own from another mod, which build up to half as far again. */
+    private static final int TOWN_CLEARANCE = 6;
+    private static final TagKey<Structure> OUTPOSTS = TagKey.create(Registries.STRUCTURE,
+            Identifier.withDefaultNamespace("pillager_outpost"));
 
     private final World world;
     private final Long2IntOpenHashMap floors = new Long2IntOpenHashMap();
@@ -69,12 +77,24 @@ final class WatercourseTerrain {
                 var sets = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
                 sets.get(BuiltinStructureSets.VILLAGES).ifPresent(settlements::add);
                 sets.get(BuiltinStructureSets.PILLAGER_OUTPOSTS).ifPresent(settlements::add);
+                sets.listElements().filter(set -> !known(set) && towns(set.value())).forEach(settlements::add);
             }
             return new World(source.getGenerator(), source.randomState(),
                     LevelHeightAccessor.create(level.getMinY(), level.getHeight()), source.getGeneratorState(),
                     java.util.List.copyOf(settlements), level.getSeed(), source.getGenerator().getSeaLevel(),
                     era.shared, READ.computeIfAbsent(level, key -> new Heights(source.getGenerator(), source.randomState())),
                     era.settings);
+        }
+
+        /** Whether this is the game's own set of villages or outposts, which other mods may add to. */
+        private static boolean known(Holder<StructureSet> set) {
+            return set.is(BuiltinStructureSets.VILLAGES) || set.is(BuiltinStructureSets.PILLAGER_OUTPOSTS);
+        }
+
+        /** Whether another mod's set holds villages or outposts. */
+        private static boolean towns(StructureSet set) {
+            return set.structures().stream().map(StructureSet.StructureSelectionEntry::structure)
+                    .anyMatch(built -> built.is(StructureTags.VILLAGE) || built.is(OUTPOSTS));
         }
     }
 
@@ -326,7 +346,8 @@ final class WatercourseTerrain {
         if (known >= 0) return known == 1;
         boolean near = false;
         for (Holder<StructureSet> set : world.settlements) {
-            near |= world.structures.hasStructureChunkInRange(set, chunkX, chunkZ, VILLAGE_CLEARANCE);
+            near |= world.structures.hasStructureChunkInRange(set, chunkX, chunkZ,
+                    World.known(set) ? VILLAGE_CLEARANCE : TOWN_CLEARANCE);
         }
         villages.put(key, near ? 1 : 0);
         return near;
