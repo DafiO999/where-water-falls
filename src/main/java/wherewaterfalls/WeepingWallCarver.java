@@ -424,7 +424,7 @@ final class WeepingWallCarver {
     }
 
     /** Whether water or lava lies in rock that is open to one side, as the springs of the game do, and is not the mod's own. */
-    private static boolean spring(ServerLevel level, BlockPos pos) {
+    static boolean spring(ServerLevel level, BlockPos pos) {
         if (!WatercourseFeature.holds(level.getBlockState(pos.above())) || !WatercourseFeature.holds(level.getBlockState(pos.below()))) return false;
         int closed = 0;
         for (Direction side : Direction.Plane.HORIZONTAL) {

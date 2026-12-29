@@ -116,6 +116,14 @@ enum UndergroundTheme {
                 0.4 + random.nextDouble() * 1.5, 0.8 + random.nextDouble() * 0.9);
     }
 
+    /** The same rock for a hall whose falls froze: more stone and less ice, so that the ice of the falls stands out. */
+    static Look frozen(Look look) {
+        return new Look(look.theme, FROZEN_ROCK, look.layered, look.across * 1.3, look.thick * 1.7, look.leanX, look.leanZ, look.fold, look.ledge, look.hanging,
+                look.standing, look.glow);
+    }
+
+    private static final Block[] FROZEN_ROCK = {Blocks.CALCITE, null, null, null, Blocks.PACKED_ICE, Blocks.PACKED_ICE};
+
     BlockState bed(long seed, int x, int y, int z) {
         return pick(bed, seed ^ 0x426564L, x / 4.0, y / 4.0, z / 4.0).defaultBlockState();
     }

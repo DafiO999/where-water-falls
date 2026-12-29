@@ -314,6 +314,7 @@ record WatercourseFeature() implements Feature {
         FallenTrees.build(level, ready.shapes(), chunk.getMinBlockX(), chunk.getMinBlockZ());
         FallTreasures.build(level, ready.shapes(), chunk.getMinBlockX(), chunk.getMinBlockZ());
         RiverFlora.decorate(level, ready.shapes(), ready.field(), chunk.getMinBlockX(), chunk.getMinBlockZ());
+        FrozenRivers.freeze(level, planner, ready.shapes(), ready.field(), chunk.getMinBlockX(), chunk.getMinBlockZ());
         impacts(level, chunk, ready.shapes(), ready.field());
         return true;
     }
@@ -578,7 +579,9 @@ record WatercourseFeature() implements Feature {
     /** Saves where the falls of the chunk land, so their spray and sound play there. */
     private static void impacts(WorldGenLevel level, ChunkPos chunk, List<WatercourseShape> shapes, Column[][] field) {
         List<WaterfallEffects.Impact> impacts = new ArrayList<>();
+        WatercoursePlanner planner = WatercoursePlanner.of(level.getLevel());
         for (WatercourseShape shape : shapes) {
+            if (FrozenRivers.froze(planner, shape)) continue;
             for (WaterfallEffects.Impact planned : shape.impacts) {
                 WaterfallEffects.Impact impact = FallRelief.landing(shape.reliefs.values(), planned);
                 int fx = impact.base().getX() - chunk.getMinBlockX() + 1;
@@ -730,6 +733,7 @@ record WatercourseFeature() implements Feature {
         seal(planner.era(), field, chunk.getPos(), (cx, cz) -> level.getChunkSource().getChunkNow(cx, cz));
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         FallenTrees.Share wood = FallenTrees.around(planner, x0, z0);
+        var frozen = FrozenRivers.among(planner, shapes);
         int restored = WatercourseTrees.uproot(level, chunk, field, wood);
         for (WatercourseShape shape : shapes) FallTreasures.uncover(chunk, shape.treasures);
         restored += quench(chunk, field, x0, z0, pos);
@@ -771,7 +775,8 @@ record WatercourseFeature() implements Feature {
                 }
                 int[] face = footing(shapes, field, dx + 1, dz + 1, x0 + dx, z0 + dz);
                 if (face != null) restored += mend(chunk, pos, face[0], face[1]);
-                if (column.face() != null) restored += mendFace(level, chunk, pos, column, wood);
+                boolean froze = frozen.containsKey(column.course());
+                if (column.face() != null) restored += mendFace(level, chunk, pos, column, wood, froze);
                 List<int[]> own = new ArrayList<>();
                 column.still(own);
                 for (int[] range : own) {
@@ -789,7 +794,7 @@ record WatercourseFeature() implements Feature {
                         }
                     }
                 }
-                for (int y = column.level() + 1; y <= spill && column.face() == null; y++) {
+                for (int y = column.level() + 1; y <= spill && column.face() == null && !froze; y++) {
                     if (wood.at(pos.setY(y))) continue;
                     BlockState state = chunk.getBlockState(pos);
                     BlockState water = column.falling(y, spill);
@@ -806,6 +811,7 @@ record WatercourseFeature() implements Feature {
         }
         restored += wood.mend(level, chunk);
         restored += WatercourseTrees.tidy(level, chunk, field);
+        restored += FrozenRivers.finish(level, chunk, planner, shapes, field);
         SharpDetails.sharpen(level, chunk, field);
         RockSlabs.lay(level, chunk, field);
         LipSlabs.lay(level, chunk, field, wood);
@@ -1299,7 +1305,7 @@ record WatercourseFeature() implements Feature {
 
     /** Puts back what later features cut into the relief of a fall, and returns how many blocks that took. */
     private static int mendFace(ServerLevel level, LevelChunk chunk, BlockPos.MutableBlockPos pos, Column column,
-                                FallenTrees.Share wood) {
+                                FallenTrees.Share wood, boolean froze) {
         FallRelief.Face face = column.face();
         int mended = 0;
         for (int y = face.from(); y <= face.top(); y++) {
@@ -1307,7 +1313,7 @@ record WatercourseFeature() implements Feature {
             BlockState state = chunk.getBlockState(pos);
             if (face.rock(y)) {
                 mended += mend(chunk, pos, y, y);
-            } else if (face.flows(y) && (state.getFluidState().isEmpty() || state.getFluidState().isSource())) {
+            } else if (!froze && face.flows(y) && (state.getFluidState().isEmpty() || state.getFluidState().isSource())) {
                 chunk.setBlockState(pos, flow(face, y), Block.UPDATE_SKIP_ON_PLACE);
                 chunk.getFluidTicks().schedule(new ScheduledTick<>(Fluids.FLOWING_WATER, pos.immutable(),
                         level.getGameTime(), level.nextSubTickCount()));

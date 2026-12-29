@@ -475,8 +475,8 @@ final class UndergroundPlanner {
         WatercourseTerrain terrain = new WatercourseTerrain(world);
         UndergroundRiver river = opened(chain, terrain, new SplittableRandom(WatercoursePlanner.mix(chain.key ^ CHAIN_SALT, 0, 0)));
         river = HotSpringHalls.claim(SulfurFalls.claim(UndergroundTreasure.hide(river, terrain, this, world), terrain), terrain);
-        return CaveRings.place(UndergroundFinds.place(UndergroundRooms.dig(CaveFalls.shape(river, terrain, this), terrain, this, world,
-                chain.halls.size() - 1), terrain, this), terrain, this);
+        return FrozenHalls.freeze(CaveRings.place(UndergroundFinds.place(UndergroundRooms.dig(CaveFalls.shape(river, terrain, this), terrain, this, world,
+                chain.halls.size() - 1), terrain, this), terrain, this), terrain);
     }
 
     /** Whether the land leaves room for a drawing at a place, with nothing else built there. */
@@ -587,8 +587,8 @@ final class UndergroundPlanner {
                     }
                     UndergroundRiver whole = HotSpringHalls.claim(SulfurFalls.claim(
                             UndergroundTreasure.hide(open, terrain, this, world), terrain), terrain);
-                    return Optional.of(CaveRings.place(UndergroundFinds.place(UndergroundRooms.dig(CaveFalls.shape(whole, terrain, this),
-                            terrain, this, world, -1), terrain, this), terrain, this));
+                    return Optional.of(FrozenHalls.freeze(CaveRings.place(UndergroundFinds.place(UndergroundRooms.dig(CaveFalls.shape(whole, terrain, this),
+                            terrain, this, world, -1), terrain, this), terrain, this), terrain));
                 }
             }
             sites.clear();

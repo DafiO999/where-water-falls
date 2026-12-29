@@ -799,7 +799,7 @@ final class UndergroundCommand {
                 && java.util.Arrays.equals(a.points.hall, b.points.hall) && a.drops.equals(b.drops)
                 && java.util.Objects.equals(a.inflow, b.inflow)
                 && (a.treasure == null ? b.treasure == null : a.treasure.same(b.treasure))
-                && a.finds.equals(b.finds) && a.rooms.equals(b.rooms) && CaveFalls.same(a.forms, b.forms)
+                && a.finds.equals(b.finds) && a.rooms.equals(b.rooms) && CaveFalls.same(a.forms, b.forms) && FrozenHalls.same(a.frozen, b.frozen)
                 && a.halls.equals(b.halls) && a.springs.equals(b.springs) && a.rocks.equals(b.rocks)
                 && a.beams.equals(b.beams) && CaveRings.same(a.rings, b.rings) && a.pools.equals(b.pools) && a.seeps.equals(b.seeps)
                 && a.shafts.equals(b.shafts) && a.ways.size() == b.ways.size()
