@@ -133,6 +133,7 @@ final class WatercourseCommand {
                 .then(VolcanoCommand.command())
                 .then(SulfurSpringCommand.command())
                 .then(WetlandCommand.command())
+                .then(PaleCommand.command())
                 .then(SourceReport.command())
                 .then(FallenTrees.command())
                 .then(TreasureCommand.command())

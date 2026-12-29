@@ -29,6 +29,7 @@ public enum Preset {
             Subject.RING, Subject.SPIRAL, Subject.TWIN, Subject.VOLCANO);
     private static final List<Subject> SMALL_FALLS = List.of(Subject.PUNCHBOWL, Subject.SLIDE, Subject.KEYHOLE, Subject.WEEPING, Subject.CORAL,
             Subject.CHERRY, Subject.WETLAND);
+            Subject.CHERRY, Subject.PALE);
 
     public Settings settings() {
         Settings settings = Settings.STANDARD;

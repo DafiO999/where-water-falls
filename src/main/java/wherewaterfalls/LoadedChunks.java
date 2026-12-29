@@ -120,6 +120,7 @@ final class LoadedChunks {
                 VolcanoCarver.plan(level, pos);
                 SulfurSpringCarver.plan(level, pos);
                 WetlandCarver.plan(level, pos);
+                PaleCarver.plan(level, pos);
             } finally {
                 plans.ready.add(key);
             }
