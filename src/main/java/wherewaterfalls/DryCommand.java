@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -108,7 +109,9 @@ final class DryCommand {
                     // Leaves and grass change by themselves.
                     if (!state.isAir() && state.isSolidRender() || !state.getFluidState().isEmpty()) seen.put(pos.asLong(), state);
                     boolean puddle = y == river.puddle[c];
-                    if (puddle != !state.getFluidState().isEmpty()) {
+                    // Water of a cave below the ground is none of the river's.
+                    boolean under = !hollow && y < DryCarver.foot(river, c, ground) - 1;
+                    if (puddle != !state.getFluidState().isEmpty() && !under) {
                         wet++;
                         notes.addFirst((puddle ? "no puddle at " : "water at ") + pos.toShortString() + " " + state);
                     }
@@ -173,6 +176,11 @@ final class DryCommand {
         for (Direction side : Direction.values()) {
             BlockState beside = level.getBlockState(pos.relative(side));
             if (!beside.isAir() && beside.getFluidState().isEmpty()) return true;
+        }
+        // The trunk of an acacia leans: its logs meet at their edges.
+        if (!level.getBlockState(pos).is(BlockTags.LOGS)) return false;
+        for (BlockPos beside : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, -1, 1))) {
+            if (level.getBlockState(beside).is(BlockTags.LOGS)) return true;
         }
         return false;
     }

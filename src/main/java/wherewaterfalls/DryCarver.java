@@ -135,7 +135,7 @@ final class DryCarver {
     // --- one column ---
 
     /** The lowest ground beside a column, its own included. */
-    private static int foot(DryRiver river, int c, int own) {
+    static int foot(DryRiver river, int c, int own) {
         int foot = own;
         for (int[] side : CoralFalls.SIDES) {
             int n = river.beside(c, side[0], side[1]);
@@ -180,7 +180,9 @@ final class DryCarver {
 
     /** Puts rock under loose ground that has nothing below it, in a column that is left as it is otherwise. */
     private static void hold(LevelAccessor level, DryRiver river, int c, BlockPos.MutableBlockPos pos, int top) {
-        for (int y = top; y > top - FIRM; y--) {
+        // The roof of a hollow may lie deeper.
+        int low = river.hollowTo[c] == DryRiver.NONE ? top - FIRM : Math.min(top - FIRM, river.hollowTo[c]);
+        for (int y = top; y > low; y--) {
             if (!(level.getBlockState(pos.setY(y)).getBlock() instanceof FallingBlock) || !level.getBlockState(pos.setY(y - 1)).canBeReplaced()) continue;
             level.setBlock(pos, river.look(c).under(), Block.UPDATE_CLIENTS);
         }
