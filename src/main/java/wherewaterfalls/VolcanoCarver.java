@@ -41,6 +41,8 @@ final class VolcanoCarver {
     /** How far from lava snow and loose springs are taken away. */
     private static final int SNOWLESS = 13;
     private static final int SPRINGLESS = 34;
+    /** How far under the ground pools of lava are looked for that aren't part of it. */
+    private static final int POOLS = 8;
 
     /** Which columns of a chunk waiting for its features were made ahead of time, one bit for each. */
     private static final WaterfallPlatform.Attachment<List<Long>> AHEAD =
@@ -242,6 +244,7 @@ final class VolcanoCarver {
                 if (c < 0) continue;
                 pos.set(x, 0, z);
                 if (volcano.off[c] < SPRINGLESS) restored += springs(level, chunk, volcano, c, pos);
+                restored += pools(chunk, volcano, c, pos);
                 if (volcano.wet(c)) {
                     from[i] = volcano.level[c] + 1;
                     restored += lava(level, chunk, volcano, c, pos);
@@ -354,6 +357,22 @@ final class VolcanoCarver {
             closed++;
         }
         return closed;
+    }
+
+    /** Lets the game's own pools of lava near the ground cool to rock all around: trees stand close to them, and would burn. */
+    private static int pools(LevelChunk chunk, Volcano volcano, int c, BlockPos.MutableBlockPos pos) {
+        int cooled = 0;
+        int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX() & 15, pos.getZ() & 15);
+        for (int y = Math.max(chunk.getMinY(), Math.min(volcano.natural[c], volcano.ground(c)) - POOLS); y <= top; y++) {
+            if (!chunk.getSection(chunk.getSectionIndex(y)).maybeHas(state -> state.getFluidState().is(FluidTags.LAVA))) {
+                y |= 15;
+                continue;
+            }
+            if (planned(volcano, c, y) || !chunk.getFluidState(pos.setY(y)).is(FluidTags.LAVA)) continue;
+            chunk.setBlockState(pos, volcano.rock.cooled(pos.getX(), y, pos.getZ(), 0), Block.UPDATE_SKIP_ON_PLACE);
+            cooled++;
+        }
+        return cooled;
     }
 
     /** Takes away what could catch fire near the lava: leaves of trees further out, and the wood of an old mine. */
