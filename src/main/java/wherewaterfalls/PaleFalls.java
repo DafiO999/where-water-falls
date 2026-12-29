@@ -122,13 +122,20 @@ final class PaleFalls {
             if (own == null) return Optional.empty();
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
-                    PaleHollow other = dx == 0 && dz == 0 ? null : first(squareX + dx, squareZ + dz);
+                    // A square that lies too far off as a whole needn't be searched.
+                    if (dx == 0 && dz == 0 || Math.hypot(off(own.site.x(), squareX + dx), off(own.site.z(), squareZ + dz)) >= APART) continue;
+                    PaleHollow other = first(squareX + dx, squareZ + dz);
                     if (other == null || Math.hypot(other.site.x() - own.site.x(), other.site.z() - own.site.z()) >= APART) continue;
                     if (other.rank > own.rank || other.rank == own.rank && other.key > own.key) return Optional.empty();
                 }
             }
             return Optional.of(own);
         }).orElse(null);
+    }
+
+    /** How far a square lies from a place, along one axis. */
+    private static double off(double at, int square) {
+        return Math.max(0, Math.max(square * (double) SQUARE - at, at - (square + 1) * (double) SQUARE));
     }
 
     /** The best place of a square, whatever lies in the squares around it. */
