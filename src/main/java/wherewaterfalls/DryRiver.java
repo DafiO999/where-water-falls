@@ -579,6 +579,8 @@ final class DryRiver {
             int k = (int) flow[c];
             Lip front = null;
             double before = 0;
+            Lip over = null;
+            double behind = 0;
             // Which side of each lip it lies on is told by the line of the lip alone.
             for (Lip lip : lips) {
                 if (Math.abs(k - lip.at) > 22) continue;
@@ -586,7 +588,13 @@ final class DryRiver {
                 k = past < 0 ? Math.min(k, lip.at) : Math.max(k, Math.min(count - 1, lip.at + 1));
                 double dx = x0 + c / deep + 0.5 - lip.x - 2 * lip.hx;
                 double dz = z0 + c % deep + 0.5 - lip.z - 2 * lip.hz;
-                if (past < 0) continue;
+                if (past < 0) {
+                    if (over == null || past > behind) {
+                        over = lip;
+                        behind = past;
+                    }
+                    continue;
+                }
                 if (front == null || past < before) {
                     front = lip;
                     before = past;
@@ -617,6 +625,7 @@ final class DryRiver {
             if (off > AROUND) continue;
             if (off < 0) ground[c] = Math.min(natural[c], (int) Math.round(floor + across(c, k, floor < base - 0.5)));
             else ground[c] = Math.min(natural[c], (int) Math.round(Math.max(base + bank(c, k, off), front == null ? base : front.below + shoulder(front, c, before, off))));
+            if (front == null && over != null) ground[c] = Math.min(ground[c], broken(over, c, -behind));
             if (off < 6 && natural[c] < sea) return "low";
         }
         return null;
@@ -631,6 +640,19 @@ final class DryRiver {
         double channel = -1.25 * WatercourseBanks.fade(Math.clamp(1 - away, 0, 1));
         double bar = 1.5 * Math.max(0, WatercourseBanks.noise(seed + BED_SALT + 2, k / 7.5, side[c] / 3.2) - 0.22) * Math.clamp(away, 0, 1);
         return channel + bar + small;
+    }
+
+    /** How high the edge of a high wall still stands to both sides of the lip, where pieces of it broke away. */
+    private int broken(Lip lip, int c, double back) {
+        double tall = ground[c] - lip.below;
+        if (tall < 7) return ground[c];
+        double dx = x0 + c / deep + 0.5 - lip.x;
+        double dz = z0 + c % deep + 0.5 - lip.z;
+        double aside = Math.abs(-dx * lip.hz + dz * lip.hx) - 0.55 * half[lip.at];
+        double width = (0.9 + 0.17 * tall) * (0.55 + 1.5 * noise(LIP_SALT + 2, c, 4.8)) * Math.clamp(aside / 1.5, 0, 1);
+        if (back >= width) return ground[c];
+        double left = 0.34 + 0.5 * back / width + 0.3 * noise(LIP_SALT + 3, c, 3.7);
+        return Math.min(ground[c], lip.below + Math.max(3, (int) Math.round(tall * Math.clamp(left, 0.2, 0.9))));
     }
 
     /** How high the rock beside a fall stands before the line of its lip: it broke away in ledges, less and less of it to the front. */

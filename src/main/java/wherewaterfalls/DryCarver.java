@@ -211,7 +211,7 @@ final class DryCarver {
         int z = pos.getZ();
         boolean curtain = false;
         for (DryRiver.Lip lip : river.lips) {
-            if (river.flow[c] >= lip.at() - 8 && river.flow[c] <= lip.at() + 14 && river.foot[c] < 100 | river.made[c] == DryRiver.ROCK) curtain |= river.out[c] < 1;
+            if (river.flow[c] >= lip.at() - 8 && river.flow[c] <= lip.at() + 14 && river.foot[c] < 100 | river.made[c] == DryRiver.ROCK) curtain |= river.out[c] < 0;
         }
         boolean stained = curtain && to - foot >= 4 && river.look(c).stained(river.side[c]);
         // A low step in soil or sand stays one.
