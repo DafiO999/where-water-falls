@@ -130,6 +130,7 @@ final class WatercourseCommand {
                 .then(WeepingCommand.command())
                 .then(CoralCommand.command())
                 .then(FrozenCommand.command())
+                .then(VolcanoCommand.command())
                 .then(SourceReport.command())
                 .then(FallenTrees.command())
                 .then(TreasureCommand.command())

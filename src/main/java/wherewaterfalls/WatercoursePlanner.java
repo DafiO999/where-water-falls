@@ -446,6 +446,7 @@ final class WatercoursePlanner {
         era.caves().at(x, z);
         era.walls().touching(x, z, x + CELL - 1, z + CELL - 1);
         era.lagoons().touching(x, z, x + CELL - 1, z + CELL - 1);
+        era.volcanoes().touching(x, z, x + CELL - 1, z + CELL - 1);
     }
 
     /** The land this planner's water is for. */
