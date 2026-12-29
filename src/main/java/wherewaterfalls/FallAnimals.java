@@ -624,6 +624,8 @@ final class FallAnimals {
     // --- frogs
 
     private static double frogShare(ServerLevel level, BlockPos pos) {
+        // The low falls between the pools of a sulfur spring are far too hot for them.
+        if (SulfurSprings.of(level).covers(pos.getX(), pos.getZ(), pos.getX(), pos.getZ())) return 0;
         Holder<Biome> biome = level.getBiome(pos);
         if (biome.is(Biomes.SWAMP)) return WET_FROGS;
         return switch (WaterFish.climate(level, pos)) {

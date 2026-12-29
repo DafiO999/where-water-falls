@@ -384,16 +384,16 @@ final class SulfurSpringCarver {
         if (caves == null) return;
         int x0 = chunk.getPos().getMinBlockX();
         int z0 = chunk.getPos().getMinBlockZ();
-        // The heights between which a square of four by four blocks has water in it or right beside it: the game blurs the edges
-        // of biomes, and the pools shouldn't turn blue there.
+        // The heights between which a square of four by four blocks has water in it or near it: the game blurs the edges of
+        // biomes by two blocks and mixes the colors of two more, and the pools shouldn't turn blue there.
         int[] from = new int[16];
         int[] to = new int[16];
         boolean any = false;
         for (int i = 0; i < 16; i++) {
             from[i] = Integer.MAX_VALUE;
             to[i] = Integer.MIN_VALUE;
-            for (int k = 0; k < 64; k++) {
-                int c = spring.index(x0 + 4 * (i >> 2) + (k >> 3) - 2, z0 + 4 * (i & 3) + (k & 7) - 2);
+            for (int k = 0; k < 144; k++) {
+                int c = spring.index(x0 + 4 * (i >> 2) + k / 12 - 4, z0 + 4 * (i & 3) + k % 12 - 4);
                 if (c < 0 || !spring.wet(c) && spring.film[c] == 0) continue;
                 from[i] = Math.min(from[i], spring.ground(c));
                 to[i] = Math.max(to[i], spring.top(c));
