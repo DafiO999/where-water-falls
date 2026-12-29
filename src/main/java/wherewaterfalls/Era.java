@@ -46,6 +46,7 @@ final class Era {
     private volatile SulfurSprings sulfur;
     private volatile WetlandFalls wetlands;
     private volatile PaleFalls hollows;
+    private volatile DryRivers dry;
 
     private Era(ServerLevel level, int number, Settings settings) {
         this.level = new WeakReference<>(level);
@@ -117,6 +118,12 @@ final class Era {
         synchronized (this) {
             if (hollows == null) hollows = PaleFalls.shared(level.get(), this);
             return hollows;
+    DryRivers dry() {
+        DryRivers known = dry;
+        if (known != null) return known;
+        synchronized (this) {
+            if (dry == null) dry = DryRivers.shared(level.get(), this);
+            return dry;
         }
     }
 
@@ -182,6 +189,7 @@ final class Era {
         return WatercourseFeature.begun(chunk) || UndergroundFeature.carved(chunk) || WeepingWallCarver.begun(chunk) || CoralCarver.begun(chunk) || SulfurSpringCarver.begun(chunk) ? 0 : -1;
         return WatercourseFeature.begun(chunk) || UndergroundFeature.carved(chunk) || WeepingWallCarver.begun(chunk) || CoralCarver.begun(chunk) || WetlandCarver.begun(chunk) ? 0 : -1;
                 || PaleCarver.begun(chunk) ? 0 : -1;
+                || DryCarver.begun(chunk) ? 0 : -1;
     }
 
     // --- working on chunks

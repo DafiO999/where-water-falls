@@ -41,6 +41,8 @@ public enum Setting {
     WETLAND_COMMON(Subject.WETLAND, 110),
     PALE(Subject.PALE),
     PALE_COMMON(Subject.PALE, 100),
+    DRY(Subject.DRY),
+    DRY_COMMON(Subject.DRY, 100),
 
     RIVERS(Subject.RIVERS),
     RIVERS_COMMON(Subject.RIVERS, 160),

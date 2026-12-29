@@ -450,6 +450,7 @@ final class WatercoursePlanner {
         era.sulfur().touching(x, z, x + CELL - 1, z + CELL - 1);
         era.wetlands().touching(x, z, x + CELL - 1, z + CELL - 1);
         era.hollows().touching(x, z, x + CELL - 1, z + CELL - 1);
+        era.dry().touching(x, z, x + CELL - 1, z + CELL - 1);
     }
 
     /** The land this planner's water is for. */
