@@ -297,6 +297,14 @@ final class WaterfallEffects {
      *               that high; how high mist stands now comes from the height of the fall alone.
      */
     record Impact(BlockPos base, int width, int height, Direction direction, int cavern, int plume) {
+        /** Keeps to what can be saved. A number outside of it would lose what is saved with its chunk, and on NeoForge the chunk itself. */
+        Impact {
+            width = Math.clamp(width, 1, 13);
+            height = Math.clamp(height, 3, 192);
+            cavern = Math.clamp(cavern, 0, 384);
+            plume = Math.clamp(plume, 0, 384);
+        }
+
         Impact(BlockPos base, int width, int height, Direction direction, int cavern) {
             this(base, width, height, direction, cavern, 0);
         }
