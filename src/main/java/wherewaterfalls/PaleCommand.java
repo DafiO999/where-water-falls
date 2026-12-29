@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 
@@ -104,7 +105,7 @@ final class PaleCommand {
                     if (hollow.wet(c)) {
                         boolean still = y > hollow.bed[c] && y <= hollow.level[c];
                         boolean falls = y > hollow.level[c] && y <= hollow.spill[c];
-                        if (still && !fluid.isSourceOfType(Fluids.WATER) || falls && (fluid.isEmpty() || fluid.isSource())) {
+                        if (still && (!fluid.isSourceOfType(Fluids.WATER) || state.is(Blocks.BUBBLE_COLUMN)) || falls && (fluid.isEmpty() || fluid.isSource())) {
                             missing++;
                             notes.addFirst("planned " + (still ? "still" : "falling") + " but " + state + " at " + pos.toShortString());
                         }
@@ -130,6 +131,11 @@ final class PaleCommand {
                     }
                 }
             }
+            int gone = 0;
+            for (var entry : hollow.grove().blocks.long2ObjectEntrySet()) {
+                pos.set(entry.getLongKey());
+                if (unloaded == 0 && !level.getBlockState(pos).is(entry.getValue().getBlock())) gone++;
+            }
             // Land that isn't there has nothing to compare.
             Map<Long, BlockState> before = unloaded > 0 ? null : AUDITS.put(hollow.key, seen);
             int changed = 0;
@@ -148,6 +154,7 @@ final class PaleCommand {
             reply(source, String.format(Locale.ROOT, "  %d water, %d missing, %d open, %d floating, %d stray, %d loose moss, %s%s",
                     seen.size(), missing, open, floating, stray, loose, before == null ? unloaded > 0 ? "not compared" : "first audit" : changed + " changed",
                     unloaded > 0 ? ", " + unloaded + " columns not loaded" : ""));
+            reply(source, "  " + gone + " of " + hollow.grove().blocks.size() + " blocks of its trees and moss replaced by others");
             notes.stream().limit(14).forEach(note -> reply(source, "  " + note));
             faults += missing + open + floating + loose + changed;
         }

@@ -369,6 +369,13 @@ final class PaleCarver {
                 }
                 from[i] = hollow.level[c] + 1;
                 for (int y = hollow.bed[c] - 1; y <= hollow.bed[c]; y++) restored += firm(chunk, pos.setY(y), hollow);
+                // The game lays magma on the ground under water, whose bubbles have no place in a still pool, and sand and clay.
+                BlockState bed = under(hollow, pos.getX(), hollow.bed[c], pos.getZ(), hollow.level[c] - hollow.bed[c]);
+                BlockState lies = chunk.getBlockState(pos);
+                if (hollow.level[c] == hollow.pool && lies != bed && !LipSlabs.wet(lies)) {
+                    chunk.setBlockState(pos, bed, Block.UPDATE_SKIP_ON_PLACE);
+                    restored++;
+                }
                 for (int y = hollow.bed[c] + 1; y <= hollow.level[c]; y++) {
                     if (chunk.getBlockState(pos.setY(y)) == WATER) continue;
                     chunk.setBlockState(pos, WATER, Block.UPDATE_SKIP_ON_PLACE);
@@ -422,7 +429,8 @@ final class PaleCarver {
     }
 
     private static int firm(LevelChunk chunk, BlockPos.MutableBlockPos pos, PaleHollow hollow) {
-        if (WatercourseFeature.holds(chunk.getBlockState(pos)) || LipSlabs.wet(chunk.getBlockState(pos))) return 0;
+        boolean magma = chunk.getBlockState(pos).is(Blocks.MAGMA_BLOCK);
+        if (!magma && WatercourseFeature.holds(chunk.getBlockState(pos)) || LipSlabs.wet(chunk.getBlockState(pos))) return 0;
         chunk.setBlockState(pos, PaleRock.bare(hollow.seed, pos.getX(), pos.getY(), pos.getZ()), Block.UPDATE_SKIP_ON_PLACE);
         return 1;
     }
