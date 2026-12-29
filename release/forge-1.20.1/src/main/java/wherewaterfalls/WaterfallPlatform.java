@@ -22,10 +22,13 @@ import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.RegisterEvent;
 import wherewaterfalls.client.ClientPlatform;
 import wherewaterfalls.settings.SettingsChannel;
+import wherewaterfalls.effects.PuffChannel;
+import wherewaterfalls.effects.PuffMessage;
 import wherewaterfalls.settings.SettingsMessage;
 
 import java.nio.file.Path;
@@ -107,6 +110,8 @@ final class WaterfallPlatform {
                     if (player != null) action.accept(player, message);
                     else ClientPlatform.receive(message);
                 }).add();
+        PuffChannel.CHANNEL.messageBuilder(PuffMessage.class, 0, NetworkDirection.PLAY_TO_CLIENT).encoder(PuffMessage::write).decoder(PuffMessage::read)
+                .consumerMainThread((message, context) -> ClientPlatform.receive(message)).add();
     }
 
     /** Tells a player something, unless they play without the mod. */
@@ -114,6 +119,16 @@ final class WaterfallPlatform {
         if (SettingsChannel.CHANNEL.isRemotePresent(player.connection.connection)) {
             SettingsChannel.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
         }
+    }
+
+    /** Whether a player's game knows the mod's own particles. */
+    static boolean draws(ServerPlayer player) {
+        return PuffChannel.CHANNEL.isRemotePresent(player.connection.connection);
+    }
+
+    /** Only for players whose game {@link #draws} them. */
+    static void send(ServerPlayer player, PuffMessage message) {
+        PuffChannel.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
     }
 
     /** Where the settings files of all mods are. */

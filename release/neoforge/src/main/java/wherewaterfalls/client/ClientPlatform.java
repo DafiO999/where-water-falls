@@ -5,11 +5,13 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import wherewaterfalls.effects.PuffMessage;
 import wherewaterfalls.settings.SettingsMessage;
 
 /** What the menu needs of the mod loader. */
@@ -20,6 +22,8 @@ public final class ClientPlatform {
     public static void start(IEventBus modBus) {
         Menus.start();
         modBus.addListener((RegisterClientPayloadHandlersEvent event) -> event.register(SettingsMessage.TYPE, (message, context) -> Menus.receive(message)));
+        modBus.addListener((RegisterClientPayloadHandlersEvent event) -> event.register(PuffMessage.TYPE, (message, context) -> FallFoam.receive(message)));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> FallFoam.tick());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> Menus.tellOwn());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) -> Menus.onScreen(event.getScreen(), (AbstractWidget widget) -> event.addListener(widget)));
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Pre event) -> Menus.beforeDrawing(event.getScreen()));

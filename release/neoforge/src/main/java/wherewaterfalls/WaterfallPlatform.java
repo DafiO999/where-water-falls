@@ -23,6 +23,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import wherewaterfalls.effects.PuffMessage;
 import wherewaterfalls.settings.SettingsMessage;
 
 import java.nio.file.Path;
@@ -104,11 +105,22 @@ final class WaterfallPlatform {
                 SettingsMessage.CODEC, (message, context) -> {
                     if (context.player() instanceof ServerPlayer player) action.accept(player, message);
                 }));
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playToClient(PuffMessage.TYPE, PuffMessage.CODEC));
     }
 
     /** Tells a player something, unless they play without the mod. */
     static void send(ServerPlayer player, SettingsMessage message) {
         if (player.connection.hasChannel(SettingsMessage.TYPE)) PacketDistributor.sendToPlayer(player, message);
+    }
+
+    /** Whether a player's game knows the mod's own particles. */
+    static boolean draws(ServerPlayer player) {
+        return player.connection.hasChannel(PuffMessage.TYPE);
+    }
+
+    /** Only for players whose game {@link #draws} them. */
+    static void send(ServerPlayer player, PuffMessage message) {
+        PacketDistributor.sendToPlayer(player, message);
     }
 
     record Attachment<T>(Supplier<AttachmentType<T>> type) {

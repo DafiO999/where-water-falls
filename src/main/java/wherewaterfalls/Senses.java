@@ -3,6 +3,7 @@ package wherewaterfalls;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,10 +11,16 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import wherewaterfalls.effects.Amounts;
+import wherewaterfalls.effects.Puff;
+import wherewaterfalls.effects.PuffMessage;
 import wherewaterfalls.settings.Setting;
 import wherewaterfalls.settings.Settings;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -29,7 +36,41 @@ final class Senses {
     /** By connection, as a player who comes back from death is another one to the game. */
     private static final Map<ServerGamePacketListenerImpl, Settings> OWN = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** What players are shown at the end of this tick. */
+    private static final Map<ServerPlayer, List<Puff>> PUFFS = new HashMap<>();
+
     private Senses() {}
+
+    /** Has to come after everything that shows something, so that it is sent in the same tick. */
+    static void register() {
+        WaterfallPlatform.afterLevelTick(level -> {
+            for (ServerPlayer player : level.players()) {
+                List<Puff> puffs = PUFFS.remove(player);
+                boolean tells = (level.getGameTime() + player.getId()) % Amounts.EVERY == 0;
+                if (puffs == null && !tells || !draws(player)) continue;
+                WaterfallPlatform.send(player, new PuffMessage(puffs == null ? List.of() : puffs,
+                        tells ? new Amounts((float) share(player, Setting.FOAM), (float) share(player, Setting.MIST)) : null));
+            }
+            PUFFS.clear();
+        });
+    }
+
+    /** Whether a player's game has the mod's own particles. Everyone else gets those of the game. */
+    static boolean draws(ServerPlayer player) {
+        return WaterfallPlatform.draws(player);
+    }
+
+    /** Shows a player one of the mod's own particles. */
+    static void puff(ServerPlayer player, Puff.Kind kind, double x, double y, double z, double dx, double dy, double dz, double size) {
+        List<Puff> puffs = PUFFS.computeIfAbsent(player, unused -> new ArrayList<>());
+        if (puffs.size() < PuffMessage.MOST) puffs.add(new Puff(kind, x, y, z, (float) dx, (float) dy, (float) dz, (float) size));
+    }
+
+    /** Shows one puff of steam to one player: every so many of the game's clouds are one of the mod's own, which is larger. */
+    static void steam(ServerLevel level, ServerPlayer player, double x, double y, double z, double dx, double dy, double dz, double size, int clouds) {
+        if (!draws(player)) show(level, player, Setting.STEAM, ParticleTypes.CLOUD, true, x, y, z, 0, dx, dy, dz, 1);
+        else if (level.getRandom().nextInt(clouds) == 0 && count(player, Setting.STEAM, 1) > 0) puff(player, Puff.Kind.STEAM, x, y, z, dx, dy, dz, size);
+    }
 
     /** Notes what a player chose for themself. */
     static void choose(ServerPlayer player, Settings own) {

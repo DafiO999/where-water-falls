@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import wherewaterfalls.effects.PuffMessage;
 import wherewaterfalls.settings.SettingsMessage;
 
 import java.nio.file.Path;
@@ -88,12 +89,23 @@ final class WaterfallPlatform {
     static void registerMessages(BiConsumer<ServerPlayer, SettingsMessage> action) {
         PayloadTypeRegistry.serverboundPlay().register(SettingsMessage.TYPE, SettingsMessage.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SettingsMessage.TYPE, SettingsMessage.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PuffMessage.TYPE, PuffMessage.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SettingsMessage.TYPE, (message, context) -> action.accept(context.player(), message));
     }
 
     /** Tells a player something, unless they play without the mod. */
     static void send(ServerPlayer player, SettingsMessage message) {
         if (ServerPlayNetworking.canSend(player, SettingsMessage.TYPE)) ServerPlayNetworking.send(player, message);
+    }
+
+    /** Whether a player's game knows the mod's own particles. */
+    static boolean draws(ServerPlayer player) {
+        return ServerPlayNetworking.canSend(player, PuffMessage.TYPE);
+    }
+
+    /** Only for players whose game {@link #draws} them. */
+    static void send(ServerPlayer player, PuffMessage message) {
+        ServerPlayNetworking.send(player, message);
     }
 
     private static Identifier id(String path) {

@@ -305,7 +305,7 @@ final class UndergroundLife {
         double y = base.getY() + 0.5;
         double z = base.getZ() + 0.5 + impact.direction().getStepZ() * ahead;
         for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(x, y, z) > MIST_SIGHT * MIST_SIGHT) continue;
+            if (Senses.draws(player) || player.distanceToSqr(x, y, z) > MIST_SIGHT * MIST_SIGHT) continue;
             Senses.show(level, player, Setting.MIST, ParticleTypes.CLOUD, true, x, y, z, puffs, acrossX ? wide : out,
                     0.2 + impact.height() * 0.012, acrossX ? out : wide, 0.03);
         }

@@ -35,6 +35,7 @@ final class WhereWaterFalls {
         UndergroundLife.register();
         HotSpringEffects.register();
         SulfurSpringEffects.register();
+        Senses.register();
         WatercourseCommand.register();
         WindingCommand.register();
         PondCommand.register();
