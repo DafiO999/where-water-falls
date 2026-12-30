@@ -102,6 +102,7 @@ final class VolcanoFalls {
     /** The volcanoes that reach into a block area. Each lies wholly inside its square. */
     List<Volcano> touching(int minX, int minZ, int maxX, int maxZ) {
         if (world.shared()) return List.of();
+        if (world.site() != null) return world.site().places(Volcano.class, one -> one.covers(minX, minZ, maxX, maxZ));
         List<Volcano> found = new ArrayList<>(1);
         for (int x = Math.floorDiv(minX, SQUARE); x <= Math.floorDiv(maxX, SQUARE); x++) {
             for (int z = Math.floorDiv(minZ, SQUARE); z <= Math.floorDiv(maxZ, SQUARE); z++) {

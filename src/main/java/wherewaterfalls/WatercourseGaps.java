@@ -7,7 +7,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
@@ -118,9 +117,9 @@ final class WatercourseGaps {
 
     /** Sends a summary and the largest of what was found, each of which starts with its size. */
     private static void reply(CommandSourceStack source, String text, List<String> found) {
-        source.sendSuccess(() -> Component.literal(text), false);
+        source.sendSuccess(() -> ChatPlaces.of(source, text), false);
         found.stream().sorted(Comparator.comparing((String line) -> Integer.parseInt(line.substring(0, line.indexOf(' ')))).reversed())
-                .limit(EXAMPLES).toList().forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+                .limit(EXAMPLES).toList().forEach(line -> source.sendSuccess(() -> ChatPlaces.of(source, line), false));
     }
 
     /** Reads an area. What isn't loaded, or no course touches, has no height. */

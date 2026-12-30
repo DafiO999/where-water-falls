@@ -6,6 +6,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -15,6 +16,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -92,6 +94,11 @@ final class WaterfallPlatform {
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
             if (event.getLevel() instanceof ServerLevel level) action.accept(level);
         });
+    }
+
+    /** Runs an action when a server is about to stop, while its levels can still be changed. */
+    static void beforeStop(Consumer<MinecraftServer> action) {
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> action.accept(event.getServer()));
     }
 
     static void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> action) {

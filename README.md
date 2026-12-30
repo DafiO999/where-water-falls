@@ -167,8 +167,8 @@ Each of these was tested on one Minecraft version, mostly Fabric 26.3.
 - **Graphics and speed:** Sodium, Iris with Complementary shaders, Distant Horizons, Lithium, C2ME and Chunky work.
 - **Also tested:** Create's water wheels turn beside our falls, and with Serene Seasons the pools freeze in winter and thaw again.
 - **Particular Reforged** makes foam of its own, so some falls get both.
-- **Biomes of other mods** are recognized when they mark their biomes with the shared `c:` tags for mountains, jungles, badlands, savannas or plains.
-- **Streams Reflowing:** falls appear on its rivers, and new land gets no rivers of ours. It can be added to a world later or taken out. Tested with 2.17.5 on Minecraft 26.3. If something looks wrong, please report it.
+- **Biomes of other mods** are recognized when they mark their biomes with the shared `c:` tags for mountains, jungles, badlands, savannas, plains or swamps.
+- **Streams Reflowing:** it draws the rivers, and falls appear on them. All our special falls appear as well, from spirals and colossal falls to volcanoes and coral lagoons. Its rivers run through them or past them and are never cut off, and small streams of ours join them from the hills with a current of their own. It can be added to a world later or taken out. Tested with 2.17.5 on Minecraft 26.3. If something looks wrong, please report it.
 - Floating islands and barren wastelands get no falls.
 
 <table>

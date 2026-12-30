@@ -5,7 +5,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import wherewaterfalls.Watercourse.Cell;
@@ -151,6 +150,6 @@ final class HotSpringCommand {
     }
 
     private static void reply(CommandSourceStack source, String text) {
-        source.sendSuccess(() -> Component.literal(Objects.requireNonNull(text)), false);
+        source.sendSuccess(() -> ChatPlaces.of(source, Objects.requireNonNull(text)), false);
     }
 }

@@ -95,6 +95,7 @@ final class PaleFalls {
     /** The places that reach into a block area. */
     List<PaleHollow> touching(int minX, int minZ, int maxX, int maxZ) {
         if (world.shared() || !PaleRock.known()) return List.of();
+        if (world.site() != null) return world.site().places(PaleHollow.class, one -> one.covers(minX, minZ, maxX, maxZ));
         List<PaleHollow> all = new ArrayList<>(1);
         for (int x = Math.floorDiv(minX - REACH, SQUARE); x <= Math.floorDiv(maxX + REACH, SQUARE); x++) {
             for (int z = Math.floorDiv(minZ - REACH, SQUARE); z <= Math.floorDiv(maxZ + REACH, SQUARE); z++) {
@@ -112,7 +113,7 @@ final class PaleFalls {
 
     /** Whether a place is in the waters of a pale garden fall, where nothing lives. */
     static boolean silent(ServerLevel level, BlockPos pos) {
-        return garden(level.getBiome(pos)) && of(level).covers(pos.getX(), pos.getZ(), pos.getX(), pos.getZ());
+        return garden(level.getBiome(pos)) && (of(level).covers(pos.getX(), pos.getZ(), pos.getX(), pos.getZ()) || OwnFalls.stands(level, pos, "pale"));
     }
 
     /** The place of a square, or null. Of two close to each other only one is made, whichever of them is asked for first. */
@@ -315,6 +316,7 @@ final class PaleFalls {
     /** Whether no other water of the mod, above ground or below it, comes near a place. */
     private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era, WatercourseTerrain terrain,
                                  PaleHollow hollow) {
+        if (!planner.allows(hollow)) return false;
         int x1 = hollow.x0 + hollow.wide - 1;
         int z1 = hollow.z0 + hollow.deep - 1;
         if (era.taken(Era.Rank.PALE, hollow.x0 - CLEAR, hollow.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR)) return false;

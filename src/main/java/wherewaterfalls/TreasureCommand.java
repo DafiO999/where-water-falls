@@ -7,7 +7,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.item.ItemStack;
@@ -180,6 +179,6 @@ final class TreasureCommand {
     }
 
     private static void reply(CommandSourceStack source, String text) {
-        source.sendSuccess(() -> Component.literal(text), false);
+        source.sendSuccess(() -> ChatPlaces.of(source, text), false);
     }
 }

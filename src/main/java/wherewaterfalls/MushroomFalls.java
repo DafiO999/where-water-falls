@@ -96,6 +96,7 @@ final class MushroomFalls {
     /** The places that reach into a block area. */
     List<MushroomBrook> touching(int minX, int minZ, int maxX, int maxZ) {
         if (world.shared()) return List.of();
+        if (world.site() != null) return world.site().places(MushroomBrook.class, one -> one.covers(minX, minZ, maxX, maxZ));
         List<MushroomBrook> found = List.of();
         for (int x = Math.floorDiv(minX - REACH, SQUARE); x <= Math.floorDiv(maxX + REACH, SQUARE); x++) {
             for (int z = Math.floorDiv(minZ - REACH, SQUARE); z <= Math.floorDiv(maxZ + REACH, SQUARE); z++) {
@@ -251,6 +252,7 @@ final class MushroomFalls {
     /** Whether no other water of the mod, above ground or below it, comes near a place. */
     private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era,
                                  WatercourseTerrain terrain, MushroomBrook brook) {
+        if (!planner.allows(brook)) return false;
         int x1 = brook.x0 + brook.wide - 1;
         int z1 = brook.z0 + brook.deep - 1;
         if (era.taken(Era.Rank.MUSHROOM, brook.x0 - CLEAR, brook.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR)) return false;

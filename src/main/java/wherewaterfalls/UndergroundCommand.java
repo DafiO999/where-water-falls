@@ -5,7 +5,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
@@ -963,6 +962,6 @@ final class UndergroundCommand {
     }
 
     private static void reply(CommandSourceStack source, String text) {
-        source.sendSuccess(() -> Component.literal(text), false);
+        source.sendSuccess(() -> ChatPlaces.of(source, text), false);
     }
 }

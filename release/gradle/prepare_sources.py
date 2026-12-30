@@ -310,6 +310,8 @@ def adapt(source, game, loader):
         source = re.sub(r"\bBlocks\.(SHORT_DRY_GRASS|TALL_DRY_GRASS|BUSH)\b", "Blocks.DEAD_BUSH", source)
         source = source.replace(".snapTo(", ".moveTo(")
         source = source.replace("entry -> entry.type()", "entry -> entry.type")
+        source = source.replace("new ClickEvent.SuggestCommand(", "new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, ")
+        source = source.replace("new HoverEvent.ShowText(", "new HoverEvent(HoverEvent.Action.SHOW_TEXT, ")
         source = re.sub(r"addTicketWithRadius\((TicketType\.\w+), (new ChunkPos\([^()]*\)), 0\)", r"addRegionTicket(\1, \2, 0, \2)", source)
         # A fish had its look only in its saved data; see FishLook.
         source = re.sub(r"fish\.setComponent\(DataComponents\.TROPICAL_FISH_PATTERN, look\.pattern\(\)\);(\s*fish\.setComponent\([^;]*;){2}",
@@ -366,6 +368,7 @@ def adapt(source, game, loader):
                                 "new ResourceLocation(\"forge\", convention.location().getPath())))) &&")
     if game < (1, 21):
         source = source.replace(".getPersistedStatus()", ".getStatus()")
+        source = source.replace(".withCallback((success, result) ->", ".withCallback((context, success, result) ->")
         source = source.replace(".getRegisteredName()", ".unwrapKey().map(key -> key.location().toString()).orElse(\"\")")
         source = re.sub(r" *sets\.get\(BuiltinStructureSets\.TRIAL_CHAMBERS\).*\n", "", source)
         source = re.sub(r"\bBlocks\.TUFF_(SLAB|WALL)\b", r"Blocks.ANDESITE_\1", source)

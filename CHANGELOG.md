@@ -1,3 +1,26 @@
+# 0.13.7 — Swamp falls in other mods' swamps
+
+- **Swamp falls now appear in the swamps of other mods**, such as the marshes and moors of Biomes O' Plenty and the orchid swamps of Terralith. Until now they only knew the game's own two swamps, so with those mods there were far fewer of them. Frozen bogs are left out.
+
+# 0.13.6 — One water with Streams Reflowing
+
+- **Its rivers run through our falls:** where a river of Streams Reflowing crosses the place of a special fall, it now runs into the fall's water, drops with it and carries on below. Before, most of those falls were left out. A river is still never cut off.
+- **Falls look for a better spot:** one that doesn't fit where it was planned moves to a place nearby.
+- **Our streams have a current:** they flow as its rivers do. Lakes stay still. If you take Streams Reflowing out of a world, the water stays and only the current goes.
+- `/wwf own` shows where each fall really stands, and no longer lists those that found no room.
+
+# 0.13.5 — Clickable places
+
+- **Places in the chat are clickable:** when a command of the mod lists falls, rivers or caves, click the green numbers to put the teleport command in the chat box. Press Enter to go there.
+- Where only a spot on the map is listed, you arrive above it if you can fly, or on the ground if you can't.
+
+# 0.13.4 — Falls with Streams Reflowing
+
+- **All our special falls now appear with Streams Reflowing:** colossal, tiered, twin, spiral, ring, circle, horseshoe and keyhole falls, cliff rivers, weeping walls, volcanoes, sulfur springs, and coral, swamp, pale garden, mushroom and dry falls. Until now you only got falls on its rivers.
+- **Small streams of ours** come down from the hills and flow into its rivers and lakes.
+- **Its rivers stay whole:** a fall that would cut one off is left out.
+- They appear in land nobody has visited yet, a few seconds after it loads. Falls that drop into an underground lake need land made with this version.
+
 # 0.13.3 — Foam and other mods
 
 ## Foam, mist and steam

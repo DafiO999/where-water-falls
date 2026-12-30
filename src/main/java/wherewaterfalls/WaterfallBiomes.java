@@ -5,6 +5,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 
 /**
  * Biome groups for the themed designs. Each group is a data tag that extends the matching vanilla tag with
@@ -30,6 +31,9 @@ final class WaterfallBiomes {
     private static final TagKey<Biome> C_SAVANNA = convention("is_savanna");
 
     private static final TagKey<Biome> C_DESERT = convention("is_desert");
+    private static final TagKey<Biome> C_SWAMP = convention("is_swamp");
+    /** Colder swamps are frozen bogs, where lily pads and vines would look lost. */
+    private static final float WARM_SWAMP = 0.3F;
 
     private WaterfallBiomes() {}
 
@@ -60,6 +64,11 @@ final class WaterfallBiomes {
 
     static boolean desert(Holder<Biome> biome) {
         return biome.is(DESERTS) || modded(biome, C_DESERT);
+    }
+
+    /** Green swamps, the mangroves aside. */
+    static boolean swamp(Holder<Biome> biome) {
+        return biome.is(Biomes.SWAMP) || modded(biome, C_SWAMP) && biome.value().getBaseTemperature() >= WARM_SWAMP;
     }
 
     /** Islands floating above open air, where a fall could not reach a landing. */

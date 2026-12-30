@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -18,6 +19,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -79,6 +81,11 @@ final class WaterfallPlatform {
 
     static void afterLevelTick(Consumer<ServerLevel> action) {
         ServerTickEvents.END_LEVEL_TICK.register(action::accept);
+    }
+
+    /** Runs an action when a server is about to stop, while its levels can still be changed. */
+    static void beforeStop(Consumer<MinecraftServer> action) {
+        ServerLifecycleEvents.SERVER_STOPPING.register(action::accept);
     }
 
     static void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> action) {

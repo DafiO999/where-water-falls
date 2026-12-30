@@ -89,6 +89,7 @@ final class WetlandFalls {
     /** The places that reach into a block area. Each lies wholly inside its square. */
     List<WetlandSteps> touching(int minX, int minZ, int maxX, int maxZ) {
         if (world.shared()) return List.of();
+        if (world.site() != null) return world.site().places(WetlandSteps.class, one -> one.covers(minX, minZ, maxX, maxZ));
         List<WetlandSteps> found = new ArrayList<>(1);
         for (int x = Math.floorDiv(minX, SQUARE); x <= Math.floorDiv(maxX, SQUARE); x++) {
             for (int z = Math.floorDiv(minZ, SQUARE); z <= Math.floorDiv(maxZ, SQUARE); z++) {
@@ -120,7 +121,7 @@ final class WetlandFalls {
 
     /** The kind of swamp of a biome, or null for any other land. */
     static Kind kind(Holder<Biome> biome) {
-        return biome.is(Biomes.SWAMP) ? Kind.SWAMP : biome.is(Biomes.MANGROVE_SWAMP) ? Kind.MANGROVE : null;
+        return WaterfallBiomes.swamp(biome) ? Kind.SWAMP : biome.is(Biomes.MANGROVE_SWAMP) ? Kind.MANGROVE : null;
     }
 
     /**
@@ -222,6 +223,7 @@ final class WetlandFalls {
     /** Whether no other water of the mod, above ground or below it, comes near a place. */
     private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era,
                                  WatercourseTerrain terrain, WetlandSteps steps) {
+        if (!planner.allows(steps)) return false;
         int x0 = steps.minX;
         int z0 = steps.minZ;
         int x1 = steps.maxX;

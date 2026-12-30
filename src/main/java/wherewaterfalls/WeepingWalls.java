@@ -106,6 +106,7 @@ final class WeepingWalls {
     /** The walls that reach into a block area. A wall lies wholly inside its square. */
     List<Wall> touching(int minX, int minZ, int maxX, int maxZ) {
         if (world.shared()) return List.of();
+        if (world.site() != null) return world.site().places(Wall.class, one -> one.covers(minX, minZ, maxX, maxZ));
         List<Wall> found = new ArrayList<>(1);
         for (int x = Math.floorDiv(minX, SQUARE); x <= Math.floorDiv(maxX, SQUARE); x++) {
             for (int z = Math.floorDiv(minZ, SQUARE); z <= Math.floorDiv(maxZ, SQUARE); z++) {
@@ -444,6 +445,7 @@ final class WeepingWalls {
 
     /** Whether no other water of the mod, above ground or below it, comes near a wall. */
     private boolean clear(WatercourseTerrain terrain, Wall wall) {
+        if (world.nearby() != null && !world.nearby().allows(wall)) return false;
         int x1 = wall.x0 + wall.wide - 1;
         int z1 = wall.z0 + wall.deep - 1;
         List<WatercourseShape> shapes = planner.shapesTouching(wall.x0 - CLEAR, wall.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR);

@@ -84,6 +84,15 @@ final class LoadedChunks {
         plans(level).known.put(ChunkPos.pack(chunk.x(), chunk.z()), true);
     }
 
+    /** Finishes a chunk something was just made in, in the era the thread works in. All chunks around it are complete. */
+    static void finishNow(ServerLevel level, LevelChunk chunk) {
+        for (Task task : TASKS) {
+            if (task.mark.get(chunk) == null) continue;
+            task.mark.remove(chunk);
+            task.action.accept(level, chunk);
+        }
+    }
+
     /**
      * Runs an action once for each marked chunk, as soon as it and all eight chunks around it are complete: features of a
      * neighbour still generating can write into it until then. For a chunk from an earlier session the water around it

@@ -5,7 +5,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import wherewaterfalls.Watercourse.Cell;
 import wherewaterfalls.Watercourse.SourceType;
 
@@ -314,6 +313,6 @@ final class SourceReport {
     }
 
     private static void reply(CommandSourceStack source, String text) {
-        source.sendSuccess(() -> Component.literal(text), false);
+        source.sendSuccess(() -> ChatPlaces.of(source, text), false);
     }
 }

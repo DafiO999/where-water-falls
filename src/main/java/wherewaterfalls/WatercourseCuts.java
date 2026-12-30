@@ -118,7 +118,7 @@ final class WatercourseCuts {
         for (List<String> lines : found) {
             for (String line : lines) {
                 if (line.startsWith("cut")) count++;
-                source.sendSuccess(() -> Component.literal(line), false);
+                source.sendSuccess(() -> ChatPlaces.of(source, line), false);
             }
         }
         int total = count;

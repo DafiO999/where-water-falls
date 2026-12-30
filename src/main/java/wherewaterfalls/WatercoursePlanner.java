@@ -508,6 +508,8 @@ final class WatercoursePlanner {
     /** The final course of a cell, if it has one: a brook on the local grid, a river on the region grid. */
     Optional<Watercourse> plan(Cell cell) {
         if (world.shared()) return Optional.empty();
+        WatercourseShape made = world.site() == null ? null : world.site().shape(cell);
+        if (made != null) return Optional.of(made.course);
         return (cell.region() ? riverPlans : plans).get(cell.key(), () -> {
             CourseLinks.Link link = link(cell);
             return link != null ? led(link) : alone(cell);
@@ -524,6 +526,8 @@ final class WatercoursePlanner {
     Optional<WatercourseShape> shape(Cell cell) {
         // Streams Reflowing draws the rivers of this world.
         if (world.shared()) return Optional.empty();
+        WatercourseShape there = world.site() == null ? null : world.site().shape(cell);
+        if (there != null) return Optional.of(there);
         if (GreatSources.river(cell)) return seaRiver(cell);
         if (GreatSources.lies(cell)) return sea(cell);
         return (cell.region() ? riverShapes : shapes).get(cell.key(), () -> plan(cell).map(course -> {
@@ -590,6 +594,7 @@ final class WatercoursePlanner {
 
     /** Shapes whose water or banks may reach into a block area. */
     List<WatercourseShape> shapesTouching(int minX, int minZ, int maxX, int maxZ) {
+        if (world.site() != null) return world.site().shapes(minX, minZ, maxX, maxZ);
         List<WatercourseShape> found = coursesTouching(minX, minZ, maxX, maxZ);
         found.addAll(keyholesTouching(minX, minZ, maxX, maxZ));
         // The ponds along a course that parts or gets lost are those of the course as it was.
@@ -599,6 +604,7 @@ final class WatercoursePlanner {
 
     /** The same without the keyhole falls, which come after everything else and give way to it. */
     List<WatercourseShape> coursesTouching(int minX, int minZ, int maxX, int maxZ) {
+        if (world.site() != null) return world.site().shapes(minX, minZ, maxX, maxZ);
         foresee(minX, minZ, maxX, maxZ);
         int reach = MAX_LENGTH + 2 * STEP + WatercourseShape.BANK + 24;
         Cell low = cellAt(minX - reach, minZ - reach);
@@ -786,6 +792,7 @@ final class WatercoursePlanner {
         Raw raw = own.get();
         Object big = held(cell);
         if (big instanceof TwinFalls.Pair twins) return Optional.of(twins.course(cell));
+        if (big != null && world.site() != null) return Optional.ofNullable(met(raw)).map(WatercoursePlanner::greatCourse);
         if (big != null) return Optional.of(greatCourse(raw));
         if (meetsColossal(raw)) {
             Stats.COLOSSAL_GIVEN.add(0);
@@ -907,6 +914,8 @@ final class WatercoursePlanner {
      * search asks only for what was settled before it, and no two courses flow into each other.
      */
     private CourseLinks.Link link(Cell cell) {
+        // Without the brooks between them there is nothing to lead together.
+        if (era.land != null) return null;
         CourseLinks.Link link = up(cell);
         return link != null ? link : down(cell);
     }
@@ -1465,6 +1474,7 @@ final class WatercoursePlanner {
     /** The big fall a cell of brooks holds the course of in place of a brook, or null. */
     private Object held(Cell cell) {
         if (cell.region() || world.shared()) return null;
+        if (world.site() != null) return world.site().held(cell);
         return holders.get(cell.key(), () -> {
             Object found = cliff(cell);
             if (found == null) found = colossal(cell);
@@ -1583,6 +1593,8 @@ final class WatercoursePlanner {
     }
 
     private List<int[]> spots(Lru<List<int[]>> known, Stats stats, int squareX, int squareZ, Search search) {
+        // What is made in finished land is all there is.
+        if (world.site() != null || world.nearby() != null && !world.nearby().wants(stats, squareX, squareZ)) return List.of();
         return known.get(WatercourseTerrain.key(squareX, squareZ), () -> {
             long start = System.nanoTime();
             var found = search.of(new WatercourseTerrain(world), squareX, squareZ);
@@ -1611,6 +1623,7 @@ final class WatercoursePlanner {
     /** The cliff river whose course a cell of brooks holds in place of its own, or null. */
     private CliffRivers.Cut cliff(Cell cell) {
         if (cell.region()) return null;
+        if (world.site() != null) return world.site().held(cell) instanceof CliffRivers.Cut cut ? cut : null;
         int cells = CliffRivers.SQUARE / CELL;
         int squareX = Math.floorDiv(cell.x(), cells);
         int squareZ = Math.floorDiv(cell.z(), cells);
@@ -1824,6 +1837,7 @@ final class WatercoursePlanner {
     /** The circle falls whose waters or banks may reach into a block area, so also whether one covers any of it. */
     List<CircleFalls.Circle> circles(int minX, int minZ, int maxX, int maxZ) {
         if (world.shared()) return List.of();
+        if (world.site() != null) return world.site().big(CircleFalls.Circle.class);
         return standing(CircleFalls.SQUARE, 0, minX, minZ, maxX, maxZ,
                 (x, z) -> CircleFalls.near(circleSpots(x, z), minX, minZ, maxX, maxZ), this::circleOf,
                 circle -> circle.minX <= maxX && minX <= circle.maxX && circle.minZ <= maxZ && minZ <= circle.maxZ);
@@ -2166,6 +2180,7 @@ final class WatercoursePlanner {
     /** The colossal fall whose course a cell of brooks holds in place of its own, or null. */
     private ColossalFalls.Fall colossal(Cell cell) {
         if (cell.region()) return null;
+        if (world.site() != null) return world.site().held(cell) instanceof ColossalFalls.Fall fall ? fall : null;
         int cells = ColossalFalls.SQUARE / CELL;
         int squareX = Math.floorDiv(cell.x(), cells);
         int squareZ = Math.floorDiv(cell.z(), cells);
@@ -2176,6 +2191,7 @@ final class WatercoursePlanner {
 
     /** The colossal falls that may come into a block area, with the streams that leave them. */
     List<ColossalFalls.Fall> colossals(int minX, int minZ, int maxX, int maxZ) {
+        if (world.site() != null) return world.site().big(ColossalFalls.Fall.class);
         return standing(ColossalFalls.SQUARE, ColossalFalls.ONWARD, minX, minZ, maxX, maxZ,
                 (x, z) -> ColossalFalls.near(colossalSpots(x, z), minX - ColossalFalls.ONWARD, minZ - ColossalFalls.ONWARD,
                         maxX + ColossalFalls.ONWARD, maxZ + ColossalFalls.ONWARD), this::colossalOf, one -> true);
@@ -2277,6 +2293,7 @@ final class WatercoursePlanner {
             return Optional.of(new Raw(cell, new Source(SourceType.HIGHLAND_LAKE, head.x(), head.level(), head.z()), spiral.nodes,
                     outlet(new WatercourseTerrain(world), last.x(), last.level(), last.z()), last.level()));
         }
+        if (era.land != null) return Optional.empty();
         var random = new SplittableRandom(mix(world.seed() ^ CELL_SALT, cell.x(), cell.z()));
         if (random.nextDouble() >= CELL_CHANCE * settings().common(Setting.BROOKS, Setting.BROOKS_COMMON)) return Optional.empty();
         var terrain = new WatercourseTerrain(world);
@@ -2346,6 +2363,95 @@ final class WatercoursePlanner {
             if (drops) return Optional.of(course);
         }
         return Optional.empty();
+    }
+
+    // --- in finished land with the rivers of another mod ---
+
+    /** How many starts a brook in finished land is tried from, and how near to other water it may start. */
+    private static final int SITE_TRIES = 6;
+    private static final int SITE_APART = 24;
+    private static final long SITE_SALT = 0x4F776E42726F6F6BL;
+
+    /** The big fall a cell holds, or null. */
+    Object big(Cell cell) {
+        return held(cell);
+    }
+
+    /** A course cut short where it first comes to water that is there already, or null where that stands higher than it. */
+    private Raw met(Raw raw) {
+        var terrain = new WatercourseTerrain(world);
+        for (int i = 1; i < raw.nodes.size(); i++) {
+            Node from = raw.nodes.get(i - 1);
+            Node to = raw.nodes.get(i);
+            int steps = Math.max(1, (int) Math.ceil(Math.hypot(to.x() - from.x(), to.z() - from.z()) / 2));
+            for (int step = 1; step <= steps; step++) {
+                int x = Math.round(from.x() + (to.x() - from.x()) * (float) step / steps);
+                int z = Math.round(from.z() + (to.z() - from.z()) * (float) step / steps);
+                if (!terrain.water(x, z)) continue;
+                int surface = terrain.surface(x, z);
+                if (surface > from.level()) return null;
+                // The stream out of a basin at that very height just runs on in it.
+                if (surface == from.level() && raw.source.y() == surface) continue;
+                List<Node> nodes = new ArrayList<>(raw.nodes.subList(0, i));
+                nodes.add(new Node(x, z, terrain.floor(x, z), surface));
+                return new Raw(raw.cell, raw.source, nodes, outlet(terrain, x, surface, z), surface);
+            }
+        }
+        return raw;
+    }
+
+    /** The brook of keyhole falls, led to the water that is really there, or null. */
+    WatercourseShape keyhole(KeyholeFalls.Fall fall) {
+        return keyholeCourse(new WatercourseTerrain(world), fall, new long[1]);
+    }
+
+    /** Whether a brook is looked for in a square of finished land. Some of them are left to the rivers of the other mod. */
+    boolean brookWanted(int x0, int z0) {
+        return unit(mix(world.seed() ^ SITE_SALT ^ 1, x0, z0)) < CELL_CHANCE / 2 * era.land.settings.common(Setting.BROOKS, Setting.BROOKS_COMMON);
+    }
+
+    /**
+     * A brook that rises in a square of finished land and runs into the water there, or null.
+     *
+     * @param open  the lattice points it may run over
+     * @param fits  whether the land has room for it as it is shaped
+     */
+    WatercourseShape brook(int x0, int z0, int size, java.util.function.LongPredicate open, Predicate<WatercourseShape> fits) {
+        if (!brookWanted(x0, z0)) return null;
+        var random = new SplittableRandom(mix(world.seed() ^ SITE_SALT, x0, z0));
+        var terrain = new WatercourseTerrain(world);
+        List<Source> sources = new ArrayList<>();
+        for (int i = 0; i < SOURCE_TRIES; i++) {
+            int x = snap(x0 + random.nextInt(size));
+            int z = snap(z0 + random.nextInt(size));
+            Source source = open.test(WatercourseTerrain.key(x, z)) ? source(terrain, x, z) : null;
+            // It adds water to the rivers there and takes none away.
+            if (source == null || source.type() == SourceType.OVERFLOW || beside(terrain, x, z)
+                    || sources.stream().anyMatch(other -> other.x() == x && other.z() == z)) continue;
+            sources.add(source);
+        }
+        sources.sort(Comparator.comparingInt(Source::y).reversed().thenComparingInt(Source::x).thenComparingInt(Source::z));
+        Rules rules = new Rules(STEP, MAX_CUT, MAX_LENGTH, MIN_LENGTH / 2, MIN_DROP / 2, MAX_EXPANSIONS, false, open, MEANDER_SCALE, false);
+        for (Source source : sources.subList(0, Math.min(SITE_TRIES, sources.size()))) {
+            Cell cell = cellAt(source.x(), source.z());
+            Raw raw = route(terrain, cell, source, rules);
+            if (raw != null) raw = fed(terrain, raw, MIN_LENGTH / 2, MIN_DROP / 2);
+            if (raw != null) raw = met(bent(raw, terrain, open));
+            if (raw == null) continue;
+            Node last = raw.nodes.getLast();
+            var course = finish(raw, raw.nodes, new Outlet(raw.outlet, last.x(), raw.outletY, last.z(), null), MIN_LENGTH / 2, MIN_DROP / 2);
+            if (course.isEmpty()) continue;
+            WatercourseShape shape = WatercourseShape.build(course.get(), terrain, last.level(), null, null, outside(cell));
+            if (shape != null && fits.test(shape)) return shape;
+        }
+        return null;
+    }
+
+    private static boolean beside(WatercourseTerrain terrain, int x, int z) {
+        for (int dx = -SITE_APART; dx <= SITE_APART; dx += STEP) {
+            for (int dz = -SITE_APART; dz <= SITE_APART; dz += STEP) if (terrain.water(x + dx, z + dz)) return true;
+        }
+        return false;
     }
 
     /** Spacing of the search for water to overflow from. */
@@ -2780,6 +2886,7 @@ final class WatercoursePlanner {
     /** The great fall whose course a cell of brooks holds in place of its own, or null. */
     private HorseshoeLakes.Lake greatFall(Cell cell) {
         if (cell.region()) return null;
+        if (world.site() != null) return world.site().held(cell) instanceof HorseshoeLakes.Lake lake && lake.form == null ? lake : null;
         int cells = HorseshoeLakes.SQUARE / CELL;
         int squareX = Math.floorDiv(cell.x(), cells);
         int squareZ = Math.floorDiv(cell.z(), cells);
@@ -2839,6 +2946,7 @@ final class WatercoursePlanner {
 
     /** The ring falls whose waters or banks may reach into a block area. */
     List<HorseshoeLakes.Lake> rings(int minX, int minZ, int maxX, int maxZ) {
+        if (world.site() != null) return List.of();
         return standing(RingFalls.SQUARE, 0, minX, minZ, maxX, maxZ,
                 (x, z) -> RingFalls.near(ringSpots(x, z), minX, minZ, maxX, maxZ), this::ringOf,
                 ring -> RingFalls.covers(ring, minX, minZ, maxX, maxZ));
@@ -2854,7 +2962,25 @@ final class WatercoursePlanner {
         return true;
     }
 
+    /** Whether a special place may stand where it was found. */
+    boolean allows(Object thing) {
+        return world.nearby() == null || world.nearby().allows(thing);
+    }
+
+    /** A big fall looked for again on finished land, near where it was planned, or null. */
+    Object again(Object fall) {
+        int x = world.nearby().squareX();
+        int z = world.nearby().squareZ();
+        if (fall instanceof KeyholeFalls.Fall) return keyholeRaw(x, z).map(shape -> shape.keyhole).orElse(null);
+        if (fall instanceof ColossalFalls.Fall) return colossalOf(x, z);
+        if (fall instanceof CliffRivers.Cut) return cliffOf(x, z);
+        if (fall instanceof HorseshoeLakes.Lake lake && lake.form == null) return greatFallOf(x, z);
+        for (FallSpots.Kind kind : FallSpots.Kind.values()) if (kind.of(fall)) return found(kind, x, z);
+        return null;
+    }
+
     private boolean clearOfRivers(int x, int z, int reach) {
+        if (world.nearby() != null) return world.nearby().room(x, z, reach);
         int most = reach + LAKE_SIZE + GREAT_RIVER;
         for (Cell region : regionsNear(x - most, z - most, x + most, z + most)) {
             Raw river = riverFinal(region).orElse(null);

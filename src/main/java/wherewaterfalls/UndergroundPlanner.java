@@ -110,7 +110,8 @@ final class UndergroundPlanner {
     private UndergroundPlanner(ServerLevel level, Era era, WatercoursePlanner courses) {
         this.era = era;
         world = WatercourseTerrain.World.of(level, era);
-        surface = new Surface(courses);
+        // Where another mod draws the rivers, the mod's own falls are made later, but what they fall into comes with the land.
+        surface = new Surface(courses, courses != null && era.shared ? era.own().rivers() : courses);
         if (level.structureManager().shouldGenerateStructures()) {
             var sets = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
             sets.get(BuiltinStructureSets.TRIAL_CHAMBERS).ifPresent(trials::add);
@@ -152,9 +153,12 @@ final class UndergroundPlanner {
         /** Columns of rock left between a cavern and open water beside it. */
         private static final int BESIDE = 3;
         private final WatercoursePlanner planner;
+        /** Knows the falls that come down into a cavern, and those a cavern leaves room for. */
+        private final WatercoursePlanner falls;
 
-        private Surface(WatercoursePlanner planner) {
+        private Surface(WatercoursePlanner planner, WatercoursePlanner falls) {
             this.planner = planner;
+            this.falls = falls;
         }
 
         /** The watercourses that drain into a cave within a cell, far enough from its edge for a hall around them. */
@@ -167,12 +171,9 @@ final class UndergroundPlanner {
             long start = System.nanoTime();
             List<UndergroundRiver.Inflow> found = new ArrayList<>();
             // Wide holes first: they are there whatever else drains into this cell.
-            for (ColossalFalls.Fall fall : pits(cellX, cellZ)) {
-                found.add(new UndergroundRiver.Inflow(new WatercourseShape.Sink(fall.site.x() + 0.5F, fall.site.z() + 0.5F,
-                        (float) fall.hole, fall.below), fall.crust, fall));
-            }
+            for (ColossalFalls.Fall fall : pits(cellX, cellZ)) found.add(pit(fall));
             for (CircleFalls.Circle circle : circles(cellX, cellZ)) found.add(circle.inflow());
-            for (WatercourseShape shape : planner.sinking(x0, z0, x0 + room, z0 + room)) {
+            for (WatercourseShape shape : falls.sinking(x0, z0, x0 + room, z0 + room)) {
                 UndergroundRiver.Inflow inflow = new UndergroundRiver.Inflow(shape.sink,
                         shape.spiral != null ? shape.spiral.below : shape.level[shape.level.length - 1]);
                 if (shape.spiral != null) found.addFirst(inflow);
@@ -188,8 +189,8 @@ final class UndergroundPlanner {
         /** The colossal falls that come down into the hall of a river of a cell. */
         List<ColossalFalls.Fall> pits(int cellX, int cellZ) {
             if (planner == null) return List.of();
-            planner.foresee(cellX * CELL, cellZ * CELL, (cellX + 1) * CELL - 1, (cellZ + 1) * CELL - 1);
-            return planner.colossals(cellX * CELL, cellZ * CELL, (cellX + 1) * CELL - 1, (cellZ + 1) * CELL - 1).stream()
+            falls.foresee(cellX * CELL, cellZ * CELL, (cellX + 1) * CELL - 1, (cellZ + 1) * CELL - 1);
+            return falls.colossals(cellX * CELL, cellZ * CELL, (cellX + 1) * CELL - 1, (cellZ + 1) * CELL - 1).stream()
                     .filter(fall -> fall.cave && Math.floorDiv(fall.site.x(), CELL) == cellX && Math.floorDiv(fall.site.z(), CELL) == cellZ)
                     .toList();
         }
@@ -197,7 +198,7 @@ final class UndergroundPlanner {
         /** The circle falls over a cell. */
         List<CircleFalls.Circle> circles(int cellX, int cellZ) {
             if (planner == null) return List.of();
-            return planner.circles(cellX * CELL, cellZ * CELL, (cellX + 1) * CELL - 1, (cellZ + 1) * CELL - 1);
+            return falls.circles(cellX * CELL, cellZ * CELL, (cellX + 1) * CELL - 1, (cellZ + 1) * CELL - 1);
         }
 
         /**
@@ -208,10 +209,10 @@ final class UndergroundPlanner {
             int[][] limits = new int[size][size];
             for (int[] row : limits) java.util.Arrays.fill(row, Integer.MAX_VALUE);
             // One block more on every side, so rock also stands beside a sinkhole.
-            List<WatercourseShape> shapes = planner.coursesTouching(x0 - 1, z0 - 1, x0 + size, z0 + size);
+            List<WatercourseShape> shapes = falls.coursesTouching(x0 - 1, z0 - 1, x0 + size, z0 + size);
             if (inflow != null && inflow.lost() != null) shapes = inflow.lost().above(shapes);
             if (shapes.isEmpty()) return limits;
-            WatercourseTerrain terrain = planner.terrain();
+            WatercourseTerrain terrain = falls.terrain();
             for (int dx = -1; dx <= size; dx++) {
                 for (int dz = -1; dz <= size; dz++) {
                     if (inflow != null && inflow.contains(x0 + dx, z0 + dz)) continue;
@@ -301,10 +302,10 @@ final class UndergroundPlanner {
                 highZ = Math.max(highZ, spot[1]);
             }
             long start = System.nanoTime();
-            List<WatercourseShape> shapes = planner.coursesTouching(lowX - 2, lowZ - 2, highX + 2, highZ + 2);
+            List<WatercourseShape> shapes = falls.coursesTouching(lowX - 2, lowZ - 2, highX + 2, highZ + 2);
             COURSE_NANOS.add(System.nanoTime() - start);
             if (shapes.isEmpty()) return false;
-            WatercourseTerrain terrain = planner.terrain();
+            WatercourseTerrain terrain = falls.terrain();
             for (int[] spot : spots) {
                 if (limit(WatercourseFeature.course(shapes, terrain, spot[0], spot[1])) < spot[2]) return true;
             }
@@ -313,7 +314,7 @@ final class UndergroundPlanner {
 
         /** Whether a watercourse drains into a cave within an area. */
         boolean drains(int x0, int z0, int x1, int z1) {
-            return planner != null && (!planner.sinking(x0, z0, x1, z1).isEmpty() || !planner.circles(x0, z0, x1, z1).isEmpty());
+            return planner != null && (!falls.sinking(x0, z0, x1, z1).isEmpty() || !falls.circles(x0, z0, x1, z1).isEmpty());
         }
 
         /** Plans every course that touches an area, for the debug command. */
@@ -337,17 +338,41 @@ final class UndergroundPlanner {
         return surface;
     }
 
+    /** Whether an underground river takes in the water of a watercourse. */
+    private static boolean below(UndergroundRiver river, WatercourseShape shape) {
+        WatercourseShape.Sink sink = mouth(shape);
+        return sink != null && river.inflow != null && river.inflow.sink().x() == sink.x() && river.inflow.sink().z() == sink.z();
+    }
+
+    /** Where a watercourse comes down into a cavern, or null. */
+    static WatercourseShape.Sink mouth(WatercourseShape shape) {
+        if (shape.circle != null) return shape.circle.inflow().sink();
+        if (shape.colossal != null && shape.colossal.cave) return pit(shape.colossal).sink();
+        return shape.sink;
+    }
+
+    private static UndergroundRiver.Inflow pit(ColossalFalls.Fall fall) {
+        return new UndergroundRiver.Inflow(new WatercourseShape.Sink(fall.site.x() + 0.5F, fall.site.z() + 0.5F,
+                (float) fall.hole, fall.below), fall.crust, fall);
+    }
+
     /** Whether a watercourse made in finished land stays clear of every cavern, gallery and skylight under it. */
     boolean clear(WatercourseShape shape, WatercourseTerrain terrain) {
+        return clear(shape, terrain, 0);
+    }
+
+    /** @param thinner how much less rock than usual may be left over them, where they made room for it as it was planned */
+    boolean clear(WatercourseShape shape, WatercourseTerrain terrain, int thinner) {
         for (int cx = shape.minX - 2 >> 4; cx <= shape.maxX + 2 >> 4; cx++) {
             for (int cz = shape.minZ - 2 >> 4; cz <= shape.maxZ + 2 >> 4; cz++) {
                 UndergroundRiver river = at(cx << 4, cz << 4).orElse(null);
-                int[][] tops = river == null ? null : UndergroundFeature.tops(river, cx << 4, cz << 4);
+                // The hall it falls into was made for it.
+                int[][] tops = river == null || below(river, shape) ? null : UndergroundFeature.tops(river, cx << 4, cz << 4);
                 if (tops == null) continue;
                 for (int i = 0; i < 256; i++) {
                     int top = tops[i >> 4][i & 15];
                     if (top != Integer.MIN_VALUE && Surface.limit(WatercourseFeature.course(List.of(shape), terrain,
-                            (cx << 4) + (i >> 4), (cz << 4) + (i & 15))) < top) {
+                            (cx << 4) + (i >> 4), (cz << 4) + (i & 15))) < top - thinner) {
                         return false;
                     }
                 }

@@ -63,7 +63,7 @@ final class WatercourseTerrain {
     /** Everything planning needs from a level, without holding on to the level itself. */
     record World(ChunkGenerator generator, RandomState random, LevelHeightAccessor heights,
                  ChunkGeneratorStructureState structures, java.util.List<Holder<StructureSet>> settlements, long seed,
-                 int seaLevel, boolean shared, Heights read, Settings settings) {
+                 int seaLevel, boolean shared, Heights read, Settings settings, OwnFalls.Site site, OwnFalls.Nearby nearby) {
         private static final Map<ServerLevel, Heights> READ = Collections.synchronizedMap(new WeakHashMap<>());
 
         static World of(ServerLevel level) {
@@ -83,7 +83,7 @@ final class WatercourseTerrain {
                     LevelHeightAccessor.create(level.getMinY(), level.getHeight()), source.getGeneratorState(),
                     java.util.List.copyOf(settlements), level.getSeed(), source.getGenerator().getSeaLevel(),
                     era.shared, READ.computeIfAbsent(level, key -> new Heights(source.getGenerator(), source.randomState())),
-                    era.settings);
+                    era.settings, era.site, era.nearby);
         }
 
         /** Whether this is the game's own set of villages or outposts, which other mods may add to. */
@@ -188,6 +188,19 @@ final class WatercourseTerrain {
 
     /** Finds both heights of a column, which is most of what planning takes. */
     private void read(int x, int z, long key) {
+        // Finished land is read as it is, with the water another mod gave it.
+        if (world.site != null && world.site.land().holds(x, z)) {
+            int ground = world.site.land().ground(x, z);
+            floors.put(key, ground);
+            surfaces.put(key, Math.max(ground, world.site.land().water(x, z)));
+            return;
+        }
+        if (world.nearby != null) {
+            int ground = world.nearby.ground(x, z);
+            floors.put(key, ground);
+            surfaces.put(key, Math.max(ground, world.nearby.water(x, z)));
+            return;
+        }
         if (!Heights.holds(x, z)) {
             work(x, z, key);
             return;
