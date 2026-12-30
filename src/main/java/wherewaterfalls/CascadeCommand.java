@@ -7,7 +7,6 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.SectionPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.ChunkPos;
@@ -304,6 +303,6 @@ final class CascadeCommand {
     }
 
     private static void reply(CommandSourceStack source, String text) {
-        source.sendSuccess(() -> Component.literal(Objects.requireNonNull(text)), false);
+        source.sendSuccess(() -> ChatPlaces.of(source, Objects.requireNonNull(text)), false);
     }
 }

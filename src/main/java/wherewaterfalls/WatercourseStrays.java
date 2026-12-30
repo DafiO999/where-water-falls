@@ -266,7 +266,7 @@ final class WatercourseStrays {
             if (group.size() > FEW) continue;
             found++;
             String text = "stray " + (int) (key >> 32) + " " + columns.get(key).level() + " " + (int) key + " columns " + group.size();
-            source.sendSuccess(() -> Component.literal(text), false);
+            source.sendSuccess(() -> ChatPlaces.of(source, text), false);
         }
         int differ = 0;
         for (var ring : rings) {
@@ -275,10 +275,10 @@ final class WatercourseStrays {
             if (differ++ > 20) continue;
             String text = "differs " + (int) (ring.getKey() >> 32) + " " + own.level() + " " + (int) (long) ring.getKey() + " "
                     + own.kind() + ", beside it " + ring.getValue().kind() + " " + ring.getValue().level();
-            source.sendSuccess(() -> Component.literal(text), false);
+            source.sendSuccess(() -> ChatPlaces.of(source, text), false);
         }
         String agreed = "chunks differ on " + differ + " of " + rings.size() + " columns";
-        source.sendSuccess(() -> Component.literal(agreed), false);
+        source.sendSuccess(() -> ChatPlaces.of(source, agreed), false);
         int total = found;
         source.sendSuccess(() -> Component.literal("strays: " + total + " of " + shapes.size() + " courses"), false);
         return found;

@@ -10,7 +10,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
@@ -288,8 +287,8 @@ final class WatercourseFaults {
         String text = String.format(Locale.ROOT, "%s: %d falls in %d sheets, %d pillars of rock, %d with still water, %d posts"
                 + " between sheets, %d columns of thin wall, %d columns of open pool, deepest %d", what, falls,
                 sheets(cells), rock, water, posts, thin, bare, deepest);
-        source.sendSuccess(() -> Component.literal(text), false);
-        examples.forEach(example -> source.sendSuccess(() -> Component.literal(example), false));
+        source.sendSuccess(() -> ChatPlaces.of(source, text), false);
+        examples.forEach(example -> source.sendSuccess(() -> ChatPlaces.of(source, example), false));
         return rock + water + posts + thin + bare;
     }
 

@@ -15,7 +15,6 @@ import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.ticks.ScheduledTick;
@@ -98,7 +97,7 @@ final class WeepingWallCarver {
         ChunkAccess access = level.getChunk(cx, cz);
         boolean own = dx == 0 && dz == 0;
         Era era = Era.of(level.getLevel());
-        if (!own && (access.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES) || era.strange(access))) return false;
+        if (!own && era.closed(access)) return false;
         long[] done = AHEAD.getOrElse(access, List.of(0L, 0L, 0L, 0L)).stream().mapToLong(Long::longValue).toArray();
         boolean made = false;
         for (Wall wall : walls) {

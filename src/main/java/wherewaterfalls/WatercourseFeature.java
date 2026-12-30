@@ -418,6 +418,60 @@ record WatercourseFeature() implements Feature {
         /** Chunks kept that are worked out more than once: for the wood that lies there, to carve them, and to check them. */
         private static final int KEPT = 768;
         private static final Plan UNTOUCHED = new Plan(null);
+
+        /** What all courses a planner knows of make of a chunk, or null when none touches it. Kept for when the chunk is finished. */
+        static Plan whole(WatercoursePlanner planner, int cx, int cz) {
+            Column[][] field = kept(planner, shapes(planner, cx << 4, cz << 4), cx, cz);
+            return field == null ? null : new Plan(field);
+        }
+
+        /** Fells the trees of a complete chunk that are in the way. */
+        void makeWay(ServerLevel level, LevelChunk chunk) {
+            WatercourseTrees.makeWay(level, chunk.getPos(), field);
+        }
+
+        /** Closes the caves in the ground right beside still water, once all of it is carved, so none of it runs into them. */
+        void close(ServerLevel level, LevelChunk chunk, java.util.function.IntBinaryOperator grounds) {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int dx = 1; dx <= 16; dx++) {
+                for (int dz = 1; dz <= 16; dz++) {
+                    Column column = field[dx][dz];
+                    if (column.kind() != Kind.WATER || column.recessed()) continue;
+                    int bed = column.level();
+                    pos.set(chunk.getPos().getMinBlockX() + dx - 1, bed, chunk.getPos().getMinBlockZ() + dz - 1);
+                    while (level.getFluidState(pos.setY(bed)).isSource()) bed--;
+                    for (int[] side : CoralFalls.SIDES) {
+                        int x = chunk.getPos().getMinBlockX() + dx - 1 + side[0];
+                        int z = chunk.getPos().getMinBlockZ() + dz - 1 + side[1];
+                        Column next = field[dx + side[0]][dz + side[1]];
+                        int ground = grounds.applyAsInt(x, z);
+                        int top = next.kind() == Kind.WATER ? Math.min(ground, next.bed() - 1)
+                                : next.kind() == Kind.BANK ? WatercourseBanks.cut(next, ground) : ground;
+                        for (int y = bed + 1; y <= Math.min(top, column.level()); y++) {
+                            if (level.getBlockState(pos.set(x, y, z)).isAir()) {
+                                level.setBlock(pos, fill(level, pos), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /**
+         * Carves the courses into a complete chunk, but for what grows and lies on them.
+         *
+         * @param flowing gets the water that has to be set going once the chunks around are carved as well
+         */
+        void columns(ServerLevel level, LevelChunk chunk, List<WatercourseShape> shapes, List<BlockPos> flowing) {
+            WatercourseFeature.columns(level, chunk.getPos(), shapes, field, flowing);
+            CARVED.set(chunk, true);
+        }
+
+        /** Adds what grows and lies on them, once the chunks around it are carved as well. */
+        void dress(ServerLevel level, LevelChunk chunk, List<WatercourseShape> shapes) {
+            WatercourseFeature.dress(level, chunk.getPos(), shapes, field);
+            WatercourseTrees.tidy(level, chunk, field);
+        }
         private static final java.util.Map<WatercoursePlanner, java.util.Map<Long, Plan>> PLANS =
                 java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
@@ -445,6 +499,12 @@ record WatercourseFeature() implements Feature {
          * of a fall is cleared before the first is carved, so none of them meets the old water of another.
          */
         void clear(ServerLevel level, LevelChunk chunk, List<WatercourseShape> shapes) {
+            clear(level, chunk, shapes.getFirst()::oldGround, shapes.getFirst()::oldWater, (x, z) -> true);
+        }
+
+        /** The same for some columns of land known in another way. */
+        void clear(ServerLevel level, LevelChunk chunk, java.util.function.IntBinaryOperator grounds, java.util.function.IntBinaryOperator waters,
+                   java.util.function.BiPredicate<Integer, Integer> which) {
             int x0 = chunk.getPos().getMinBlockX();
             int z0 = chunk.getPos().getMinBlockZ();
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -454,8 +514,9 @@ record WatercourseFeature() implements Feature {
                     if (column.kind() != Kind.WATER && column.kind() != Kind.BANK) continue;
                     int x = x0 + dx;
                     int z = z0 + dz;
-                    int ground = shapes.getFirst().oldGround(x, z);
-                    int old = shapes.getFirst().oldWater(x, z);
+                    if (!which.test(x, z)) continue;
+                    int ground = grounds.applyAsInt(x, z);
+                    int old = waters.applyAsInt(x, z);
                     if (column.kind() == Kind.BANK && old == RiverReader.DRY
                             && WatercourseBanks.raise(column, ground) == ground
                             && WatercourseBanks.cut(column, ground) >= ground) {
@@ -512,16 +573,26 @@ record WatercourseFeature() implements Feature {
     }
 
     private static void carve(WorldGenLevel level, ChunkPos chunk, List<WatercourseShape> shapes, Column[][] field) {
+        List<BlockPos> flowing = new ArrayList<>();
+        columns(level, chunk, shapes, field, flowing);
+        flowing.forEach(pos -> level.scheduleTick(pos, Fluids.FLOWING_WATER, 0));
+        dress(level, chunk, shapes, field);
+    }
+
+    private static void columns(WorldGenLevel level, ChunkPos chunk, List<WatercourseShape> shapes, Column[][] field, List<BlockPos> flowing) {
         int x0 = chunk.getMinBlockX();
         int z0 = chunk.getMinBlockZ();
-        List<BlockPos> flowing = new ArrayList<>();
         WatercourseTerrain land = WatercoursePlanner.of(level.getLevel()).terrain();
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
                 make(level, land, shapes, field, dx + 1, dz + 1, x0 + dx, z0 + dz, flowing);
             }
         }
-        flowing.forEach(pos -> level.scheduleTick(pos, Fluids.FLOWING_WATER, 0));
+    }
+
+    private static void dress(WorldGenLevel level, ChunkPos chunk, List<WatercourseShape> shapes, Column[][] field) {
+        int x0 = chunk.getMinBlockX();
+        int z0 = chunk.getMinBlockZ();
         WatercourseDecoration.decorate(level, shapes, field, x0, z0);
         SavannaGround.decorate(level, shapes, field, x0, z0);
         HotSprings.decorate(level, shapes, field, x0, z0);

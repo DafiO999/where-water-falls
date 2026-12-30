@@ -71,12 +71,12 @@ final class DryRivers {
 
     /** Makes the shared ones of an era. */
     static DryRivers shared(ServerLevel level, Era era) {
-        return new DryRivers(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons(), era));
+        return new DryRivers(WatercourseTerrain.World.of(level, era), others(era.rivers(), era.caves(), era.walls(), era.lagoons(), era));
     }
 
     /** The same with nothing planned yet, for checking that they don't depend on what was planned first. */
     static DryRivers detached(ServerLevel level) {
-        return new DryRivers(WatercourseTerrain.World.of(level, Era.of(level).settings), others(WatercoursePlanner.detached(level),
+        return new DryRivers(WatercourseTerrain.World.of(level, Era.of(level)), others(WatercoursePlanner.detached(level),
                 UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level), Era.of(level)));
     }
 
@@ -98,6 +98,7 @@ final class DryRivers {
     /** The dry rivers that reach into a block area. Each lies wholly inside its square. */
     List<DryRiver> touching(int minX, int minZ, int maxX, int maxZ) {
         if (world.shared()) return List.of();
+        if (world.site() != null) return world.site().places(DryRiver.class, one -> one.covers(minX, minZ, maxX, maxZ));
         List<DryRiver> found = new ArrayList<>(1);
         for (int x = Math.floorDiv(minX, SQUARE); x <= Math.floorDiv(maxX, SQUARE); x++) {
             for (int z = Math.floorDiv(minZ, SQUARE); z <= Math.floorDiv(maxZ, SQUARE); z++) {
@@ -253,6 +254,7 @@ final class DryRivers {
     /** Whether no water of the mod, above ground or below it, comes near a dry river. */
     private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, CoralFalls lagoons, Era era,
                                  WatercourseTerrain terrain, DryRiver river) {
+        if (!planner.allows(river)) return false;
         int x1 = river.x0 + river.wide - 1;
         int z1 = river.z0 + river.deep - 1;
         if (era.taken(Era.Rank.DRY, river.x0 - CLEAR, river.z0 - CLEAR, x1 + CLEAR, z1 + CLEAR)) return false;

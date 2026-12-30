@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -107,7 +106,7 @@ final class DryCarver {
         ChunkAccess access = level.getChunk(cx, cz);
         boolean own = dx == 0 && dz == 0;
         Era era = Era.of(level.getLevel());
-        if (!own && (access.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES) || era.strange(access))) return false;
+        if (!own && era.closed(access)) return false;
         long[] done = AHEAD.getOrElse(access, List.of(0L, 0L, 0L, 0L)).stream().mapToLong(Long::longValue).toArray();
         boolean made = false;
         for (DryRiver river : rivers) {
@@ -389,7 +388,7 @@ final class DryCarver {
                         if (era.walls().covers(x0, z0, x0 + 15, z0 + 15) || !era.lagoons().touching(x0, z0, x0 + 15, z0 + 15).isEmpty()
                                 || era.owned(Era.Rank.DRY, x0, z0, x0 + 15, z0 + 15)) return;
                         shapes = era.rivers().shapesTouching(x0 - 1, z0 - 1, x0 + 16, z0 + 16);
-                        terrain = new WatercourseTerrain(WatercourseTerrain.World.of(level, era.settings));
+                        terrain = new WatercourseTerrain(WatercourseTerrain.World.of(level, era));
                     }
                     if (WatercourseFeature.classify(shapes, terrain, x, z).kind() != WatercourseFeature.Kind.NONE) continue;
                     BlockState below = chunk.getBlockState(pos.setY(y - 1));

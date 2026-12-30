@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -18,11 +19,13 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import wherewaterfalls.effects.PuffMessage;
 import wherewaterfalls.settings.SettingsMessage;
 
 import java.nio.file.Path;
@@ -80,6 +83,11 @@ final class WaterfallPlatform {
         ServerTickEvents.END_LEVEL_TICK.register(action::accept);
     }
 
+    /** Runs an action when a server is about to stop, while its levels can still be changed. */
+    static void beforeStop(Consumer<MinecraftServer> action) {
+        ServerLifecycleEvents.SERVER_STOPPING.register(action::accept);
+    }
+
     static void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> action) {
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> action.accept(dispatcher));
     }
@@ -88,12 +96,23 @@ final class WaterfallPlatform {
     static void registerMessages(BiConsumer<ServerPlayer, SettingsMessage> action) {
         PayloadTypeRegistry.serverboundPlay().register(SettingsMessage.TYPE, SettingsMessage.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SettingsMessage.TYPE, SettingsMessage.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PuffMessage.TYPE, PuffMessage.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SettingsMessage.TYPE, (message, context) -> action.accept(context.player(), message));
     }
 
     /** Tells a player something, unless they play without the mod. */
     static void send(ServerPlayer player, SettingsMessage message) {
         if (ServerPlayNetworking.canSend(player, SettingsMessage.TYPE)) ServerPlayNetworking.send(player, message);
+    }
+
+    /** Whether a player's game knows the mod's own particles. */
+    static boolean draws(ServerPlayer player) {
+        return ServerPlayNetworking.canSend(player, PuffMessage.TYPE);
+    }
+
+    /** Only for players whose game {@link #draws} them. */
+    static void send(ServerPlayer player, PuffMessage message) {
+        ServerPlayNetworking.send(player, message);
     }
 
     private static Identifier id(String path) {

@@ -115,6 +115,24 @@ final class FallSpots {
 
     private FallSpots() {}
 
+    /** The cells that hold the course of a big fall. */
+    static List<Cell> cells(Object fall) {
+        return fall instanceof CliffRivers.Cut cut ? List.of(cut.cell) : Spot.of(fall).cells();
+    }
+
+    /** About the middle of a big fall, without the stream out of it where it has one. */
+    static int[] middle(Object fall) {
+        if (fall instanceof KeyholeFalls.Fall keyhole) return new int[]{keyhole.site.x(), keyhole.site.z()};
+        if (fall instanceof CliffRivers.Cut cut) return new int[]{cut.nodes.get(cut.nodes.size() / 2).x(), cut.nodes.get(cut.nodes.size() / 2).z()};
+        if (fall instanceof TieredFalls.Falls falls) return new int[]{falls.minX + falls.maxX >> 1, falls.minZ + falls.maxZ >> 1};
+        if (fall instanceof CircleFalls.Circle circle) return new int[]{circle.site.x(), circle.site.z()};
+        if (fall instanceof SpiralFalls.Spiral spiral) return new int[]{spiral.site.x(), spiral.site.z()};
+        if (fall instanceof ColossalFalls.Fall colossal) return new int[]{colossal.site.x(), colossal.site.z()};
+        if (fall instanceof HorseshoeLakes.Lake lake) return new int[]{lake.minX + lake.maxX >> 1, lake.minZ + lake.maxZ >> 1};
+        Spot spot = Spot.of(fall);
+        return new int[]{spot.minX + spot.maxX >> 1, spot.minZ + spot.maxZ >> 1};
+    }
+
     /** The kinds in the order a square looks for them. */
     static Kind[] order(long seed, Settings settings, int squareX, int squareZ) {
         var random = new SplittableRandom(WatercoursePlanner.mix(seed ^ SALT, squareX, squareZ));

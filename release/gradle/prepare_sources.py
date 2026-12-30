@@ -65,6 +65,21 @@ def adapt_menu(source, game):
                                 ");\n    }\n\n    @Override\n    protected double scrollRate() {\n        return 16;\n    }")
         source = re.sub(r"\b(warning|question)\.addMessage\(", r"\1.setMessage(", source)
         source = source.replace("Screens.getWidgets(", "Screens.getButtons(").replace("ScreenEvents.beforeExtract(", "ScreenEvents.beforeRender(")
+    if game < (1, 21, 9) and "class WaterParticle" in source:
+        # A particle got its picture after it was made, and said which sheet that is on instead of a layer.
+        source = source.replace("SingleQuadParticle", "TextureSheetParticle").replace("import net.minecraft.data.AtlasIds;\n", "")
+        source = source.replace("import net.minecraft.client.renderer.texture.TextureAtlasSprite;",
+                                "import net.minecraft.client.renderer.texture.TextureAtlas;\nimport net.minecraft.client.renderer.texture.TextureAtlasSprite;")
+        source = source.replace("super(level, x, y, z, picture(frames[0]));", "super(level, x, y, z);\n        setSprite(picture(frames[0]));")
+        source = source.replace("Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES)",
+                                "((TextureAtlas) Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES))")
+        source = source.replace("protected Layer getLayer() {",
+                                "public net.minecraft.client.particle.ParticleRenderType getRenderType() {")
+        source = re.sub(r"\bLayer\.(OPAQUE|TRANSLUCENT)\b", r"net.minecraft.client.particle.ParticleRenderType.PARTICLE_SHEET_\1", source)
+    if game < (26, 1) and "class WaterParticle" in source:
+        source = source.replace("getLightCoords(", "getLightColor(")
+    if game < (1, 21, 2):
+        source = source.replace("net.minecraft.server.level.ParticleStatus", "net.minecraft.client.ParticleStatus")
     if game < (1, 21, 9):
         # Keys and clicks came as numbers.
         source = re.sub(r"import net\.minecraft\.client\.input\.\w+;\n", "", source)
@@ -272,10 +287,17 @@ def adapt(source, game, loader):
                                 "                    else wherewaterfalls.client.ClientPlatform.receive(message);")
         source = re.sub(r"import net\.neoforged\.neoforge\.client\.network\.event\.\w+;\n", "", source)
         source = re.sub(r" *modBus\.addListener\(\(RegisterClientPayloadHandlersEvent.*\n", "", source)
+        source = source.replace("playToClient(PuffMessage.TYPE, PuffMessage.CODEC)",
+                                "playToClient(PuffMessage.TYPE, PuffMessage.CODEC,\n"
+                                "                (message, context) -> wherewaterfalls.client.ClientPlatform.receive(message))")
         source = source.replace("neoforge.client.network.ClientPacketDistributor", "neoforge.network.PacketDistributor")
         source = source.replace("ClientPacketDistributor.", "PacketDistributor.")
         source = source.replace("    /** Whether there is a server that knows about settings. */", """    public static void receive(SettingsMessage message) {
         Menus.receive(message);
+    }
+
+    public static void receive(PuffMessage message) {
+        FallFoam.receive(message);
     }
 
     /** Whether there is a server that knows about settings. */""")
@@ -288,6 +310,8 @@ def adapt(source, game, loader):
         source = re.sub(r"\bBlocks\.(SHORT_DRY_GRASS|TALL_DRY_GRASS|BUSH)\b", "Blocks.DEAD_BUSH", source)
         source = source.replace(".snapTo(", ".moveTo(")
         source = source.replace("entry -> entry.type()", "entry -> entry.type")
+        source = source.replace("new ClickEvent.SuggestCommand(", "new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, ")
+        source = source.replace("new HoverEvent.ShowText(", "new HoverEvent(HoverEvent.Action.SHOW_TEXT, ")
         source = re.sub(r"addTicketWithRadius\((TicketType\.\w+), (new ChunkPos\([^()]*\)), 0\)", r"addRegionTicket(\1, \2, 0, \2)", source)
         # A fish had its look only in its saved data; see FishLook.
         source = re.sub(r"fish\.setComponent\(DataComponents\.TROPICAL_FISH_PATTERN, look\.pattern\(\)\);(\s*fish\.setComponent\([^;]*;){2}",
@@ -310,12 +334,13 @@ def adapt(source, game, loader):
         # Salmon came in one size.
         source = re.sub(r"\} else if \(kind == EntityType\.SALMON\) \{.*?\n            \}", "}", source, flags=re.S)
         source = source.replace("import net.minecraft.world.entity.animal.Salmon;\n", "")
-    if game < (1, 21) and "record SettingsMessage" in source:
-        # There were no payloads yet. Forge writes and reads messages itself; see SettingsChannel.
+    if game < (1, 21) and re.search(r"record \w+Message\(", source):
+        # There were no payloads yet. Forge writes and reads messages itself; see SettingsChannel and PuffChannel.
         source = re.sub(r"    public static final (Type|StreamCodec)<.*\n", "", source).replace(" implements CustomPacketPayload", "")
-        source = re.sub(r"\n    @Override\n    public Type<SettingsMessage> type\(\) \{\n.*\n    \}\n", "", source)
+        source = re.sub(r"\n    @Override\n    public Type<\w+> type\(\) \{\n.*\n    \}\n", "", source)
         source = re.sub(r"import net\.minecraft\.(network\.codec\.StreamCodec|network\.protocol\..*|resources\.\w+);\n", "", source)
-        source = source.replace("private void write(", "public void write(").replace("private static SettingsMessage read(", "public static SettingsMessage read(")
+        source = source.replace("private void write(", "public void write(")
+        source = re.sub(r"private static (\w+Message) read\(", r"public static \1 read(", source)
     if game < (1, 21):
         source = source.replace("net.minecraft.world.level.chunk.status.ChunkStatus", "net.minecraft.world.level.chunk.ChunkStatus")
         source = source.replace("ResourceLocation.fromNamespaceAndPath(", "new ResourceLocation(")
@@ -343,6 +368,7 @@ def adapt(source, game, loader):
                                 "new ResourceLocation(\"forge\", convention.location().getPath())))) &&")
     if game < (1, 21):
         source = source.replace(".getPersistedStatus()", ".getStatus()")
+        source = source.replace(".withCallback((success, result) ->", ".withCallback((context, success, result) ->")
         source = source.replace(".getRegisteredName()", ".unwrapKey().map(key -> key.location().toString()).orElse(\"\")")
         source = re.sub(r" *sets\.get\(BuiltinStructureSets\.TRIAL_CHAMBERS\).*\n", "", source)
         source = re.sub(r"\bBlocks\.TUFF_(SLAB|WALL)\b", r"Blocks.ANDESITE_\1", source)

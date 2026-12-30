@@ -6,6 +6,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -15,6 +16,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -23,6 +25,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import wherewaterfalls.effects.PuffMessage;
 import wherewaterfalls.settings.SettingsMessage;
 
 import java.nio.file.Path;
@@ -93,6 +96,11 @@ final class WaterfallPlatform {
         });
     }
 
+    /** Runs an action when a server is about to stop, while its levels can still be changed. */
+    static void beforeStop(Consumer<MinecraftServer> action) {
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> action.accept(event.getServer()));
+    }
+
     static void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> action) {
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> action.accept(event.getDispatcher()));
     }
@@ -104,11 +112,22 @@ final class WaterfallPlatform {
                 SettingsMessage.CODEC, (message, context) -> {
                     if (context.player() instanceof ServerPlayer player) action.accept(player, message);
                 }));
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional().playToClient(PuffMessage.TYPE, PuffMessage.CODEC));
     }
 
     /** Tells a player something, unless they play without the mod. */
     static void send(ServerPlayer player, SettingsMessage message) {
         if (player.connection.hasChannel(SettingsMessage.TYPE)) PacketDistributor.sendToPlayer(player, message);
+    }
+
+    /** Whether a player's game knows the mod's own particles. */
+    static boolean draws(ServerPlayer player) {
+        return player.connection.hasChannel(PuffMessage.TYPE);
+    }
+
+    /** Only for players whose game {@link #draws} them. */
+    static void send(ServerPlayer player, PuffMessage message) {
+        PacketDistributor.sendToPlayer(player, message);
     }
 
     record Attachment<T>(Supplier<AttachmentType<T>> type) {

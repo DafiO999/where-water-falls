@@ -3,7 +3,6 @@ package wherewaterfalls;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 
@@ -131,6 +130,6 @@ final class WindingCommand {
     }
 
     private static void reply(CommandSourceStack source, String text) {
-        source.sendSuccess(() -> Component.literal(text), false);
+        source.sendSuccess(() -> ChatPlaces.of(source, text), false);
     }
 }

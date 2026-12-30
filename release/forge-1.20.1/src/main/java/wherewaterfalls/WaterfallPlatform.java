@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.ChunkDataEvent;
 import net.minecraftforge.event.level.ChunkEvent;
@@ -22,10 +24,13 @@ import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.RegisterEvent;
 import wherewaterfalls.client.ClientPlatform;
 import wherewaterfalls.settings.SettingsChannel;
+import wherewaterfalls.effects.PuffChannel;
+import wherewaterfalls.effects.PuffMessage;
 import wherewaterfalls.settings.SettingsMessage;
 
 import java.nio.file.Path;
@@ -95,6 +100,11 @@ final class WaterfallPlatform {
         });
     }
 
+    /** Runs an action when a server is about to stop, while its levels can still be changed. */
+    static void beforeStop(Consumer<MinecraftServer> action) {
+        MinecraftForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> action.accept(event.getServer()));
+    }
+
     static void registerCommands(Consumer<CommandDispatcher<CommandSourceStack>> action) {
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> action.accept(event.getDispatcher()));
     }
@@ -107,6 +117,8 @@ final class WaterfallPlatform {
                     if (player != null) action.accept(player, message);
                     else ClientPlatform.receive(message);
                 }).add();
+        PuffChannel.CHANNEL.messageBuilder(PuffMessage.class, 0, NetworkDirection.PLAY_TO_CLIENT).encoder(PuffMessage::write).decoder(PuffMessage::read)
+                .consumerMainThread((message, context) -> ClientPlatform.receive(message)).add();
     }
 
     /** Tells a player something, unless they play without the mod. */
@@ -114,6 +126,16 @@ final class WaterfallPlatform {
         if (SettingsChannel.CHANNEL.isRemotePresent(player.connection.connection)) {
             SettingsChannel.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
         }
+    }
+
+    /** Whether a player's game knows the mod's own particles. */
+    static boolean draws(ServerPlayer player) {
+        return PuffChannel.CHANNEL.isRemotePresent(player.connection.connection);
+    }
+
+    /** Only for players whose game {@link #draws} them. */
+    static void send(ServerPlayer player, PuffMessage message) {
+        PuffChannel.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
     }
 
     /** Where the settings files of all mods are. */

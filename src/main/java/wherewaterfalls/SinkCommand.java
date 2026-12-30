@@ -5,7 +5,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,10 +57,10 @@ final class SinkCommand {
             if (gaps > 0) dry++;
             String text = "sink " + middle.toShortString() + ", down to " + sink.floor() + ", " + columns + " columns, "
                     + (loaded ? gaps + " dry, " + running + " not still" : "not loaded");
-            source.sendSuccess(() -> Component.literal(text), false);
+            source.sendSuccess(() -> ChatPlaces.of(source, text), false);
         }
         String total = found + " sinks, " + read + " loaded, " + dry + " with a dry column";
-        source.sendSuccess(() -> Component.literal(total), false);
+        source.sendSuccess(() -> ChatPlaces.of(source, total), false);
         return dry;
     }
 }

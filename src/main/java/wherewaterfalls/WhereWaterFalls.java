@@ -31,10 +31,13 @@ final class WhereWaterFalls {
         DryCarver.register();
         MushroomCarver.register();
         SharedLand.register();
+        Currents.register();
+        OwnFalls.register();
         WaterfallEffects.register();
         UndergroundLife.register();
         HotSpringEffects.register();
         SulfurSpringEffects.register();
+        Senses.register();
         WatercourseCommand.register();
         WindingCommand.register();
         PondCommand.register();

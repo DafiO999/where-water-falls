@@ -70,12 +70,12 @@ final class CoralFalls {
 
     /** Makes the shared ones of an era. */
     static CoralFalls shared(ServerLevel level, Era era) {
-        return new CoralFalls(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls()));
+        return new CoralFalls(WatercourseTerrain.World.of(level, era), others(era.rivers(), era.caves(), era.walls()));
     }
 
     /** The same with nothing planned yet, for checking that lagoons don't depend on what was planned first. */
     static CoralFalls detached(ServerLevel level) {
-        return new CoralFalls(WatercourseTerrain.World.of(level, Era.of(level).settings), others(WatercoursePlanner.detached(level),
+        return new CoralFalls(WatercourseTerrain.World.of(level, Era.of(level)), others(WatercoursePlanner.detached(level),
                 UndergroundPlanner.detached(level, true), WeepingWalls.detached(level)));
     }
 
@@ -86,6 +86,7 @@ final class CoralFalls {
     /** The lagoons that reach into a block area. Each lies wholly inside its square. */
     List<CoralLagoon> touching(int minX, int minZ, int maxX, int maxZ) {
         if (world.shared()) return List.of();
+        if (world.site() != null) return world.site().places(CoralLagoon.class, one -> one.covers(minX, minZ, maxX, maxZ));
         List<CoralLagoon> found = new ArrayList<>(1);
         for (int x = Math.floorDiv(minX, SQUARE); x <= Math.floorDiv(maxX, SQUARE); x++) {
             for (int z = Math.floorDiv(minZ, SQUARE); z <= Math.floorDiv(maxZ, SQUARE); z++) {
@@ -301,6 +302,7 @@ final class CoralFalls {
     /** Whether no other water of the mod, above ground or below it, comes near a lagoon. */
     private static boolean clear(WatercoursePlanner planner, UndergroundPlanner underground, WeepingWalls walls, WatercourseTerrain terrain,
                                  CoralLagoon lagoon) {
+        if (!planner.allows(lagoon)) return false;
         int x1 = lagoon.x0 + lagoon.wide - 1;
         int z1 = lagoon.z0 + lagoon.deep - 1;
         if (walls.covers(lagoon.x0, lagoon.z0, x1, z1)) return false;

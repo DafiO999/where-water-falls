@@ -118,7 +118,7 @@ final class FallTreasures {
             if (WaterfallBiomes.jungle(biome)) return JUNGLE;
             if (WaterfallBiomes.savanna(biome)) return SAVANNA;
             if (WaterfallBiomes.desert(biome) || WaterfallBiomes.canyon(biome)) return DRY;
-            if (biome.is(Biomes.SWAMP) || biome.is(Biomes.MANGROVE_SWAMP)) return SWAMP;
+            if (WaterfallBiomes.swamp(biome) || biome.is(Biomes.MANGROVE_SWAMP)) return SWAMP;
             return biome.is(BiomeTags.IS_TAIGA) || biome.value().getBaseTemperature() < 0.3F ? COLD : GREEN;
         }
 

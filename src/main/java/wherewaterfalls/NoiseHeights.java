@@ -31,8 +31,10 @@ import net.minecraft.world.level.levelgen.densityfunction.op.BlendDensityFunctio
 import net.minecraft.world.level.levelgen.densityfunction.op.CacheFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.ClampFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.InterpolatedFunction;
+import net.minecraft.world.level.levelgen.densityfunction.op.IntervalSelectFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.LerpFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.RangeChoiceFunction;
+import net.minecraft.world.level.levelgen.densityfunction.op.SplineFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.UnaryFunction;
 import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 
@@ -69,8 +71,8 @@ final class NoiseHeights {
         this.random = random;
         settings = generator.generatorSettings().value();
         DensityFunction density = settings.noiseRouter().finalDensity();
-        densities = new DensitySampler[]{random.getSampler(new Above(false).rewrite(density)),
-                random.getSampler(new Above(true).rewrite(density)), random.getSampler(sparing(density))};
+        densities = new DensitySampler[]{random.getSampler(new Bound(true, false).rewrite(density)),
+                random.getSampler(new Bound(true, true).rewrite(density)), random.getSampler(sparing(density))};
         shares = settings.aquifers().map(config -> (config.surfaceLevel().domainAxes() & DensityFunction.AXIS_Y) == 0)
                 .orElse(false);
         // As the generator has them.
@@ -323,30 +325,39 @@ final class NoiseHeights {
     }
 
     /**
-     * Turns a density into one that is never below it, by putting the most a noise can be in its place wherever more of
-     * it can only mean more density. The flat noises stay, and the noise of the terrain itself where asked for.
+     * Turns a density into one that is never below it, or never above it, by putting the most or the least a noise can be
+     * in its place. The flat noises stay, and the noise of the terrain itself where asked for.
      */
-    private record Above(boolean terrain) implements DfRewriteRule {
+    private record Bound(boolean above, boolean terrain) implements DfRewriteRule {
         @Override
         public DensityFunction rewrite(DensityFunction asked) {
             // Kept as it is, so the game knows it for the same in all densities and works it out once.
             if (same(asked)) return asked;
             DensityFunction function = INLINE_REFERENCE.rewrite(asked);
             return switch (function) {
-                case BlendedNoise ignored -> DensityFunctions.constant(TERRAIN_NOISE);
+                case BlendedNoise ignored -> DensityFunctions.constant(above ? TERRAIN_NOISE : -TERRAIN_NOISE);
                 case CacheFunction ignored -> function.rewriteChildren(this);
                 case ClampFunction ignored -> function.rewriteChildren(this);
                 // Only near land of older versions, which planning never looks at.
                 case BlendDensityFunction ignored -> function.rewriteChildren(this);
                 case InterpolatedFunction ignored -> function.rewriteChildren(this);
-                case UnaryFunction unary when rises(unary) -> function.rewriteChildren(this);
-                case BinaryFunction binary when rises(binary) ->
-                        of(binary.type(), rewrite(binary.left()), rewrite(binary.right()));
+                case UnaryFunction unary -> of(unary);
+                case BinaryFunction binary -> of(binary);
                 case LerpFunction lerp when same(lerp.alpha()) && lerp.alpha().range().min() >= 0
                         && lerp.alpha().range().max() <= 1 -> function.rewriteChildren(this);
-                case RangeChoiceFunction choice -> above(choice);
-                default -> DensityFunctions.constant(function.range().max());
+                case RangeChoiceFunction choice -> of(choice);
+                case IntervalSelectFunction select -> of(select);
+                default -> end(function);
             };
+        }
+
+        private Bound other() {
+            return new Bound(!above, terrain);
+        }
+
+        /** The most or the least a function can be anywhere. */
+        private DensityFunction end(DensityFunction function) {
+            return DensityFunctions.constant(above ? function.range().max() : function.range().min());
         }
 
         /** Whether a function keeps all of its noises. */
@@ -359,28 +370,85 @@ final class NoiseHeights {
                 case CacheFunction cache -> same(cache.input());
                 case BinaryFunction binary -> same(binary.left()) && same(binary.right());
                 case UnaryFunction unary -> same(unary.input());
+                case ClampFunction clamp -> same(clamp.input());
+                case LerpFunction lerp -> same(lerp.alpha()) && same(lerp.first()) && same(lerp.second());
+                case SplineFunction spline -> sameChildren(spline);
                 case DensityFunction other -> (other.domainAxes() & DensityFunction.AXIS_Y) == 0;
             };
         }
 
-        private static boolean rises(UnaryFunction function) {
+        private boolean sameChildren(DensityFunction function) {
+            boolean[] same = {true};
+            function.rewriteChildren(child -> {
+                same[0] &= same(child);
+                return child;
+            });
+            return same[0];
+        }
+
+        private DensityFunction of(UnaryFunction function) {
+            DensityFunction input = function.input();
             return switch (function.type()) {
-                case CUBE, HALF_NEGATIVE, QUARTER_NEGATIVE, SQUEEZE -> true;
-                default -> false;
+                case CUBE, HALF_NEGATIVE, QUARTER_NEGATIVE, SQUEEZE -> function.rewriteChildren(this);
+                case NEGATE -> other().rewrite(input).negate();
+                case ABS -> outer(BinaryFunction.Type.MAX, rewrite(input), other().rewrite(input).negate());
+                case SQUARE -> above ? outer(BinaryFunction.Type.MAX, rewrite(input).square(), other().rewrite(input).square())
+                        : end(function);
+                default -> end(function);
             };
         }
 
-        private static boolean rises(BinaryFunction function) {
+        private DensityFunction of(BinaryFunction function) {
+            DensityFunction left = function.left();
+            DensityFunction right = function.right();
             return switch (function.type()) {
-                case ADD, MIN, MAX -> true;
-                case MUL -> function.left() instanceof ConstantFunction left && left.value() >= 0
-                        || function.right() instanceof ConstantFunction right && right.value() >= 0;
-                default -> false;
+                case ADD, MIN, MAX -> outer(function.type(), rewrite(left), rewrite(right));
+                case SUB -> new BinaryFunction(BinaryFunction.Type.SUB, rewrite(left), other().rewrite(right));
+                case MUL -> {
+                    if (signed(right)) yield product(function, left, right);
+                    if (signed(left)) yield product(function, right, left);
+                    if (same(right)) yield products(rewrite(left), other().rewrite(left), right);
+                    if (same(left)) yield products(rewrite(right), other().rewrite(right), left);
+                    yield end(function);
+                }
+                default -> end(function);
             };
+        }
+
+        private static boolean signed(DensityFunction function) {
+            return function.range().min() >= 0 || function.range().max() <= 0;
+        }
+
+        /** The outermost product of a function with one that never changes its sign. */
+        private DensityFunction product(DensityFunction whole, DensityFunction left, DensityFunction right) {
+            DensityFunction far = right.range().min() >= 0 ? rewrite(left) : other().rewrite(left);
+            DensityFunction most = rewrite(right);
+            DensityFunction least = other().rewrite(right);
+            // Nothing times without end is nothing one could go by.
+            if (endless(far) && nothing(right) || (endless(most) || endless(least)) && nothing(far)) return end(whole);
+            if (far.range().min() >= 0) return times(far, most);
+            if (far.range().max() <= 0) return times(far, least);
+            return most == least ? times(far, most) : products(most, least, far);
+        }
+
+        private DensityFunction products(DensityFunction one, DensityFunction two, DensityFunction by) {
+            return outer(above ? BinaryFunction.Type.MAX : BinaryFunction.Type.MIN, times(one, by), times(two, by));
+        }
+
+        private static DensityFunction times(DensityFunction left, DensityFunction right) {
+            return new BinaryFunction(BinaryFunction.Type.MUL, left, right);
+        }
+
+        private static boolean nothing(DensityFunction function) {
+            return function.range().min() <= 0 && function.range().max() >= 0;
+        }
+
+        private static boolean endless(DensityFunction function) {
+            return !Float.isFinite(function.range().min()) || !Float.isFinite(function.range().max());
         }
 
         /** Two functions as one, or only the one that matters where the other is always beyond it. */
-        private static DensityFunction of(BinaryFunction.Type type, DensityFunction left, DensityFunction right) {
+        private static DensityFunction outer(BinaryFunction.Type type, DensityFunction left, DensityFunction right) {
             if (type == BinaryFunction.Type.MIN || type == BinaryFunction.Type.MAX) {
                 boolean least = type == BinaryFunction.Type.MIN;
                 if (left.range().max() <= right.range().min()) return least ? left : right;
@@ -389,17 +457,27 @@ final class NoiseHeights {
             return new BinaryFunction(type, left, right);
         }
 
-        private DensityFunction above(RangeChoiceFunction choice) {
+        private DensityFunction of(RangeChoiceFunction choice) {
             DensityFunction within = rewrite(choice.whenInRange());
             DensityFunction beyond = rewrite(choice.whenOutOfRange());
             if (same(choice.input())) {
                 return new RangeChoiceFunction(choice.input(), choice.minInclusive(), choice.maxExclusive(), within, beyond);
             }
-            DensityFunction either = of(BinaryFunction.Type.MAX, within, beyond);
+            DensityFunction either = outer(above ? BinaryFunction.Type.MAX : BinaryFunction.Type.MIN, within, beyond);
             // Never below the range, so where even more than the input is within it, the input is too.
             if (choice.input().range().min() < choice.minInclusive()) return either;
-            return new RangeChoiceFunction(rewrite(choice.input()), choice.minInclusive(), choice.maxExclusive(), within,
-                    either);
+            return new RangeChoiceFunction(new Bound(true, terrain).rewrite(choice.input()), choice.minInclusive(),
+                    choice.maxExclusive(), within, either);
+        }
+
+        private DensityFunction of(IntervalSelectFunction select) {
+            if (same(select.input())) return select.rewriteChildren(child -> child == select.input() ? child : rewrite(child));
+            DensityFunction either = null;
+            for (DensityFunction one : select.functions()) {
+                either = either == null ? rewrite(one)
+                        : outer(above ? BinaryFunction.Type.MAX : BinaryFunction.Type.MIN, either, rewrite(one));
+            }
+            return either == null ? end(select) : either;
         }
     }
 }

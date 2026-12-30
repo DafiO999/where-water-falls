@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import wherewaterfalls.settings.Settings;
 
 import java.lang.ref.SoftReference;
@@ -35,6 +36,15 @@ final class Era {
 
     final int number;
     final Settings settings;
+    /** Whether another mod draws the rivers of its land. */
+    final boolean shared;
+    /** The era whose land this one only adds falls to, or null for one that land is made in. */
+    final Era land;
+    /** The finished land it adds them to, or null while they are only looked for. */
+    final OwnFalls.Site site;
+    /** What is looked for again on finished land, or null. */
+    final OwnFalls.Nearby nearby;
+    private volatile Era own;
     private final WeakReference<ServerLevel> level;
     /** Whether any land was made in it since the game started. */
     private volatile boolean used;
@@ -49,10 +59,47 @@ final class Era {
     private volatile DryRivers dry;
     private volatile MushroomFalls mushrooms;
 
-    private Era(ServerLevel level, int number, Settings settings) {
+    private Era(ServerLevel level, int number, Settings settings, boolean shared) {
+        this(level, number, settings, shared, null, null, null);
+    }
+
+    private Era(ServerLevel level, int number, Settings settings, boolean shared, Era land, OwnFalls.Site site, OwnFalls.Nearby nearby) {
         this.level = new WeakReference<>(level);
         this.number = number;
         this.settings = settings;
+        this.shared = shared;
+        this.land = land;
+        this.site = site;
+        this.nearby = nearby;
+    }
+
+    // --- the falls of its own that land with rivers of another mod gets
+
+    /** Plans the places of the mod's own falls as if no other mod drew any water, but none of the rivers between them. */
+    Era own() {
+        Era known = own;
+        if (known != null) return known;
+        synchronized (this) {
+            if (own == null) own = new Era(level.get(), number, OwnFalls.without(settings), false, this, null, null);
+            return own;
+        }
+    }
+
+    /** One that knows a piece of finished land as it is, and nothing but what is to be made there. */
+    Era at(OwnFalls.Site site) {
+        Era whole = land == null ? this : land;
+        return new Era(level.get(), number, whole.own().settings, false, whole, site, null);
+    }
+
+    /** One that looks for a place again on finished land. */
+    Era near(OwnFalls.Nearby nearby) {
+        Era whole = land == null ? this : land;
+        return new Era(level.get(), number, whole.own().settings, false, whole, null, nearby);
+    }
+
+    /** Whether a chunk beside the one being made is finished, so that nothing may be carved in it ahead of time. */
+    boolean closed(ChunkAccess chunk) {
+        return strange(chunk) || (site != null ? site.finished(chunk) : chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES));
     }
 
     static void register() {}
@@ -69,6 +116,8 @@ final class Era {
     }
 
     UndergroundPlanner caves() {
+        // What lies below was made with the land.
+        if (land != null) return land.caves();
         UndergroundPlanner known = caves;
         if (known != null) return known;
         synchronized (this) {
@@ -179,7 +228,7 @@ final class Era {
             if (now != null && now.number == number && now.settings.sameLand(settings)) return now;
             if (now != null) eras.past.put(now.number, new SoftReference<>(now));
             Era back = eras.past.containsKey(number) ? eras.past.get(number).get() : null;
-            return eras.now = back != null && back.settings.sameLand(settings) ? back : new Era(level, number, settings);
+            return eras.now = back != null && back.settings.sameLand(settings) ? back : new Era(level, number, settings, world.shared(number));
         }
     }
 
@@ -195,7 +244,8 @@ final class Era {
         synchronized (eras) {
             Era known = eras.past.containsKey(number) ? eras.past.get(number).get() : null;
             if (known == null) {
-                known = new Era(level, number, WorldSettings.of(level.getServer()).land(number));
+                WorldSettings world = WorldSettings.of(level.getServer());
+                known = new Era(level, number, world.land(number), world.shared(number));
                 eras.past.put(number, new SoftReference<>(known));
             }
             return known;

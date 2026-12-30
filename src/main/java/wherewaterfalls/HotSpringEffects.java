@@ -143,7 +143,7 @@ final class HotSpringEffects {
             if (!level.getBlockState(surface.above()).getCollisionShape(level, surface.above()).isEmpty()) continue;
             // A wisp of three puffs, which rises about a block and a half before it is gone.
             for (int k = 0; k < 3; k++) {
-                send(level, ParticleTypes.CLOUD, x + 0.5 * (random.nextDouble() - 0.5), y + 0.15 * k, z + 0.5 * (random.nextDouble() - 0.5),
+                steam(level, 3, 1.1, x + 0.5 * (random.nextDouble() - 0.5), y + 0.15 * k, z + 0.5 * (random.nextDouble() - 0.5),
                         0.012 * (random.nextDouble() - 0.5), 0.018 + 0.03 * random.nextDouble(), 0.012 * (random.nextDouble() - 0.5),
                         STEAM_DISTANCE);
             }
@@ -199,7 +199,7 @@ final class HotSpringEffects {
         double height = Math.max(1, open(level, vent, geyser.height()) * strength);
         for (int i = 0; i < 9; i++) {
             double lean = 0.022 * height / 8;
-            send(level, ParticleTypes.CLOUD, x + 0.3 * (random.nextDouble() - 0.5), y + random.nextDouble() * 0.4,
+            steam(level, 2, 0.8 + 0.08 * height, x + 0.3 * (random.nextDouble() - 0.5), y + random.nextDouble() * 0.4,
                     z + 0.3 * (random.nextDouble() - 0.5), lean * (random.nextDouble() - 0.5) * 2,
                     height * (0.03 + 0.024 * random.nextDouble()), lean * (random.nextDouble() - 0.5) * 2, GEYSER_DISTANCE);
         }
@@ -231,6 +231,13 @@ final class HotSpringEffects {
     private static boolean near(ServerLevel level, double x, double y, double z, int distance) {
         for (ServerPlayer player : level.players()) if (player.distanceToSqr(x, y, z) <= distance * distance) return true;
         return false;
+    }
+
+    /** A puff of steam for everyone near; see {@link Senses#steam}. */
+    private static void steam(ServerLevel level, int clouds, double size, double x, double y, double z, double dx, double dy, double dz, int distance) {
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(x, y, z) <= distance * distance) Senses.steam(level, player, x, y, z, dx, dy, dz, size, clouds);
+        }
     }
 
     /** One particle with a speed of its own, for everyone near. */

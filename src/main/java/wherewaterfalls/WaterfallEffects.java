@@ -85,7 +85,9 @@ final class WaterfallEffects {
         }
         FallAnimals.along(level, time);
         if (falls.isEmpty()) return;
-        for (ServerPlayer player : level.players()) flow(level, player, falls);
+        for (ServerPlayer player : level.players()) {
+            if (!Senses.draws(player)) flow(level, player, falls);
+        }
     }
 
     private static void emit(ServerLevel level, Impact impact, long time) {
@@ -112,7 +114,11 @@ final class WaterfallEffects {
         double spreadX = acrossX ? spread : 0.36;
         double spreadZ = acrossX ? 0.36 : spread;
         int splashCount = Math.min(22, 2 + impact.width() * 2 + impact.height() / 8);
-        Senses.show(level, Setting.FOAM, ParticleTypes.SPLASH, x, y, z, splashCount, spreadX, 0.14, spreadZ, 0.14);
+        // Games with the mod's own particles make them at all falling water by themselves.
+        for (ServerPlayer player : level.players()) {
+            if (Senses.draws(player) || player.distanceToSqr(x, y, z) > EFFECT_DISTANCE * EFFECT_DISTANCE) continue;
+            Senses.show(level, player, Setting.FOAM, ParticleTypes.SPLASH, false, x, y, z, splashCount, spreadX, 0.14, spreadZ, 0.14);
+        }
         if (impact.height() >= 8 && impact.cavern() == 0) mist(level, impact, distance);
         if (impact.cavern() == 0 && Math.floorMod(time / PARTICLE_INTERVAL + base.hashCode(), 11) == 0) {
             float volume = Math.min(0.85F, 0.16F + impact.width() * 0.06F + impact.height() * 0.012F);
@@ -174,7 +180,7 @@ final class WaterfallEffects {
             double drift = 0.03 * (random.nextDouble() - 0.5);
             double forth = 0.02 * random.nextDouble();
             for (ServerPlayer player : level.players()) {
-                if (player.distanceToSqr(x, y, z) > distance * distance || !Senses.keeps(player, Setting.MIST)) continue;
+                if (Senses.draws(player) || player.distanceToSqr(x, y, z) > distance * distance || !Senses.keeps(player, Setting.MIST)) continue;
                 level.sendParticles(player, ParticleTypes.CLOUD, true, false, x, y, z, 0,
                         side.getStepX() * drift + out.getStepX() * forth, rise,
                         side.getStepZ() * drift + out.getStepZ() * forth, 1);

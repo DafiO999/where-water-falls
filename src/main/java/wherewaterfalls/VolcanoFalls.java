@@ -76,12 +76,12 @@ final class VolcanoFalls {
 
     /** Makes the shared ones of an era. */
     static VolcanoFalls shared(ServerLevel level, Era era) {
-        return new VolcanoFalls(WatercourseTerrain.World.of(level, era.settings), others(era.rivers(), era.caves(), era.walls(), era.lagoons()));
+        return new VolcanoFalls(WatercourseTerrain.World.of(level, era), others(era.rivers(), era.caves(), era.walls(), era.lagoons()));
     }
 
     /** The same with nothing planned yet, for checking that volcanoes don't depend on what was planned first. */
     static VolcanoFalls detached(ServerLevel level) {
-        return new VolcanoFalls(WatercourseTerrain.World.of(level, Era.of(level).settings), others(WatercoursePlanner.detached(level),
+        return new VolcanoFalls(WatercourseTerrain.World.of(level, Era.of(level)), others(WatercoursePlanner.detached(level),
                 UndergroundPlanner.detached(level, true), WeepingWalls.detached(level), CoralFalls.detached(level)));
     }
 
@@ -102,6 +102,7 @@ final class VolcanoFalls {
     /** The volcanoes that reach into a block area. Each lies wholly inside its square. */
     List<Volcano> touching(int minX, int minZ, int maxX, int maxZ) {
         if (world.shared()) return List.of();
+        if (world.site() != null) return world.site().places(Volcano.class, one -> one.covers(minX, minZ, maxX, maxZ));
         List<Volcano> found = new ArrayList<>(1);
         for (int x = Math.floorDiv(minX, SQUARE); x <= Math.floorDiv(maxX, SQUARE); x++) {
             for (int z = Math.floorDiv(minZ, SQUARE); z <= Math.floorDiv(maxZ, SQUARE); z++) {

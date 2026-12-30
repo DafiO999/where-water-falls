@@ -168,8 +168,8 @@ final class BedCommand {
         }
         String text = String.format(Locale.ROOT, "beds under: %d columns, %d without a bed, %d one block thick, %d of them with ground close below",
                 beds, open, thin, shelves);
-        source.sendSuccess(() -> Component.literal(text), false);
-        places.forEach(place -> source.sendSuccess(() -> Component.literal(place), false));
+        source.sendSuccess(() -> ChatPlaces.of(source, text), false);
+        places.forEach(place -> source.sendSuccess(() -> ChatPlaces.of(source, place), false));
         return thin;
     }
 
@@ -213,7 +213,7 @@ final class BedCommand {
         }
         waters.forEach((name, water) -> {
             List<Stretch> found = stretches(water, key -> null, key -> false, false);
-            if (!found.isEmpty()) source.sendSuccess(() -> Component.literal("land " + line(name, found)), false);
+            if (!found.isEmpty()) source.sendSuccess(() -> ChatPlaces.of(source, "land " + line(name, found)), false);
         });
         source.sendSuccess(() -> Component.literal("beds land done"), false);
         return 1;
@@ -233,7 +233,7 @@ final class BedCommand {
                 line.append(column.kind() != WatercourseFeature.Kind.WATER ? '.'
                         : Character.forDigit(Math.min(35, column.level() - column.bed()), 36));
             }
-            source.sendSuccess(() -> Component.literal(line.toString()), false);
+            source.sendSuccess(() -> ChatPlaces.of(source, line.toString()), false);
         }
         return 1;
     }
@@ -280,7 +280,7 @@ final class BedCommand {
             } catch (RuntimeException failure) {
                 lines.add("beds failed: " + failure);
             }
-            source.getServer().execute(() -> lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false)));
+            source.getServer().execute(() -> lines.forEach(line -> source.sendSuccess(() -> ChatPlaces.of(source, line), false)));
         });
         return 1;
     }

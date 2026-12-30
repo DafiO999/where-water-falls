@@ -137,8 +137,8 @@ final class VolcanoEffects {
         if (!LoadedChunks.holds(level, under) || !level.getFluidState(under).is(FluidTags.WATER)) return;
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(x, pos.getY(), z) > STEAM_SEEN * STEAM_SEEN) continue;
-            Senses.show(level, player, Setting.STEAM, ParticleTypes.CLOUD, true, x, pos.getY() + 0.1, z, 0, 0.012 * (random.nextDouble() - 0.5),
-                    0.03 + 0.03 * random.nextDouble(), 0.012 * (random.nextDouble() - 0.5), 1);
+            Senses.steam(level, player, x, pos.getY() + 0.1, z, 0.012 * (random.nextDouble() - 0.5), 0.03 + 0.03 * random.nextDouble(),
+                    0.012 * (random.nextDouble() - 0.5), 1.3, 1);
         }
         if (random.nextInt(40) == 0) play(level, SoundEvents.LAVA_EXTINGUISH, x, pos.getY(), z, 0.25F, 0.7F + random.nextFloat() * 0.3F);
     }

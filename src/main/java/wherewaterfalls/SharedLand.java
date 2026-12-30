@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -60,13 +61,14 @@ final class SharedLand {
     private static final int CELL_CHUNKS = CELL / 16;
     /** How far around its square the land is read, in chunks. */
     private static final int MARGIN_CHUNKS = 4;
-    private static final int SIZE = CELL + 32 * MARGIN_CHUNKS;
     /** The least the water of a square must drop for it to be read at all. */
     private static final int LEAST_DROP = 5;
     /** Blocks between two falls that don't belong to the same drop. */
     private static final int SPACING = 40;
     /** Squares worked on at the same time. */
     private static final int MAX_ACTIVE = 3;
+    /** How long a tick may go on with a place that is being made. */
+    private static final long SHARE = 15_000_000;
     /** Rows of chunks read in a tick. */
     private static final int ROWS_PER_TICK = 4;
     /** Ticks players may have spent around a chunk for it still to count as untouched. */
@@ -91,7 +93,14 @@ final class SharedLand {
         /** The land around it, filled in row by row once it is complete. */
         RiverReader.Land land;
         int rows;
-        CompletableFuture<List<Fall>> falls;
+        /** The mod's own places in it, as the noise alone would have them, and how far around the square that needs the land. */
+        CompletableFuture<List<OwnFalls.Place>> places;
+        int margin = MARGIN_CHUNKS;
+        /** The chunks read in which something may be made. */
+        final Set<Long> free = new HashSet<>();
+        CompletableFuture<Work> falls;
+        /** What is left to do of the place being made. */
+        java.util.Deque<Runnable> steps = new java.util.ArrayDeque<>();
         /** How many of its falls have been made or left out. */
         int made;
 
@@ -101,16 +110,40 @@ final class SharedLand {
         }
 
         int fromChunkX() {
-            return x * CELL_CHUNKS - MARGIN_CHUNKS;
+            return x * CELL_CHUNKS - margin;
         }
 
         int fromChunkZ() {
-            return z * CELL_CHUNKS - MARGIN_CHUNKS;
+            return z * CELL_CHUNKS - margin;
+        }
+
+        /** The side of the land that is read, in chunks. */
+        int chunks() {
+            return CELL_CHUNKS + 2 * margin;
+        }
+
+        /** Takes only the places the land can be read for, and reads as much of it as they need. */
+        void takeIn(List<OwnFalls.Place> found) {
+            for (OwnFalls.Place place : found) {
+                int needed = OwnFalls.margin(place, x * CELL, z * CELL, CELL);
+                if (needed <= OwnFalls.MOST_MARGIN) margin = Math.max(margin, needed);
+            }
+        }
+    }
+
+    /** All that is made in a square: the mod's own places first, then falls on the rivers there, then a brook of its own. */
+    private record Work(List<OwnFalls.Place> places, List<Fall> falls, OwnFalls.Place brook) {
+        int size() {
+            return places.size() + falls.size() + 1;
+        }
+
+        OwnFalls.Place place(int i) {
+            return i < places.size() ? places.get(i) : i == size() - 1 ? brook : null;
         }
     }
 
     /** A fall to be made, and what it makes of each chunk it reaches. */
-    private record Fall(WatercourseShape shape, Map<Long, WatercourseFeature.Plan> plans) {
+    private record Fall(WatercourseShape shape, Map<Long, WatercourseFeature.Plan> plans, Currents.Wish current) {
         static Fall of(WatercoursePlanner planner, WatercourseShape shape) {
             Map<Long, WatercourseFeature.Plan> plans = new LinkedHashMap<>();
             for (int cx = shape.minX - 2 >> 4; cx <= shape.maxX + 2 >> 4; cx++) {
@@ -119,12 +152,20 @@ final class SharedLand {
                     if (plan != null) plans.put(ChunkPos.pack(cx, cz), plan);
                 }
             }
-            return new Fall(shape, plans);
+            return new Fall(shape, plans, Currents.plan(plans));
         }
     }
 
     static void register() {
         WaterfallPlatform.onChunkLoad(SharedLand::loaded, PENDING);
+        // No place is left half made in a world that is closed.
+        WaterfallPlatform.beforeStop(server -> {
+            for (ServerLevel level : server.getAllLevels()) {
+                for (Square square : SQUARES.getOrDefault(level, Map.of()).values()) {
+                    while (!square.steps.isEmpty()) square.steps.poll().run();
+                }
+            }
+        });
         WaterfallPlatform.afterLevelTick(SharedLand::tick);
     }
 
@@ -174,6 +215,12 @@ final class SharedLand {
         int active = 0;
         for (Iterator<Square> all = squares.values().iterator(); all.hasNext(); ) {
             Square square = all.next();
+            // What has been begun is finished, even when nobody stays to see it.
+            if (!square.steps.isEmpty()) {
+                long began = System.nanoTime();
+                while (!square.steps.isEmpty() && System.nanoTime() - began < SHARE) square.steps.poll().run();
+                return;
+            }
             square.seen.removeIf(key -> chunk(level, key) == null);
             for (var asked = square.asked.entrySet().iterator(); asked.hasNext(); ) {
                 var one = asked.next();
@@ -190,40 +237,79 @@ final class SharedLand {
                 all.remove();
                 continue;
             }
-            if (active == MAX_ACTIVE || !square.wanted && square.highest - square.lowest < LEAST_DROP || !nearPlayer(level, square)) {
+            if (active == MAX_ACTIVE) break;
+            boolean falling = square.wanted || square.highest - square.lowest >= LEAST_DROP;
+            if (!nearPlayer(level, square)) continue;
+            Era era = era(level, square);
+            // The mod's own places don't need any water to be there.
+            if (!falling && !era.shared) continue;
+            active++;
+            if (square.places == null) {
+                square.places = !era.shared ? CompletableFuture.completedFuture(List.of()) : CompletableFuture.supplyAsync(() ->
+                        OwnFalls.find(era, square.x * CELL, square.z * CELL, CELL), Util.backgroundExecutor());
+            }
+            if (!square.places.isDone()) continue;
+            if (!falling && square.places.join().isEmpty() && !era.own().rivers().brookWanted(square.x * CELL, square.z * CELL)) {
+                done(level, square);
+                all.remove();
                 continue;
             }
-            active++;
+            if (square.land == null) square.takeIn(square.places.join());
             if (!complete(level, square)) continue;
-            Era era = Era.of(level, chunk(level, square.seen.iterator().next()));
             WatercoursePlanner planner = era.rivers();
             UndergroundPlanner caverns = era.caves();
             WeepingWalls walls = era.walls();
-            if (square.land == null || square.rows < SIZE / 16) {
+            if (square.land == null || square.rows < square.chunks()) {
                 readOn(level, square, ROWS_PER_TICK);
                 continue;
             }
             if (square.falls == null) {
-                square.falls = CompletableFuture.supplyAsync(() -> falls(planner, caverns, walls, square, null),
+                square.falls = CompletableFuture.supplyAsync(() -> work(era, planner, caverns, walls, square, null),
                         Util.backgroundExecutor());
             }
             if (!square.falls.isDone()) continue;
-            List<Fall> falls = square.falls.join();
-            while (square.made < falls.size()) {
-                Fall fall = falls.get(square.made++);
-                if (!open(level, era, fall)) continue;
+            Work work = square.falls.join();
+            while (square.made < work.size()) {
+                int next = square.made++;
+                OwnFalls.Place place = work.place(next);
+                if (place != null) {
+                    if (!open(level, era, place.chunks()) || !OwnFalls.opens(level, place)) continue;
+                    square.steps = steps(level, place);
+                    return;
+                }
+                if (next == work.size() - 1) continue;
+                Fall fall = work.falls.get(next - work.places.size());
+                if (!open(level, era, fall.plans.keySet())) continue;
                 make(level, fall);
                 // One a tick, to spread the work out.
                 return;
             }
-            for (int cx = square.x * CELL_CHUNKS; cx < (square.x + 1) * CELL_CHUNKS; cx++) {
-                for (int cz = square.z * CELL_CHUNKS; cz < (square.z + 1) * CELL_CHUNKS; cz++) {
-                    PENDING.remove(chunk(level, ChunkPos.pack(cx, cz)));
-                }
-            }
+            done(level, square);
             all.remove();
             return;
         }
+    }
+
+    /** Notes on the chunks of a square that nothing more is to be made there. */
+    private static void done(ServerLevel level, Square square) {
+        for (int cx = square.x * CELL_CHUNKS; cx < (square.x + 1) * CELL_CHUNKS; cx++) {
+            for (int cz = square.z * CELL_CHUNKS; cz < (square.z + 1) * CELL_CHUNKS; cz++) {
+                LevelChunk chunk = chunk(level, ChunkPos.pack(cx, cz));
+                if (chunk != null) PENDING.remove(chunk);
+            }
+        }
+    }
+
+    /** The era a square is read in: where lands with and without rivers of another mod meet, that of the former. */
+    private static Era era(ServerLevel level, Square square) {
+        // One made on request has none.
+        Era first = square.seen.isEmpty() ? Era.of(level) : null;
+        for (long key : square.seen) {
+            Era era = Era.of(level, chunk(level, key));
+            if (era.shared) return era;
+            if (first == null) first = era;
+        }
+        return first;
     }
 
     /**
@@ -232,8 +318,8 @@ final class SharedLand {
      */
     private static boolean complete(ServerLevel level, Square square) {
         boolean complete = true;
-        for (int cx = square.fromChunkX() - 1; cx <= square.fromChunkX() + SIZE / 16; cx++) {
-            for (int cz = square.fromChunkZ() - 1; cz <= square.fromChunkZ() + SIZE / 16; cz++) {
+        for (int cx = square.fromChunkX() - 1; cx <= square.fromChunkX() + square.chunks(); cx++) {
+            for (int cz = square.fromChunkZ() - 1; cz <= square.fromChunkZ() + square.chunks(); cz++) {
                 complete &= level.getChunkSource().getChunkNow(cx, cz) != null;
                 // Lasts a tick, so the land is let go as soon as nothing asks for it.
                 level.getChunkSource().addTicketWithRadius(TicketType.UNKNOWN, new ChunkPos(cx, cz), 0);
@@ -259,19 +345,22 @@ final class SharedLand {
 
     /** Reads the next rows of chunks of a square's land. */
     private static void readOn(ServerLevel level, Square square, int rows) {
+        int size = square.chunks() * 16;
+        Era era = era(level, square);
         if (square.land == null) {
-            int[] water = new int[SIZE * SIZE];
+            int[] water = new int[size * size];
             Arrays.fill(water, RiverReader.DRY);
-            square.land = new RiverReader.Land(square.fromChunkX() * 16, square.fromChunkZ() * 16, SIZE, water,
-                    new int[SIZE * SIZE], level.getSeaLevel() - 1);
+            square.land = new RiverReader.Land(square.fromChunkX() * 16, square.fromChunkZ() * 16, size, water,
+                    new int[size * size], level.getSeaLevel() - 1);
         }
-        for (int end = Math.min(SIZE / 16, square.rows + rows); square.rows < end; square.rows++) {
-            for (int column = 0; column < SIZE / 16; column++) {
+        for (int end = Math.min(square.chunks(), square.rows + rows); square.rows < end; square.rows++) {
+            for (int column = 0; column < square.chunks(); column++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(square.fromChunkX() + column,
                         square.fromChunkZ() + square.rows);
-                int at = square.rows * 16 * SIZE + column * 16;
-                read(chunk, square.land.water(), square.land.ground(), at, SIZE);
-                UndergroundFeature.hide(level, chunk, square.land.water(), at, SIZE);
+                int at = square.rows * 16 * size + column * 16;
+                read(chunk, square.land.water(), square.land.ground(), at, size);
+                UndergroundFeature.hide(level, chunk, square.land.water(), at, size);
+                if (free(level, era, chunk)) square.free.add(ChunkPos.pack(chunk.getPos().x(), chunk.getPos().z()));
             }
         }
     }
@@ -303,6 +392,42 @@ final class SharedLand {
         }
     }
 
+    /** All that a square gets. Reads only the land, so any thread may work it out. */
+    private static Work work(Era era, WatercoursePlanner planner, UndergroundPlanner caverns, WeepingWalls walls, Square square, List<String> notes) {
+        List<OwnFalls.Place> places = new ArrayList<>();
+        Set<Long> taken = new HashSet<>();
+        java.util.function.LongPredicate open = chunk -> square.free.contains(chunk) && !taken.contains(chunk);
+        for (OwnFalls.Place place : square.places.join()) {
+            StringBuilder why = notes == null ? null : new StringBuilder();
+            OwnFalls.Place fitted = OwnFalls.fit(era, place, square.land, open, why);
+            if (notes != null) notes.add(fitted != null ? fitted.describe() + (why.isEmpty() ? "" : " - moved, as " + place.describe() + " didn't fit: " + why) : place.describe() + " - left out: " + why);
+            if (fitted == null) continue;
+            places.add(fitted);
+            taken.addAll(fitted.chunks());
+        }
+        List<Fall> falls = falls(planner, caverns, walls, square, notes);
+        // Its own places come first where both want the same land.
+        Set<Long> kept = new HashSet<>(taken);
+        if (era.shared) {
+            for (OwnFalls.Place place : OwnFalls.find(era, (square.x - 2) * CELL, (square.z - 2) * CELL, 5 * CELL)) {
+                // Few lands have room for the grand ones, so the rivers of the squares around leave them theirs.
+                // One of this square that found no room leaves its land to them.
+                boolean here = Math.floorDiv(place.middleX(), CELL) == square.x && Math.floorDiv(place.middleZ(), CELL) == square.z;
+                if (place.grand() && !here) kept.addAll(place.around());
+            }
+        }
+        falls.removeIf(fall -> !java.util.Collections.disjoint(fall.plans.keySet(), kept));
+        for (Fall fall : falls) taken.addAll(fall.plans.keySet());
+        // Brooks can rise anywhere, so they leave the places of the squares around to what is planned there.
+        if (era.shared) {
+            for (OwnFalls.Place place : OwnFalls.find(era, square.x * CELL - CELL, square.z * CELL - CELL, 3 * CELL)) taken.addAll(place.around());
+        }
+        StringBuilder why = notes == null ? null : new StringBuilder();
+        OwnFalls.Place brook = era.shared ? OwnFalls.brook(era, square.x * CELL, square.z * CELL, CELL, square.land, open, why) : null;
+        if (notes != null && (brook != null || !why.isEmpty())) notes.add(brook != null ? brook.describe() : "Brook left out: " + why);
+        return new Work(places, falls, brook);
+    }
+
     /** The falls a square's rivers get, the best first. Reads only the land, so any thread may work them out. */
     private static List<Fall> falls(WatercoursePlanner planner, UndergroundPlanner caverns, WeepingWalls walls, Square square,
                                     List<String> notes) {
@@ -324,7 +449,7 @@ final class SharedLand {
         int over = sites.size();
         long start = System.nanoTime();
         sites.addAll(ForeignWater.ways(land, square.x * CELL, square.z * CELL, CELL, planner.terrain().seed(), planner.settings(), shared ? null
-                : ForeignWater.owners(planner, walls, land.x0(), land.z0(), land.x0() + SIZE - 1, land.z0() + SIZE - 1), notes));
+                : ForeignWater.owners(planner, walls, land.x0(), land.z0(), land.x0() + land.size() - 1, land.z0() + land.size() - 1), notes));
         ForeignWater.SQUARES.add(System.nanoTime() - start);
         List<RiverSites.Site> taken = new ArrayList<>();
         List<Fall> falls = new ArrayList<>();
@@ -354,17 +479,60 @@ final class SharedLand {
         return falls;
     }
 
-    /** Whether a fall's land was generated for it, is untouched, and has no fall beside it yet. */
-    private static boolean open(ServerLevel level, Era era, Fall fall) {
-        for (long key : fall.plans.keySet()) {
+    /** Whether all the land of a fall was generated for it, is untouched, and has no fall yet. */
+    private static boolean open(ServerLevel level, Era era, java.util.Collection<Long> chunks) {
+        for (long key : chunks) {
             LevelChunk chunk = chunk(level, key);
-            if (chunk == null || OPEN.get(chunk) == null || chunk.getInhabitedTime() > SETTLED_IN || era.strange(chunk)) return false;
+            if (chunk == null || !free(level, era, chunk)) return false;
         }
-        return apart(level, fall);
+        return true;
     }
 
-    private static boolean apart(ServerLevel level, Fall fall) {
-        for (long key : fall.plans.keySet()) {
+    private static boolean free(ServerLevel level, Era era, LevelChunk chunk) {
+        return OPEN.get(chunk) != null && chunk.getInhabitedTime() <= SETTLED_IN && !era.strange(chunk) && FALLS.get(chunk) == null;
+    }
+
+    /** Takes the land of one of the mod's own places for it, and returns what is to be done there. */
+    private static java.util.Deque<Runnable> steps(ServerLevel level, OwnFalls.Place place) {
+        for (long key : place.chunks()) FALLS.set(chunk(level, key), true);
+        var steps = OwnFalls.steps(level, place);
+        if (!LOG_PLACEMENTS) return steps;
+        for (WatercourseShape shape : place.shapes) WatercourseFeature.remember(level, shape);
+        long[] spent = new long[2];
+        var timed = new java.util.ArrayDeque<Runnable>();
+        for (Runnable step : steps) {
+            timed.add(() -> {
+                long start = System.nanoTime();
+                step.run();
+                long took = System.nanoTime() - start;
+                spent[0] += took;
+                spent[1] = Math.max(spent[1], took);
+            });
+        }
+        timed.add(() -> LOGGER.info("Made its own {}, seen from {}, {} chunks in {} ms, {} at once; {}", place.describe(),
+                place.shapes.isEmpty() ? "above" : place.shapes.getFirst().view(), place.chunks().size(),
+                spent[0] / 1_000_000, spent[1] / 1_000_000, OwnFalls.changed(level, place)));
+        return timed;
+    }
+
+    /** What became of one of the mod's own places, as far as the land around its middle is loaded. */
+    static String state(ServerLevel level, OwnFalls.Place place) {
+        LevelChunk chunk = level.getChunkSource().getChunkNow(place.middleX() >> 4, place.middleZ() >> 4);
+        if (chunk == null) return "not loaded";
+        int[] middle = OwnFalls.middle(chunk, place);
+        if (level.getChunkSource().getChunkNow(middle[0] >> 4, middle[1] >> 4) == null) return "made";
+        return OwnFalls.stands(level, new BlockPos(middle[0], 0, middle[1]), place.name()) ? "made"
+                : PENDING.get(chunk) != null ? "still to be made" : "left out";
+    }
+
+    /** Where one of the mod's own places really is, as far as that is known. */
+    static int[] middle(ServerLevel level, OwnFalls.Place place) {
+        LevelChunk chunk = level.getChunkSource().getChunkNow(place.middleX() >> 4, place.middleZ() >> 4);
+        return chunk == null ? new int[]{place.middleX(), place.middleZ()} : OwnFalls.middle(chunk, place);
+    }
+
+    private static boolean apart(ServerLevel level, java.util.Collection<Long> chunks) {
+        for (long key : chunks) {
             LevelChunk chunk = chunk(level, key);
             if (chunk == null || FALLS.get(chunk) != null) return false;
         }
@@ -382,6 +550,7 @@ final class SharedLand {
             FALLS.set(chunk, true);
         });
         fall.plans.forEach((key, plan) -> snow(level, key, plan));
+        Currents.ask(level, fall.current);
         if (LOG_PLACEMENTS) {
             WatercourseFeature.remember(level, fall.shape);
             LOGGER.info("Made a fall seen from {}: {}, {} chunks in {} ms", fall.shape.view(), fall.shape.describe(),
@@ -416,23 +585,34 @@ final class SharedLand {
         for (int cx = Math.floorDiv(x - radius, CELL); cx <= Math.floorDiv(x + radius, CELL); cx++) {
             for (int cz = Math.floorDiv(z - radius, CELL); cz <= Math.floorDiv(z + radius, CELL); cz++) {
                 Square square = new Square(cx, cz);
+                long searched = System.nanoTime();
+                square.places = CompletableFuture.completedFuture(planner.shared() ? OwnFalls.find(planner.era(), cx * CELL, cz * CELL, CELL) : List.of());
+                square.takeIn(square.places.join());
+                notes.add(String.format(java.util.Locale.ROOT, "Square %d %d: %d places of its own found in %d ms", cx * CELL, cz * CELL,
+                        square.places.join().size(), (System.nanoTime() - searched) / 1_000_000));
                 if (!complete(level, square)) {
                     notes.add("Not loaded: " + cx * CELL + " " + cz * CELL);
                     continue;
                 }
                 long start = System.nanoTime();
-                readOn(level, square, SIZE);
+                readOn(level, square, square.chunks());
                 long read = System.nanoTime();
-                List<Fall> falls = falls(planner, caverns, WeepingWalls.of(level), square, notes);
+                Work work = work(planner.era(), planner, caverns, WeepingWalls.of(level), square, notes);
+                List<Fall> falls = work.falls;
                 long shaped = System.nanoTime();
+                for (OwnFalls.Place place : work.places) {
+                    if (OwnFalls.opens(level, place)) steps(level, place).forEach(Runnable::run);
+                    else notes.add(place.describe() + " - left out: no hall under it");
+                }
                 for (Fall fall : falls) {
-                    if (!apart(level, fall)) {
+                    if (!apart(level, fall.plans.keySet())) {
                         notes.add("Too close to another: " + fall.shape.course.source());
                         continue;
                     }
                     make(level, fall);
                     if (!LOG_PLACEMENTS) WatercourseFeature.remember(level, fall.shape);
                 }
+                if (work.brook != null) steps(level, work.brook).forEach(Runnable::run);
                 notes.add(String.format(java.util.Locale.ROOT, "Square %d %d: %d falls, read %d ms, planned %d ms, made %d ms",
                         cx * CELL, cz * CELL, falls.size(), (read - start) / 1_000_000, (shaped - read) / 1_000_000,
                         (System.nanoTime() - shaped) / 1_000_000));

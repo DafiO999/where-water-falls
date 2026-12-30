@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Util;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.block.Block;
@@ -188,6 +189,9 @@ final class WatercourseCommand {
                         .executes(context -> styles(context.getSource(), 512))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(16, 2048))
                                 .executes(context -> styles(context.getSource(), integer(context, "radius")))))
+                .then(Commands.literal("own").executes(context -> own(context.getSource(), 1024))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(128, 8192))
+                                .executes(context -> own(context.getSource(), integer(context, "radius")))))
                 .then(Commands.literal("rework")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(16, 256))
                                 .executes(context -> rework(context.getSource(), integer(context, "radius")))))
@@ -852,6 +856,37 @@ final class WatercourseCommand {
         return nearest.steps.size();
     }
 
+    /** Lists the mod's own falls around the player in a world whose rivers another mod draws, the nearest first. */
+    private static int own(CommandSourceStack source, int radius) {
+        ServerLevel level = source.getLevel();
+        Era era = Era.of(level);
+        if (!era.shared) {
+            source.sendFailure(Component.literal("No other mod draws the rivers here"));
+            return 0;
+        }
+        int x = (int) Math.floor(source.getPosition().x);
+        int z = (int) Math.floor(source.getPosition().z);
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> OwnFalls.find(era, x - radius, z - radius, 2 * radius),
+                Util.backgroundExecutor()).thenAcceptAsync(places -> {
+            places.sort(Comparator.comparingDouble(place -> Math.hypot(place.middleX() - x, place.middleZ() - z)));
+            int listed = 0;
+            for (OwnFalls.Place place : places) {
+                String state = SharedLand.state(level, place);
+                // Nothing is there to be seen.
+                if (state.equals("left out")) continue;
+                listed++;
+                int[] middle = SharedLand.middle(level, place);
+                boolean moved = middle[0] != place.middleX() || middle[1] != place.middleZ();
+                reply(source, String.format(Locale.ROOT, "%s (%d blocks): %s", moved ? place.name() + " " + middle[0] + " " + middle[1] : place.describe(),
+                        Math.round(Math.hypot(middle[0] - x, middle[1] - z)), state));
+            }
+            reply(source, listed + " places within " + radius + " blocks");
+        }, level.getServer()).whenComplete((done, failure) -> {
+            if (failure != null) com.mojang.logging.LogUtils.getLogger().error("Could not look for places", failure);
+        });
+        return 1;
+    }
+
     /** Makes falls of the drops on the rivers around the player now, whatever the age of the land. */
     private static int rework(CommandSourceStack source, int radius) {
         int x = (int) Math.floor(source.getPosition().x);
@@ -1104,7 +1139,7 @@ final class WatercourseCommand {
             }
             return !one.isEmpty();
         }).count();
-        for (String line : differing) source.sendFailure(Component.literal(line));
+        for (String line : differing) source.sendFailure(ChatPlaces.of(source, line));
         if (cherries > 0) reply(source, "Cherry falls compared: " + cherries);
         if (forks > 0) reply(source, "Forks compared: " + forks);
         if (lost > 0) reply(source, "Lost rivers compared: " + lost);
@@ -1231,6 +1266,6 @@ final class WatercourseCommand {
     }
 
     static void reply(CommandSourceStack source, String text) {
-        source.sendSuccess(() -> Component.literal(text), false);
+        source.sendSuccess(() -> ChatPlaces.of(source, text), false);
     }
 }
