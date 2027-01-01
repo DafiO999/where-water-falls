@@ -1,0 +1,30 @@
+{
+  "parent": "where_water_falls:hot_spring",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.volcano.description",
+      "fallback": "Find a volcano with a lake of lava"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:lava_bucket"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.volcano.title",
+      "fallback": "Wrong Kind of Bath"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

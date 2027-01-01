@@ -1502,6 +1502,15 @@ final class WeepingWalls {
         }
 
         /** Where to stand to see the whole wall, over the land there: a position, yaw and pitch. */
+        /** The heights its water lies between. */
+        int base() {
+            return base;
+        }
+
+        int top() {
+            return top;
+        }
+
         String view(WatercourseTerrain terrain) {
             double away = 12 + 0.65 * (half + 6);
             double x = centerX() + cos * away;

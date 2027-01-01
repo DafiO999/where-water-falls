@@ -515,6 +515,11 @@ final class SharedLand {
         return timed;
     }
 
+    /** Whether what belongs in a chunk may still be made. */
+    static boolean waiting(ChunkAccess chunk) {
+        return PENDING.get(chunk) != null;
+    }
+
     /** What became of one of the mod's own places, as far as the land around its middle is loaded. */
     static String state(ServerLevel level, OwnFalls.Place place) {
         LevelChunk chunk = level.getChunkSource().getChunkNow(place.middleX() >> 4, place.middleZ() >> 4);

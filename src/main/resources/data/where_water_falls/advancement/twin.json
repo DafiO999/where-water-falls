@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:horseshoe",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.twin.description",
+      "fallback": "Find two rivers falling into one pool"
+    },
+    "icon": {
+      "id": "minecraft:lead"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.twin.title",
+      "fallback": "Two of a Kind"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

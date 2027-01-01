@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:root",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.hot_spring.description",
+      "fallback": "Bathe in a hot spring"
+    },
+    "icon": {
+      "id": "minecraft:magma_block"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.hot_spring.title",
+      "fallback": "In Hot Water"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

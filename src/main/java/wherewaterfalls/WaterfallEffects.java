@@ -51,6 +51,11 @@ final class WaterfallEffects {
         chunk.markUnsaved();
     }
 
+    /** Where water lands in a chunk, as noted when the falls were made. */
+    static List<Impact> impacts(ChunkAccess chunk) {
+        return IMPACTS.getOrElse(chunk, List.of());
+    }
+
     private static void tick(ServerLevel level) {
         long time = level.getGameTime();
         if (time % PARTICLE_INTERVAL != 0 || !level.dimension().equals(Level.OVERWORLD)
@@ -290,7 +295,7 @@ final class WaterfallEffects {
         return LoadedChunks.holds(level, pos) && level.getFluidState(pos).isEmpty() && !level.getBlockState(pos).isSolidRender();
     }
 
-    private static boolean isFallingWater(ServerLevel level, BlockPos pos) {
+    static boolean isFallingWater(ServerLevel level, BlockPos pos) {
         FluidState fluid = level.getFluidState(pos);
         return fluid.is(FluidTags.WATER) && fluid.getValue(FlowingFluid.FALLING);
     }

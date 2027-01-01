@@ -154,6 +154,9 @@ public enum Setting {
     OPEN_TREASURE(Subject.OPEN_TREASURE),
     OPEN_TREASURE_COMMON(Subject.OPEN_TREASURE, 200),
     OPEN_TREASURE_RICH(Subject.OPEN_TREASURE, "rich", Unit.PERCENT, 100, 25, 300, 25, Scope.LAND),
+    MAPS(Subject.MAPS, Scope.LIVE),
+    CAMPS(Subject.CAMPS, Scope.LIVE),
+    CAMPS_COMMON(Subject.CAMPS, "common", Unit.PERCENT, 100, 5, 400, 5, Scope.LIVE),
 
     SOUNDS(Subject.SOUNDS, "amount", Unit.PERCENT, 100, 0, 100, 5, Scope.LIVE),
     MIST(Subject.MIST, "amount", Unit.PERCENT, 100, 0, 200, 10, Scope.LIVE),

@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:map",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.camp.description",
+      "fallback": "Find a hermit's camp"
+    },
+    "icon": {
+      "id": "minecraft:campfire"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.camp.title",
+      "fallback": "Nobody Home"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

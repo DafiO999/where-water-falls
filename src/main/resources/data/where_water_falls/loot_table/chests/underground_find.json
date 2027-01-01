@@ -305,6 +305,37 @@
         }
       ],
       "rolls": 1
+    },
+    {
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 19
+        },
+        {
+          "type": "minecraft:item",
+          "modifier": [
+            {
+              "type": "minecraft:set_components",
+              "components": {
+                "minecraft:custom_data": {
+                  "where_water_falls_map": "any"
+                }
+              }
+            },
+            {
+              "type": "minecraft:set_name",
+              "name": {
+                "translate": "item.where_water_falls.map.unknown",
+                "fallback": "Waterfall Map"
+              },
+              "target": "item_name"
+            }
+          ],
+          "name": "minecraft:filled_map"
+        }
+      ],
+      "rolls": 1
     }
   ],
   "random_sequence": "where_water_falls:chests/underground_find"

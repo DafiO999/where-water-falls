@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:cherry",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.dry.description",
+      "fallback": "Find a river that ran dry"
+    },
+    "icon": {
+      "id": "minecraft:dead_bush"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.dry.title",
+      "fallback": "Too Late"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

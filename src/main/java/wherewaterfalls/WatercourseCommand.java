@@ -192,6 +192,18 @@ final class WatercourseCommand {
                 .then(Commands.literal("own").executes(context -> own(context.getSource(), 1024))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(128, 8192))
                                 .executes(context -> own(context.getSource(), integer(context, "radius")))))
+                .then(Commands.literal("camp").then(Commands.argument("number", IntegerArgumentType.integer(0))
+                        .executes(context -> {
+                            var at = HermitCamps.make(context.getSource().getLevel(), BlockPos.containing(context.getSource().getPosition()),
+                                    integer(context, "number"), true);
+                            reply(context.getSource(), at == null ? "No room for a camp" : "Camp at " + at.toShortString());
+                            return at == null ? 0 : 1;
+                        })))
+                .then(Commands.literal("landings").then(Commands.argument("radius", IntegerArgumentType.integer(1, 300))
+                        .executes(context -> landings(context.getSource(), integer(context, "radius")))))
+                .then(Commands.literal("landmarks").executes(context -> landmarks(context.getSource(), 1024))
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(64, 8192))
+                                .executes(context -> landmarks(context.getSource(), integer(context, "radius")))))
                 .then(Commands.literal("rework")
                         .then(Commands.argument("radius", IntegerArgumentType.integer(16, 256))
                                 .executes(context -> rework(context.getSource(), integer(context, "radius")))))
@@ -883,6 +895,56 @@ final class WatercourseCommand {
             reply(source, listed + " places within " + radius + " blocks");
         }, level.getServer()).whenComplete((done, failure) -> {
             if (failure != null) com.mojang.logging.LogUtils.getLogger().error("Could not look for places", failure);
+        });
+        return 1;
+    }
+
+    /** Where water lands in the land around that is loaded, the highest falls first. */
+    private static int landings(CommandSourceStack source, int radius) {
+        ServerLevel level = source.getLevel();
+        var middle = source.getPosition();
+        List<WaterfallEffects.Impact> found = new ArrayList<>();
+        for (int cx = (int) middle.x - radius >> 4; cx <= (int) middle.x + radius >> 4; cx++) {
+            for (int cz = (int) middle.z - radius >> 4; cz <= (int) middle.z + radius >> 4; cz++) {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk != null) found.addAll(WaterfallEffects.impacts(chunk));
+            }
+        }
+        found.sort(Comparator.comparingInt(impact -> -impact.height()));
+        for (var impact : found.subList(0, Math.min(25, found.size()))) {
+            reply(source, String.format(Locale.ROOT, "%s, %d high%s", impact.base().toShortString(), impact.height(), impact.cavern() > 0 ? ", in a cave" : ""));
+        }
+        reply(source, found.size() + " landings");
+        return found.size();
+    }
+
+    /** The special falls around, and whether they are there. */
+    private static int landmarks(CommandSourceStack source, int radius) {
+        ServerLevel level = source.getLevel();
+        Era era = Era.of(level);
+        int x = (int) Math.floor(source.getPosition().x);
+        int z = (int) Math.floor(source.getPosition().z);
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            List<Landmark> found = new ArrayList<>(Landmark.in(era, x - radius, z - radius, x + radius, z + radius));
+            found.forEach(Landmark::prepare);
+            return found;
+        }, Util.backgroundExecutor()).thenAcceptAsync(found -> {
+            found.sort(Comparator.comparingDouble(one -> one.from(x, z)));
+            for (Landmark one : found) {
+                Landmark.State state = one.look(level);
+                var at = one.at(level);
+                var foot = Discoveries.foot(level, one);
+                reply(source, String.format(Locale.ROOT, "%s %d %d (%d blocks): %s", one.kind.id(), at.getX(), at.getZ(), Math.round(one.from(x, z)),
+                        switch (state) {
+                            case THERE -> "there";
+                            case MISSING -> "not there";
+                            case TO_COME -> "not loaded";
+                        } + (HermitCamps.wanted(level, one) ? ", with a camp" : "") + (foot == null ? "" : ", lands at " + foot.toShortString())));
+                if (state == Landmark.State.MISSING) com.mojang.logging.LogUtils.getLogger().info("Signs of {} {} {}:{}", one.kind.id(), one.x, one.z, one.signs(level));
+            }
+            reply(source, found.size() + " special falls within " + radius + " blocks");
+        }, level.getServer()).whenComplete((done, failure) -> {
+            if (failure != null) com.mojang.logging.LogUtils.getLogger().error("Could not look for special falls", failure);
         });
         return 1;
     }

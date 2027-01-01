@@ -1,0 +1,27 @@
+{
+  "parent": "where_water_falls:horseshoe",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.colossal.description",
+      "fallback": "Find a colossal fall"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:spyglass"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.colossal.title",
+      "fallback": "The River Drops Away"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

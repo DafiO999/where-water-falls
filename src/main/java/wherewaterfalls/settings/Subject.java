@@ -89,6 +89,8 @@ public enum Subject {
     HOARDS(Page.TREASURE, "hidden_rooms"),
     FINDS(Page.TREASURE, "small_finds"),
     OPEN_TREASURE(Page.TREASURE, "above_ground"),
+    MAPS(Page.TREASURE, "maps"),
+    CAMPS(Page.TREASURE, "camps"),
 
     SOUNDS(Page.EFFECTS, "sounds"),
     MIST(Page.EFFECTS, "mist"),
@@ -148,7 +150,7 @@ public enum Subject {
     }
 
     /** Whether this version of the game has what it is made of. */
-    private boolean known() {
+    public boolean known() {
         return this != PALE || BuiltInRegistries.BLOCK.getOptional(Identifier.withDefaultNamespace("pale_moss_block")).isPresent();
     }
 }

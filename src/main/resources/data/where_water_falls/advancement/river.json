@@ -1,0 +1,30 @@
+{
+  "parent": "where_water_falls:root",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.river.description",
+      "fallback": "Follow a river or stream from its source to its end"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:oak_boat"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.river.title",
+      "fallback": "Go with the Flow"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

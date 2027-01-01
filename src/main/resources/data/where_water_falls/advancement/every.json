@@ -1,0 +1,144 @@
+{
+  "parent": "where_water_falls:river",
+  "criteria": {
+    "colossal": {
+      "trigger": "minecraft:impossible"
+    },
+    "horseshoe": {
+      "trigger": "minecraft:impossible"
+    },
+    "tiered": {
+      "trigger": "minecraft:impossible"
+    },
+    "circle": {
+      "trigger": "minecraft:impossible"
+    },
+    "ring": {
+      "trigger": "minecraft:impossible"
+    },
+    "spiral": {
+      "trigger": "minecraft:impossible"
+    },
+    "twin": {
+      "trigger": "minecraft:impossible"
+    },
+    "keyhole": {
+      "trigger": "minecraft:impossible"
+    },
+    "weeping": {
+      "trigger": "minecraft:impossible"
+    },
+    "volcano": {
+      "trigger": "minecraft:impossible"
+    },
+    "sulfur": {
+      "trigger": "minecraft:impossible"
+    },
+    "wetland": {
+      "trigger": "minecraft:impossible"
+    },
+    "pale": {
+      "trigger": "minecraft:impossible"
+    },
+    "dry": {
+      "trigger": "minecraft:impossible"
+    },
+    "mushroom": {
+      "trigger": "minecraft:impossible"
+    },
+    "coral": {
+      "trigger": "minecraft:impossible"
+    },
+    "frozen": {
+      "trigger": "minecraft:impossible"
+    },
+    "cherry": {
+      "trigger": "minecraft:impossible"
+    },
+    "hot_spring": {
+      "trigger": "minecraft:impossible"
+    },
+    "underground": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.every.description",
+      "fallback": "Find every kind of waterfall and spring"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "minecraft:conduit"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.every.title",
+      "fallback": "Every Last Drop"
+    }
+  },
+  "requirements": [
+    [
+      "colossal"
+    ],
+    [
+      "horseshoe"
+    ],
+    [
+      "tiered"
+    ],
+    [
+      "circle"
+    ],
+    [
+      "ring"
+    ],
+    [
+      "spiral"
+    ],
+    [
+      "twin"
+    ],
+    [
+      "keyhole"
+    ],
+    [
+      "weeping"
+    ],
+    [
+      "volcano"
+    ],
+    [
+      "sulfur"
+    ],
+    [
+      "wetland"
+    ],
+    [
+      "pale"
+    ],
+    [
+      "dry"
+    ],
+    [
+      "mushroom"
+    ],
+    [
+      "coral"
+    ],
+    [
+      "frozen"
+    ],
+    [
+      "cherry"
+    ],
+    [
+      "hot_spring"
+    ],
+    [
+      "underground"
+    ]
+  ],
+  "rewards": {
+    "experience": 500
+  }
+}
