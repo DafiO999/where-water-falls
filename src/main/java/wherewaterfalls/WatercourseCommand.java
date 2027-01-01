@@ -192,13 +192,7 @@ final class WatercourseCommand {
                 .then(Commands.literal("own").executes(context -> own(context.getSource(), 1024))
                         .then(Commands.argument("radius", IntegerArgumentType.integer(128, 8192))
                                 .executes(context -> own(context.getSource(), integer(context, "radius")))))
-                .then(Commands.literal("camp").then(Commands.argument("number", IntegerArgumentType.integer(0))
-                        .executes(context -> {
-                            var at = HermitCamps.make(context.getSource().getLevel(), BlockPos.containing(context.getSource().getPosition()),
-                                    integer(context, "number"), true);
-                            reply(context.getSource(), at == null ? "No room for a camp" : "Camp at " + at.toShortString());
-                            return at == null ? 0 : 1;
-                        })))
+                .then(camp())
                 .then(Commands.literal("landings").then(Commands.argument("radius", IntegerArgumentType.integer(1, 300))
                         .executes(context -> landings(context.getSource(), integer(context, "radius")))))
                 .then(Commands.literal("landmarks").executes(context -> landmarks(context.getSource(), 1024))
@@ -897,6 +891,21 @@ final class WatercourseCommand {
             if (failure != null) com.mojang.logging.LogUtils.getLogger().error("Could not look for places", failure);
         });
         return 1;
+    }
+
+    /** Makes a camp, with a shelter that suits the land or one of them by its name. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> camp() {
+        var number = Commands.argument("number", IntegerArgumentType.integer(0)).executes(context -> camp(context.getSource(), integer(context, "number"), null));
+        for (String shelter : HermitCamp.forms()) {
+            number.then(Commands.literal(shelter).executes(context -> camp(context.getSource(), integer(context, "number"), shelter)));
+        }
+        return Commands.literal("camp").then(number);
+    }
+
+    private static int camp(CommandSourceStack source, int number, String shelter) {
+        var at = HermitCamps.make(source.getLevel(), BlockPos.containing(source.getPosition()), number, true, shelter);
+        reply(source, at == null ? "No room for a camp" : "Camp at " + at.toShortString());
+        return at == null ? 0 : 1;
     }
 
     /** Where water lands in the land around that is loaded, the highest falls first. */

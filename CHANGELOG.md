@@ -1,3 +1,11 @@
+# 0.13.11 — Better hermit camps
+
+- **Real shelters:** a camp now has one of six shelters that suits its land: a gabled porch, a lean-to, a steep roof down to the floor, a stone hut under turf, a flat-roofed shade with striped cloth, or a round tent. Wood, size, roof and details differ from camp to camp.
+- **Furnished inside:** a bed, a rug, a lantern and things to work at stand under the roof, and the barrel has its place beside the bed.
+- **More around the fire:** a ring of stones, a spit, log seats and chairs with arms, stacked firewood, a lamp post, a bench that looks at the fall, and a garden with a fence and a scarecrow. A worn path leads down to a longer dock with a lantern.
+- **Fits the land:** camps no longer cut steps into the ground. On a slope their floor stands on posts, so camps also find room in hilly land and more of the falls that should have one get it.
+- Camps that are already in your world stay as they are.
+
 # 0.13.10 — Advancements, waterfall maps and hermit camps
 
 ## Advancements
