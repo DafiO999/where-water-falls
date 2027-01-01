@@ -97,11 +97,6 @@ subprojects { target ->
                 }
             }
         }
-        configurations { bootstrapFabric { transitive = false; canBeConsumed = false } }
-        dependencies {
-            bootstrapFabric "net.fabricmc:fabric-loader:${mod.loader_version}"
-            bootstrapFabric "com.terraformersmc:modmenu:${legacy ? olderModMenu(minecraftVersion) : mod.modmenu_version}"
-        }
     }
     // Keep development clients and screenshot runs inside the project's private display.
     tasks.matching { it.name == 'runClient' }.configureEach {
@@ -117,48 +112,29 @@ subprojects { target ->
         }
     }
     tasks.named('processResources', ProcessResources) {
-        def metadata = [version: project.version, minecraft: minecraftVersion, neo: neoVersion,
+        // NeoForge numbers its builds after the Minecraft version: 21.0 for 1.21, 21.1 for 1.21.1, 26.1 for 26.1.
+        def numbers = minecraftVersion.tokenize('.')
+        def neoSeries = legacy ? "${numbers[1]}.${numbers[2] ?: '0'}".toString() : minecraftVersion
+        def metadata = [version: project.version, minecraft: minecraftVersion, neo: neoSeries,
                         java: javaVersion, fabricLoader: mod.loader_version]
         inputs.properties metadata
         filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand metadata }
         from(rootProject.file('../images/curseforge/icon.png')) { into 'assets/where_water_falls' }
     }
-    ext.releaseArchive = tasks.named(loader == 'fabric' && legacy ? 'remapJar' : 'jar', AbstractArchiveTask)
-    ext.releaseLoader = loader
-    ext.releaseMinecraft = minecraftVersion
+    tasks.withType(Jar).configureEach {
+        from(rootProject.file('../LICENSE')) { into 'META-INF' }
+    }
+    tasks.register('releaseJar', Copy) {
+        group = 'build'
+        description = "Builds the $loader $minecraftVersion distribution JAR into build/releases at the repository root."
+        from tasks.named(loader == 'fabric' && legacy ? 'remapJar' : 'jar')
+        into rootProject.file('../build/releases')
+        rename { "where-water-falls-${project.version}+mc${minecraftVersion}-${loader}.jar" }
+    }
 }
 
-def packageAll = tasks.register('releaseJars') {
+tasks.register('releaseJars') {
     group = 'build'
-    description = 'Build both universal Fabric and NeoForge distribution JARs.'
-}
-// Each family jar is named after its oldest and newest Minecraft version, in release order.
-def releaseOrder = { String release -> release.tokenize('.').collect { it.padLeft(3, '0') }.join('.') }
-['121': '1.21', '26': '26.'].each { series, prefix ->
-    def expected = gameVersions.stringPropertyNames().findAll {
-        series == '121' ? it == '1.21' || it.startsWith('1.21.') : it.startsWith(prefix)
-    }.sort(releaseOrder)
-    def label = "${expected.first()}-${expected.last()}"
-    def variants = subprojects.findAll { it.releaseMinecraft in expected }
-    if (variants.size() != expected.size() * 2) return
-    def baseline = project(":neoforge-${expected.first()}")
-    def compileBootstrap = baseline.tasks.register('compileBundle', JavaCompile) {
-        source rootProject.fileTree('bundle/src/main/java')
-        classpath = baseline.sourceSets.main.compileClasspath + baseline.configurations.bootstrapFabric
-        javaCompiler = baseline.tasks.named('compileJava', JavaCompile).flatMap { it.javaCompiler }
-        destinationDirectory = rootProject.layout.buildDirectory.dir("bundle/$series")
-        options.release = series == '121' ? 21 : 25
-        options.compilerArgs.addAll(['-proc:none', '-Xmaxerrs', '1000'])
-    }
-    def release = tasks.register("release$series", UniversalJar) {
-        bootstrap.set(compileBootstrap.flatMap { it.destinationDirectory })
-        variants.each { target ->
-            def jar = target.releaseArchive.flatMap { it.archiveFile }
-            releaseJars.from(jar)
-            variantKeys.putAll(jar.map { [(it.asFile.name): "${target.releaseLoader}/${target.releaseMinecraft}".toString()] })
-        }
-        bootstrapNotice.set(rootProject.file('LICENSE-bootstrap'))
-        archive.set(rootProject.file("../build/releases/where-water-falls-${rootProject.version}+mc${label}.jar"))
-    }
-    packageAll.configure { dependsOn release }
+    description = 'Builds one distribution JAR for every included Minecraft version and loader.'
+    dependsOn subprojects.collect { "${it.path}:releaseJar" }
 }

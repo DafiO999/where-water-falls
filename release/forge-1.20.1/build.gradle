@@ -74,6 +74,7 @@ tasks.named('processResources', ProcessResources) {
 }
 
 tasks.named('jar', Jar) {
+    from(file('../../LICENSE')) { into 'META-INF' }
     manifest.attributes('MixinConfigs': 'where_water_falls.mixins.json')
 }
 
