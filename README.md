@@ -41,6 +41,9 @@ The mod adds no new blocks. Everything is built from water and the rock, sand, s
 - **Shaped by the biome:** rock, banks, flowers and trees match the land, from jungle and desert to glacier and savanna.
 - **Life:** fish of every kind in all the waters, with frogs, axolotls and glow squid at some of them.
 - **Treasure:** quiet rooms behind side springs in caves, small finds at falls above ground, and a rich treasure at the end of every long river.
+- **Hermit camps:** a fire, a bed and a barrel under a simple roof, left behind at about one special fall in eight and never the same twice.
+- **Waterfall maps:** cartographers and some wandering traders sell maps to the nearest fall of one kind.
+- **Advancements:** 22 of them, for finding every kind of fall and for deeds such as standing dry behind the water.
 
 ### Falls of every shape
 
@@ -82,6 +85,12 @@ The mod adds no new blocks. Everything is built from water and the rock, sand, s
     <td width="50%"><img src="images/screenshots/dry-falls.jpg" alt="A bare lip of rock above an empty pool with stones"><br><sub>A fall that ran dry</sub></td>
   </tr>
 </table>
+
+### Traces of others
+
+<p align="center">
+  <img src="images/screenshots/hermit-camp.jpg" alt="An empty hermit camp on a headland by the water: a bed under a plank roof, a bench, a cauldron, a fire and a wood pile" width="100%">
+</p>
 
 ### Below the ground
 

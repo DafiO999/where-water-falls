@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:tiered",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.keyhole.description",
+      "fallback": "Find a fall that comes out of a hole in a cliff"
+    },
+    "icon": {
+      "id": "minecraft:tripwire_hook"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.keyhole.title",
+      "fallback": "Through the Keyhole"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

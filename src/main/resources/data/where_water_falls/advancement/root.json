@@ -1,0 +1,26 @@
+{
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "background": "where_water_falls:gui/advancements/backgrounds/falls",
+    "description": {
+      "translate": "advancements.where_water_falls.root.description",
+      "fallback": "Stand at a waterfall"
+    },
+    "icon": {
+      "id": "minecraft:water_bucket"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.root.title",
+      "fallback": "Where Water Falls"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

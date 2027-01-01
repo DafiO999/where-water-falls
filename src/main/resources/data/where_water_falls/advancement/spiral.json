@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:tiered",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.spiral.description",
+      "fallback": "Find a fall that winds its way down"
+    },
+    "icon": {
+      "id": "minecraft:nautilus_shell"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.spiral.title",
+      "fallback": "Downward Spiral"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

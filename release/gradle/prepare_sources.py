@@ -172,6 +172,8 @@ def adapt(source, game, loader):
         # getBaseHeight was the first free height above the terrain; 26.4 keeps only that name for it.
         source = source.replace("context.chunkGenerator().getBaseHeight(", "context.chunkGenerator().getFirstFreeHeight(")
         source = source.replace("context.biomeResolver()", "context.noiseBiomeResolver()")
+        # Where no structure is there is nothing, not an invalid one.
+        source = source.replace("!= StructureStart.INVALID_START", "!= null")
         source = source.replace("context.getLevel()", "context.level()")
         # Every block has a biome of its own now, and is asked for by its own position.
         source = source.replace("chunk.fillBiomesFromNoise((x, y, z) ->", "chunk.fillBiomes((x, y, z) ->")
@@ -262,6 +264,7 @@ def adapt(source, game, loader):
             source = source.replace("PayloadTypeRegistry.serverboundPlay()", "PayloadTypeRegistry.playC2S()")
             source = source.replace("PayloadTypeRegistry.clientboundPlay()", "PayloadTypeRegistry.playS2C()")
         source = source.replace(".entityTags()", ".getTags()")
+        source = re.sub(r"\.sendOverlayMessage\((\w+)\)", r".displayClientMessage(\1, true)", source)
     elif game < (26, 3):
         source = source.replace("startsForStructure(chunk.x(), chunk.z(),", "startsForStructure(chunk,")
     if game < (1, 21, 11):
@@ -274,6 +277,7 @@ def adapt(source, game, loader):
         source = source.replace("net.minecraft.world.level.gamerules.GameRules", "net.minecraft.world.level.GameRules")
         source = source.replace(".get(GameRules.SPAWN_MOBS)", ".getBoolean(GameRules.RULE_DOMOBSPAWNING)")
         source = source.replace("entity.animal.fish.", "entity.animal.").replace("net.minecraft.util.Util;", "net.minecraft.Util;")
+        source = re.sub(r"entity\.npc\.(villager|wanderingtrader)\.", "entity.npc.", source)
         source = source.replace(".identifier()", ".location()")
         source = source.replace("Identifier", "ResourceLocation")
     if game < (1, 21, 9):
@@ -306,6 +310,9 @@ def adapt(source, game, loader):
     if game < (1, 21, 5):
         source = re.sub(r'tag\.get(Int|Long|Boolean)Or\(("[^"]+"), ([^)]+)\)',
                         r'(tag.contains(\2) ? tag.get\1(\2) : \3)', source)
+        source = source.replace('tag.getStringOr(NOTE, "")', "tag.getString(NOTE)")
+        source = source.replace("data.profession().is(VillagerProfession.CARTOGRAPHER) ? data.level()",
+                                "data.getProfession() == VillagerProfession.CARTOGRAPHER ? data.getLevel()")
         source = source.replace("Block.UPDATE_SKIP_ON_PLACE", "false")
         source = re.sub(r"\bBlocks\.(SHORT_DRY_GRASS|TALL_DRY_GRASS|BUSH)\b", "Blocks.DEAD_BUSH", source)
         source = source.replace(".snapTo(", ".moveTo(")
@@ -317,7 +324,8 @@ def adapt(source, game, loader):
         source = re.sub(r"fish\.setComponent\(DataComponents\.TROPICAL_FISH_PATTERN, look\.pattern\(\)\);(\s*fish\.setComponent\([^;]*;){2}",
                         "FishLook.set(fish, look);", source)
         source = re.sub(r"fish\.setComponent\(DataComponents\.SALMON_SIZE, ", "FishLook.set(fish, ", source)
-        source = source.replace("import net.minecraft.core.component.DataComponents;\n", "")
+        if "FishLook.set(" in source:
+            source = source.replace("import net.minecraft.core.component.DataComponents;\n", "")
     if game < (1, 21, 4):
         source = source.replace("ParticleTypes.CLOUD, true, false,", "ParticleTypes.CLOUD, true,")
         source = source.replace("particle, far, false,", "particle, far,").replace("1.5F), true, true,", "1.5F),")
@@ -347,6 +355,7 @@ def adapt(source, game, loader):
         source = source.replace("ResourceLocation.withDefaultNamespace(", "new ResourceLocation(")
         source = source.replace("net.minecraft.resources.new ResourceLocation(", "new net.minecraft.resources.ResourceLocation(")
         source = source.replace("Blocks.SHORT_GRASS", "Blocks.GRASS")
+        source = source.replace(".getAdvancements().get(id(", ".getAdvancements().getAdvancement(id(")
         # A loot table was known by its plain name, and pots held nothing.
         source = re.sub(r"ResourceKey\.create\(Registries\.LOOT_TABLE,\s*(new ResourceLocation\([^()]*\))\)", r"\1", source)
         source = source.replace("ResourceKey<LootTable>", "net.minecraft.resources.ResourceLocation")
@@ -411,6 +420,10 @@ def loot_1_20(value):
             table["treasure"] = options is not None
         elif isinstance(options, list):
             table["enchantments"] = options
+    if table.get("function") == "minecraft:set_components":
+        # What an item notes was in its tag.
+        note = table.pop("components")["minecraft:custom_data"]
+        table.update({"function": "minecraft:set_nbt", "tag": json.dumps(note)})
     return table
 
 
@@ -486,6 +499,12 @@ def main():
         data = output / "data/where_water_falls"
         (data / "loot_table").rename(data / "loot_tables")
         (data / "tags/block").rename(data / "tags/blocks")
+        for path in (data / "advancement").glob("*.json"):
+            advancement = json.loads(path.read_text())
+            icon = advancement["display"]["icon"]
+            icon["item"] = icon.pop("id")
+            path.write_text(json.dumps(advancement, indent=2) + "\n", encoding="utf-8")
+        (data / "advancement").rename(data / "advancements")
 
 
 if __name__ == "__main__":

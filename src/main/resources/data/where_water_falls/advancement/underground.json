@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:root",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.underground.description",
+      "fallback": "Stand at a waterfall in a cave"
+    },
+    "icon": {
+      "id": "minecraft:pointed_dripstone"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.underground.title",
+      "fallback": "Sound of the Deep"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

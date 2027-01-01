@@ -1,3 +1,23 @@
+# 0.13.10 — Advancements, waterfall maps and hermit camps
+
+## Advancements
+
+- **22 advancements** of its own, from your first fall to one of every kind. Stand near a fall to find it. Others are for deeds, such as standing dry behind a curtain of water, leaping off a high fall or following a river from its source to its end.
+- The hardest ones give experience.
+
+## Waterfall maps
+
+- **Waterfall maps** lead to a fall of one kind near you, such as a colossal fall, a spiral or a volcano.
+- **Cartographers** sell one or two kinds from their third level on, for emeralds and a compass. Some **wandering traders** have one too, for more emeralds. Now and then one lies in the treasure at falls and in caves.
+- If the fall on a map turns out not to be there, the map shows another one as you get near.
+- You can turn the trades off on the Treasure page of the settings.
+
+## Hermit camps
+
+- **Hermit camps:** now and then somebody has lived by a special fall and left. You find a fire, a seat, a barrel and a bed under a simple roof, and by chance a dock with a boat, a drying rack or a small garden. Each camp is put together anew from the wood of its land, and its barrel sometimes holds a waterfall map.
+- About one special fall in eight has a camp, and ordinary river falls never do. They also appear in worlds you already have, at falls nobody has spent much time at yet.
+- Turn them off, or make them rarer or more common, on the Treasure page of the settings.
+
 # 0.13.7 — Swamp falls in other mods' swamps
 
 - **Swamp falls now appear in the swamps of other mods**, such as the marshes and moors of Biomes O' Plenty and the orchid swamps of Terralith. Until now they only knew the game's own two swamps, so with those mods there were far fewer of them. Frozen bogs are left out.

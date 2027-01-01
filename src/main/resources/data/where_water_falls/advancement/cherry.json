@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:root",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.cherry.description",
+      "fallback": "Stand at a waterfall in a cherry grove"
+    },
+    "icon": {
+      "id": "minecraft:pink_petals"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.cherry.title",
+      "fallback": "Petals on the Water"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

@@ -333,6 +333,21 @@ final class OwnFalls {
         return found;
     }
 
+    /** A big fall or a special place as something that could be made, or null where its course has no shape. */
+    static Place of(WatercoursePlanner planner, Object thing) {
+        if (thing instanceof WatercourseShape one) return Place.of(one.keyhole, List.of(one.course.cell()), List.of(one));
+        if (!Landmark.big(thing)) return special(thing);
+        List<Cell> cells = FallSpots.cells(thing);
+        List<WatercourseShape> shapes = new ArrayList<>(2);
+        for (Cell one : cells) planner.shape(one).ifPresent(shapes::add);
+        return shapes.size() == cells.size() ? Place.of(thing, cells, shapes) : null;
+    }
+
+    /** The kind of falls that was made in a chunk, or null. */
+    static String kind(ChunkAccess chunk) {
+        return KIND.get(chunk);
+    }
+
     private static Place place(Object thing, int x0, int z0, int wide, int deep) {
         return new Place(thing, List.of(), List.of(), x0, z0, x0 + wide - 1, z0 + deep - 1);
     }
@@ -606,6 +621,7 @@ final class OwnFalls {
             });
         }
         if (!place.shapes.isEmpty()) add.accept(() -> Currents.ask(level, place.current));
+        if (place.thing == null) add.accept(() -> Discoveries.noteStream(level, place.shapes.getFirst().course));
         if (place.first != null) {
             add.accept(() -> MOVED.set(level.getChunk(place.first.middleX() >> 4, place.first.middleZ() >> 4), place.middleX() + " " + place.middleZ()));
         }
@@ -613,7 +629,7 @@ final class OwnFalls {
     }
 
     /** Where a place really is: the middle of it, moved or not. */
-    static int[] middle(LevelChunk chunk, Place place) {
+    static int[] middle(ChunkAccess chunk, Place place) {
         String moved = MOVED.get(chunk);
         if (moved == null) return new int[]{place.middleX(), place.middleZ()};
         String[] parts = moved.split(" ");

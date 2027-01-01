@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:cherry",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.coral.description",
+      "fallback": "Find a fall that lands in a coral lagoon"
+    },
+    "icon": {
+      "id": "minecraft:tube_coral"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.coral.title",
+      "fallback": "Reef Below"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

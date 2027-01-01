@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:root",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.behind.description",
+      "fallback": "Stand in the dry behind falling water"
+    },
+    "icon": {
+      "id": "minecraft:moss_block"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.behind.title",
+      "fallback": "Behind the Curtain"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

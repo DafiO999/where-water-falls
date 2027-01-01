@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:root",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.tiered.description",
+      "fallback": "Find a tiered fall"
+    },
+    "icon": {
+      "id": "minecraft:stone_brick_stairs"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.tiered.title",
+      "fallback": "One Step at a Time"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:root",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.horseshoe.description",
+      "fallback": "Find a great horseshoe fall"
+    },
+    "icon": {
+      "id": "minecraft:saddle"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.horseshoe.title",
+      "fallback": "Good Luck Charm"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

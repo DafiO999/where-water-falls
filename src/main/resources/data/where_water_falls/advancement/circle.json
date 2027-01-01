@@ -1,0 +1,26 @@
+{
+  "parent": "where_water_falls:tiered",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.circle.description",
+      "fallback": "Find a fall that pours in, or down, all the way around"
+    },
+    "icon": {
+      "id": "minecraft:clock"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.circle.title",
+      "fallback": "Full Circle"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ]
+}

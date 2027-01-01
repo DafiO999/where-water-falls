@@ -1,0 +1,30 @@
+{
+  "parent": "where_water_falls:behind",
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.where_water_falls.leap.description",
+      "fallback": "Fall at least 15 blocks into the water at a waterfall"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:feather"
+    },
+    "title": {
+      "translate": "advancements.where_water_falls.leap.title",
+      "fallback": "Leap of Faith"
+    }
+  },
+  "requirements": [
+    [
+      "found"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}
