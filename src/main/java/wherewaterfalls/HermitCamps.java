@@ -27,8 +27,8 @@ import java.util.SplittableRandom;
  * nobody has spent any time yet. So they fit the land as it really is, and never appear beside what a player built.
  */
 final class HermitCamps {
-    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
-    private static final boolean LOG_PLACEMENTS = Boolean.getBoolean("wherewaterfalls.logPlacements");
+    static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    static final boolean LOG_PLACEMENTS = Boolean.getBoolean("wherewaterfalls.logPlacements");
     private static final long SALT = 0x4865726D697443L;
     /** The share of special falls with a camp. */
     private static final double CHANCE = 0.125;

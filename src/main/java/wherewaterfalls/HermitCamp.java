@@ -516,7 +516,8 @@ final class HermitCamp {
 
     /** A lantern on a chain from a height down to another. */
     private void hang(int across, int from, int ahead, int to) {
-        if (!empty(across, from, ahead) || from < to) return;
+        // Nothing hangs where a piece of the roof is gone.
+        if (!empty(across, from, ahead) || empty(across, from + 1, ahead) || from < to) return;
         BlockState chain = named("iron_chain", BuiltInRegistries.BLOCK.getOptional(Identifier.withDefaultNamespace("chain")).orElse(Blocks.OAK_FENCE));
         for (int up = from; up > to; up--) put(across, up, ahead, chain);
         put(across, to, ahead, lantern(true));
@@ -561,7 +562,7 @@ final class HermitCamp {
                     .setValue(BlockStateProperties.HORIZONTAL_FACING, a == a0 ? side.getOpposite() : side).setValue(BlockStateProperties.HALF, Half.TOP));
         }
         window(a0 + 1 + random.nextInt(wide - 2), b0, front.getOpposite());
-        hang(a0 + 2 + random.nextInt(wide - 4), eaves + rise(deep - 1, false) - 1, -2, floor + 3);
+        hang(a0 + 2 + random.nextInt(wide - 4), eaves + rise(2, false) - 1, b0 + 1, floor + 3);
         furnish(a0 + 1, a1 - 1, b0 + 1, -1);
         return true;
     }
@@ -1070,6 +1071,10 @@ final class HermitCamp {
         }
         worn();
         way();
+        if (HermitCamps.LOG_PLACEMENTS) for (BlockPos at : laid.keySet()) {
+            BlockState state = level.getBlockState(at);
+            if (!state.canSurvive(level, at)) HermitCamps.LOGGER.info("{} would not last at {} in a {} camp", state, at.toShortString(), form());
+        }
         ResourceKey<LootTable> table = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(WhereWaterFalls.MOD_ID, "chests/hermit_camp"));
         RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(random.nextLong()), barrel, table);
         Riches.settle(level, level, barrel, table, Setting.OPEN_TREASURE_RICH);
