@@ -141,13 +141,13 @@ Turn every kind of fall, river, lake and cave on or off, choose how common it is
 
 ## Download
 
-Download from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/waterfalls) or the [GitHub releases](https://github.com/DafiO999/where-water-falls/releases). Pick the file for your Minecraft version and loader; the 1.21 and 26 files each work on both Fabric and NeoForge.
+Download from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/waterfalls) or the [GitHub releases](https://github.com/DafiO999/where-water-falls/releases). Every Minecraft version and loader has a file of its own, of about 4 MB. Pick the one that names yours: for Minecraft 1.21.1 on Fabric, that is `where-water-falls-<version>+mc1.21.1-fabric.jar`.
 
-| Minecraft | Loaders | File | Java |
-|---|---|---|---|
-| 1.20.1 | Forge | `where-water-falls-<version>+mc1.20.1-forge.jar` | 17 |
-| 1.21 – 1.21.11 | Fabric, NeoForge | `where-water-falls-<version>+mc1.21-1.21.11.jar` | 21 |
-| 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4 | Fabric, NeoForge | `where-water-falls-<version>+mc26.1-26.4.jar` | 25 |
+| Minecraft | File ends in | Java |
+|---|---|---|
+| 1.20.1 | `-forge.jar` | 17 |
+| 1.21 – 1.21.11 | `-fabric.jar` or `-neoforge.jar` | 21 |
+| 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4 | `-fabric.jar` or `-neoforge.jar` | 25 |
 
 On Fabric, also install [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) for your Minecraft version. Forge and NeoForge need nothing else. Install the mod on the client and the server.
 
@@ -199,7 +199,7 @@ You need Java 25 and Python 3. The release build also needs Java 21, which Gradl
 ./gradlew -p release releaseJars
 ```
 
-`build` makes the Fabric 26.3 development version in `build/libs/`. `releaseJars` builds the two Fabric and NeoForge release jars in `build/releases/`: it compiles the mod for every Minecraft version on both loaders, so it takes a while the first time. To build one family, run `./gradlew -p release -Pseries=121 release121` or `./gradlew -p release -Pseries=26 release26`.
+`build` makes the Fabric 26.3 development version in `build/libs/`. `releaseJars` builds the Fabric and NeoForge release jars in `build/releases/`, one for every Minecraft version on each loader, so it takes a while the first time. Add `-Pseries=121` or `-Pseries=26` to build only the 1.21 or 26 versions, or name the jars you want, for example `-Ptargets=26.4 -Ploaders=fabric`.
 
 To try the development version in the game, launch it on a private display, so it doesn't take over your desktop:
 
@@ -218,20 +218,20 @@ It writes `where-water-falls-<version>+mc1.20.1-forge.jar` to `build/releases/`.
 ### Project layout
 
 - `src/main/` is the mod: the planning and building of rivers, falls and caves, the settings and their menu, biome and block tags, and the Fabric 26.3 entry point.
-- `release/` builds the release jars. `release/gradle/minecraft.properties` lists every Minecraft version with its Fabric API and NeoForge versions. `release/gradle/prepare_sources.py` adapts the shared sources to each version, `release/neoforge/` and `release/legacy/` hold the NeoForge code and the code for versions before 26.3, and the `release/bundle/` classes pick the right build at startup.
+- `release/` builds the release jars. `release/gradle/minecraft.properties` lists every Minecraft version with its Fabric API and NeoForge versions. `release/gradle/prepare_sources.py` adapts the shared sources to each version, `release/neoforge/` and `release/legacy/` hold the NeoForge code and the code for versions before 26.3.
 - `release/forge-1.20.1/` builds the Forge 1.20.1 jar from the same shared sources. It holds the Forge entry point, the Forge version of the platform code (with a small mixin that keeps waterfall data on chunks), and the Forge metadata.
 - `tools/hidden-client` starts the development client on its own Xvfb display with silent audio.
 
 ### Testing
 
-- CI runs on every push to `main` and every pull request: the release script tests, the Fabric 26.3 development build, both family jars and the Forge jar, each in its own job. For `v*` tags it then publishes them on GitHub Releases and uploads them to CurseForge.
+- CI runs on every push to `main` and every pull request: the release script tests, the Fabric 26.3 development build, the 1.21 jars, the 26 jars and the Forge jar, each in its own job. For `v*` tags it then publishes them on GitHub Releases and uploads them to CurseForge.
 - For anything visible, generate a new world and check the waterfalls in the game on at least one 1.21.x and one 26.x version. `/wwf locate` takes you to the nearest river.
 
 ### Adding a Minecraft version
 
 1. Add the version to `release/gradle/minecraft.properties` with its Fabric API and NeoForge versions.
 2. Build it with `./gradlew -p release releaseJars` and fix the differences in `prepare_sources.py`.
-3. Load the family jar in the game on both loaders and generate a new world.
+3. Load its jars in the game on both loaders and generate a new world.
 4. Add the version to the Download table and badges above.
 
 ## Contributing

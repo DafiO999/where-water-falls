@@ -427,11 +427,10 @@ def loot_1_20(value):
     return table
 
 
-def older_loot(value, both=False):
-    """Writes a loot table the way versions before 26.3 read it: an entry's modifier as its list of functions. With both,
-    the modifier stays beside it, as each version passes over the one it doesn't know."""
+def older_loot(value):
+    """Writes a loot table the way versions before 26.3 read it: an entry's modifier as its list of functions."""
     if isinstance(value, list):
-        return [older_loot(entry, both) for entry in value]
+        return [older_loot(entry) for entry in value]
     if not isinstance(value, dict):
         return value
     table = {}
@@ -439,10 +438,8 @@ def older_loot(value, both=False):
         if key == "modifier":
             functions = older_loot(entry if isinstance(entry, list) else [entry])
             table["functions"] = [{"function": function.pop("type"), **function} for function in functions]
-            if both:
-                table[key] = entry
         else:
-            table[key] = older_loot(entry, both)
+            table[key] = older_loot(entry)
     return table
 
 
@@ -491,10 +488,9 @@ def main():
             settings = json.loads(path.read_text())
             path.write_text(json.dumps({"type": settings.pop("type"), "config": settings}, indent=2) + "\n",
                             encoding="utf-8")
-    # All versions of a family are released in one jar, which has room for one file of each name.
-    for path in (output / "data/where_water_falls/loot_table").rglob("*.json"):
-        table = older_loot(json.loads(path.read_text()), both=game >= (26, 1))
-        path.write_text(json.dumps(loot_1_20(table) if game < (1, 21) else table, indent=2) + "\n", encoding="utf-8")
+        for path in (output / "data/where_water_falls/loot_table").rglob("*.json"):
+            table = older_loot(json.loads(path.read_text()))
+            path.write_text(json.dumps(loot_1_20(table) if game < (1, 21) else table, indent=2) + "\n", encoding="utf-8")
     if game < (1, 21):
         data = output / "data/where_water_falls"
         (data / "loot_table").rename(data / "loot_tables")

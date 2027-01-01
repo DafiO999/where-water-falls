@@ -1,3 +1,9 @@
+# 0.13.12 — Smaller downloads
+
+- **One file for your game:** every Minecraft version and loader now has a file of its own, of about 4 MB. Before, one file held the mod for many versions at once and took up to 72 MB.
+- Pick the file that names your Minecraft version and your loader, such as `mc1.21.1-fabric` or `mc26.4-neoforge`, and remove the old one from your `mods` folder.
+- Nothing changes in the game, and your worlds and settings carry on as they are.
+
 # 0.13.11 — Better hermit camps
 
 - **Real shelters:** a camp now has one of six shelters that suits its land: a gabled porch, a lean-to, a steep roof down to the floor, a stone hut under turf, a flat-roofed shade with striped cloth, or a round tent. Wood, size, roof and details differ from camp to camp.

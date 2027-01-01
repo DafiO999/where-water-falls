@@ -1,3 +1,0 @@
-plugins { id 'groovy-gradle-plugin' }
-repositories { mavenCentral(); gradlePluginPortal() }
-dependencies { implementation 'org.ow2.asm:asm-commons:9.9.1' }
